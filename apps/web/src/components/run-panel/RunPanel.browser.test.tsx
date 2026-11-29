@@ -236,33 +236,21 @@ it("marks unfinished plan steps as last reported when their execution ends or be
     },
   };
   await using screen = await render(panel(data));
-  await expect
-    .element(screen.getByText("Apply migration · Running", { exact: true }))
-    .toBeVisible();
+  await expect.element(screen.getByRole("img", { name: "Running" })).toBeVisible();
   await screen.rerender(
     panel({ ...data, rows: [{ ...row, status: "completed", group: "finished" }] }),
   );
-  await expect
-    .element(screen.getByText("Apply migration · Last reported running", { exact: true }))
-    .toBeVisible();
+  await expect.element(screen.getByText("Last reported running", { exact: true })).toBeVisible();
   await expect.element(screen.getByText("Read schema", { exact: true })).toBeVisible();
   await screen.rerender(panel(data, { connected: false }));
-  await expect
-    .element(screen.getByText("Apply migration · Last reported running", { exact: true }))
-    .toBeVisible();
+  await expect.element(screen.getByText("Last reported running", { exact: true })).toBeVisible();
   await screen.rerender(panel({ ...data, rows: [{ ...row, runId: RunId.make("different-run") }] }));
-  await expect
-    .element(screen.getByText("Apply migration · Last reported running", { exact: true }))
-    .toBeVisible();
+  await expect.element(screen.getByText("Last reported running", { exact: true })).toBeVisible();
   await screen.rerender(panel(data, { status: "cached" }));
-  await expect
-    .element(screen.getByText("Apply migration · Last reported running", { exact: true }))
-    .toBeVisible();
+  await expect.element(screen.getByText("Last reported running", { exact: true })).toBeVisible();
   await screen.rerender(panel(data));
-  await expect
-    .element(screen.getByText("Apply migration · Running", { exact: true }))
-    .toBeVisible();
-  await screen.getByRole("button", { name: "Plan", exact: true }).click();
+  await expect.element(screen.getByRole("img", { name: "Running" })).toBeVisible();
+  await screen.getByRole("button", { name: "Plan 1 of 2 done", exact: true }).click();
   await screen.rerender(panel(data, { connected: false }));
   await expect.element(screen.getByText("Read schema", { exact: true })).not.toBeInTheDocument();
   await screen.rerender(panel(data, { ref: { ...threadRef, threadId: ThreadId.make("other") } }));

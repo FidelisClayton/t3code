@@ -7383,7 +7383,6 @@
   "5a653963a907ea4d": "La actividad del hilo secundario no está disponible sin conexión.",
   "8523a1de8f0d592d": "La aprobación ya no se puede reanudar",
   "67733c48eaaec73a": "Plan",
-  "faec1dbd27f7f2cb": "último estado informado: en ejecución",
   "c25f829a45f31740": "Último estado informado: en ejecución",
   "4e87e902dffe3485": "Run",
   "ff365ffae85cac04": "No se informaron más detalles.",
@@ -13166,5 +13165,10 @@
   "948e9dede9fff51b": "No se pudo mostrar este bloque {block}",
   "b1cc8f4ddbfda715": "Mostrar sin procesar",
   "982a8585f50a47d6": "Abrir Run: {completed} de {total} pasos del plan completados{agents, plural, =0 {} one {, {agents} agente en ejecución} other {, {agents} agentes en ejecución}}",
-  "9420d329b9117540": "Abrir Run: {completed} de {total} pasos del plan completados, ahora {current}{agents, plural, =0 {} one {, {agents} agente en ejecución} other {, {agents} agentes en ejecución}}"
+  "9420d329b9117540": "Abrir Run: {completed} de {total} pasos del plan completados, ahora {current}{agents, plural, =0 {} one {, {agents} agente en ejecución} other {, {agents} agentes en ejecución}}",
+  "9ccf0467940ab333": "{done} de {total} hechos",
+  "3abfa15d4afe2341": "{duration} transcurridos",
+  "ab1af137d82ed462": "{done} de {total} pasos hechos",
+  "257e79fc5d929e75": "Plan terminado",
+  "2eea278f3fa48372": "Este hilo secundario ya no está disponible."
 }

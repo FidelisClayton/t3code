@@ -7383,7 +7383,6 @@
   "5a653963a907ea4d": "A atividade da thread filha não está disponível enquanto desconectado.",
   "8523a1de8f0d592d": "A aprovação não pode mais ser retomada",
   "67733c48eaaec73a": "Plano",
-  "faec1dbd27f7f2cb": "último status informado: em execução",
   "c25f829a45f31740": "Último status informado: em execução",
   "4e87e902dffe3485": "Run",
   "ff365ffae85cac04": "Nenhum outro detalhe foi informado.",
@@ -13171,5 +13170,10 @@
   "948e9dede9fff51b": "Não foi possível mostrar este bloco {block}",
   "b1cc8f4ddbfda715": "Mostrar bruto",
   "982a8585f50a47d6": "Abrir Run: {completed} de {total} etapas do plano concluídas{agents, plural, =0 {} one {, {agents} agente em execução} other {, {agents} agentes em execução}}",
-  "9420d329b9117540": "Abrir Run: {completed} de {total} etapas do plano concluídas, agora {current}{agents, plural, =0 {} one {, {agents} agente em execução} other {, {agents} agentes em execução}}"
+  "9420d329b9117540": "Abrir Run: {completed} de {total} etapas do plano concluídas, agora {current}{agents, plural, =0 {} one {, {agents} agente em execução} other {, {agents} agentes em execução}}",
+  "9ccf0467940ab333": "{done} de {total} concluídas",
+  "3abfa15d4afe2341": "{duration} decorridos",
+  "ab1af137d82ed462": "{done} de {total} etapas concluídas",
+  "257e79fc5d929e75": "Plano concluído",
+  "2eea278f3fa48372": "Esta thread filha não está mais disponível."
 }

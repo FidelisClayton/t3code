@@ -1,0 +1,100 @@
+/* Tailwind covers the static layout; this module keeps the selectors it can't express (sibling, nested, tone and state rules). */
+.plan-list {
+  --plan-id-w: 3ch;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.plan-list > li + li {
+  border-block-start: 1px solid var(--border);
+}
+.plan-child .plan-list > li + li {
+  border-block-start: 0;
+}
+
+.plan-row {
+  all: unset;
+  box-sizing: border-box;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  inline-size: 100%;
+  min-block-size: 32px;
+  padding: 7px 8px;
+  border-radius: var(--radius-md);
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--foreground);
+  text-align: start;
+  --tint: 8%;
+}
+:global(.dark) .plan-row {
+  --tint: 16%;
+}
+button.plan-row {
+  cursor: pointer;
+}
+
+/* Hierarchy: done and pending recede, the next step stays legible, the running step leads. */
+li[data-status="done"] > .plan-row .plan-text,
+li[data-status="pending"] > .plan-row .plan-text {
+  color: var(--muted-foreground);
+}
+li:not([data-status="pending"]) + li[data-status="pending"] > .plan-row .plan-text {
+  color: var(--foreground);
+}
+.plan-row[data-tone="now"] {
+  background: color-mix(in srgb, var(--info) var(--tint), transparent);
+}
+.plan-row[data-tone="stopped"] {
+  background: var(--warning-surface);
+}
+.plan-row[data-tone="finished"] {
+  background: color-mix(in srgb, var(--success) var(--tint), transparent);
+}
+.plan-row[data-tone="failed"] .plan-text {
+  color: var(--error-foreground);
+  font-weight: 500;
+}
+.plan-row[data-tone="now"] .plan-text,
+.plan-row[data-tone="stopped"] .plan-text {
+  font-weight: 500;
+  color: var(--foreground);
+}
+.plan-row[data-tone="now"] .plan-dur {
+  color: var(--info-foreground);
+}
+.plan-row[data-tone="stopped"] .plan-dur {
+  color: var(--warning-foreground);
+}
+.plan-row[data-tone="finished"] .plan-text {
+  color: var(--success-foreground);
+  font-weight: 500;
+}
+button.plan-row:active {
+  background: var(--accent);
+}
+@media (hover: hover) and (pointer: fine) {
+  button.plan-row:hover {
+    background: var(--accent);
+  }
+}
+button.plan-row:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+/* A delegate's child plan (margin and border are Tailwind) drops the row tint and tightens rows. */
+.plan-child .plan-row {
+  min-block-size: 28px;
+  padding-block: 5px;
+}
+.plan-child .plan-row[data-tone="now"],
+.plan-child .plan-row[data-tone="stopped"] {
+  background: none;
+}
+@media (pointer: coarse) {
+  .plan-row {
+    min-block-size: 44px;
+  }
+}

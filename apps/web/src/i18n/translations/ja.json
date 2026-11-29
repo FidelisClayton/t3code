@@ -7349,7 +7349,6 @@
   "5a653963a907ea4d": "切断中は子スレッドのアクティビティを利用できません。",
   "8523a1de8f0d592d": "承認はもう再開できません",
   "67733c48eaaec73a": "プラン",
-  "faec1dbd27f7f2cb": "最後の報告は実行中",
   "c25f829a45f31740": "最後の報告は実行中",
   "4e87e902dffe3485": "Run",
   "ff365ffae85cac04": "これ以上の詳細は報告されていません。",
@@ -13107,5 +13106,10 @@
   "948e9dede9fff51b": "この{block}ブロックを表示できません",
   "b1cc8f4ddbfda715": "元のデータを表示",
   "982a8585f50a47d6": "Run を開く: プランの {total} ステップ中 {completed} ステップ完了{agents, plural, =0 {} other {、{agents} 個のエージェントが実行中}}",
-  "9420d329b9117540": "Run を開く: プランの {total} ステップ中 {completed} ステップ完了、現在 {current}{agents, plural, =0 {} other {、{agents} 個のエージェントが実行中}}"
+  "9420d329b9117540": "Run を開く: プランの {total} ステップ中 {completed} ステップ完了、現在 {current}{agents, plural, =0 {} other {、{agents} 個のエージェントが実行中}}",
+  "9ccf0467940ab333": "{done}/{total} 完了",
+  "3abfa15d4afe2341": "経過 {duration}",
+  "ab1af137d82ed462": "{total} ステップ中 {done} 完了",
+  "257e79fc5d929e75": "プラン完了",
+  "2eea278f3fa48372": "この子スレッドは利用できなくなりました。"
 }

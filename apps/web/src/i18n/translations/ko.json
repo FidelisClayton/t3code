@@ -7352,7 +7352,6 @@
   "5a653963a907ea4d": "연결이 끊어진 동안에는 하위 스레드 활동을 사용할 수 없습니다.",
   "8523a1de8f0d592d": "승인을 더 이상 재개할 수 없음",
   "67733c48eaaec73a": "계획",
-  "faec1dbd27f7f2cb": "마지막 보고: 실행 중",
   "c25f829a45f31740": "마지막 보고: 실행 중",
   "4e87e902dffe3485": "Run",
   "ff365ffae85cac04": "추가 세부 정보가 보고되지 않았습니다.",
@@ -13101,5 +13100,10 @@
   "948e9dede9fff51b": "이 {block} 블록을 표시할 수 없습니다",
   "b1cc8f4ddbfda715": "원본 보기",
   "982a8585f50a47d6": "Run 열기: 계획 {total}단계 중 {completed}단계 완료{agents, plural, =0 {} other {, 에이전트 {agents}개 실행 중}}",
-  "9420d329b9117540": "Run 열기: 계획 {total}단계 중 {completed}단계 완료, 현재 {current}{agents, plural, =0 {} other {, 에이전트 {agents}개 실행 중}}"
+  "9420d329b9117540": "Run 열기: 계획 {total}단계 중 {completed}단계 완료, 현재 {current}{agents, plural, =0 {} other {, 에이전트 {agents}개 실행 중}}",
+  "9ccf0467940ab333": "{total}개 중 {done}개 완료",
+  "3abfa15d4afe2341": "{duration} 경과",
+  "ab1af137d82ed462": "{total}단계 중 {done}단계 완료",
+  "257e79fc5d929e75": "계획 완료",
+  "2eea278f3fa48372": "이 하위 스레드는 더 이상 사용할 수 없습니다."
 }

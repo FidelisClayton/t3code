@@ -7397,7 +7397,6 @@
   "5a653963a907ea4d": "断开连接时无法查看子线程活动。",
   "8523a1de8f0d592d": "审批已无法恢复",
   "67733c48eaaec73a": "计划",
-  "faec1dbd27f7f2cb": "最后报告为运行中",
   "c25f829a45f31740": "最后报告为运行中",
   "4e87e902dffe3485": "Run",
   "ff365ffae85cac04": "未报告更多详情。",
@@ -13182,5 +13181,10 @@
   "948e9dede9fff51b": "无法显示此 {block} 块",
   "b1cc8f4ddbfda715": "显示原始内容",
   "982a8585f50a47d6": "打开 Run：计划 {total} 步中已完成 {completed} 步{agents, plural, =0 {} other {，{agents} 个智能体正在运行}}",
-  "9420d329b9117540": "打开 Run：计划 {total} 步中已完成 {completed} 步，当前 {current}{agents, plural, =0 {} other {，{agents} 个智能体正在运行}}"
+  "9420d329b9117540": "打开 Run：计划 {total} 步中已完成 {completed} 步，当前 {current}{agents, plural, =0 {} other {，{agents} 个智能体正在运行}}",
+  "9ccf0467940ab333": "已完成 {done}/{total}",
+  "3abfa15d4afe2341": "已用时 {duration}",
+  "ab1af137d82ed462": "已完成 {done}/{total} 个步骤",
+  "257e79fc5d929e75": "计划已完成",
+  "2eea278f3fa48372": "此子线程已不可用。"
 }

@@ -1,6 +1,6 @@
 import {
+  OrchestrationV2PlanStep,
   ThreadId,
-  type OrchestrationV2PlanStep,
   type OrchestrationV2ThreadPlanProgress,
   type OrchestrationV2ThreadProjection,
 } from "@t3tools/contracts";
@@ -80,7 +80,12 @@ const planIsStale = (
 
 const decodeSteps = Schema.decodeUnknownSync(
   Schema.fromJsonString(
-    Schema.Array(Schema.Struct({ text: Schema.String, status: Schema.String })),
+    Schema.Array(
+      Schema.Struct({
+        text: OrchestrationV2PlanStep.fields.text,
+        status: OrchestrationV2PlanStep.fields.status,
+      }),
+    ),
   ),
 );
 

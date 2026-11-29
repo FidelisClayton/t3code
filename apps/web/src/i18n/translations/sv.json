@@ -7389,7 +7389,6 @@
   "5a653963a907ea4d": "Undertrådens aktivitet är inte tillgänglig när anslutningen är bruten.",
   "8523a1de8f0d592d": "Godkännandet kan inte längre återupptas",
   "67733c48eaaec73a": "Plan",
-  "faec1dbd27f7f2cb": "senast rapporterad som körs",
   "c25f829a45f31740": "Senast rapporterad som körs",
   "4e87e902dffe3485": "Run",
   "ff365ffae85cac04": "Inga fler detaljer rapporterades.",
@@ -13178,5 +13177,10 @@
   "948e9dede9fff51b": "Det gick inte att visa det här {block}-blocket",
   "b1cc8f4ddbfda715": "Visa rådata",
   "982a8585f50a47d6": "Öppna Run: {completed} av {total} plansteg klara{agents, plural, =0 {} one {, {agents} agent körs} other {, {agents} agenter körs}}",
-  "9420d329b9117540": "Öppna Run: {completed} av {total} plansteg klara, nu {current}{agents, plural, =0 {} one {, {agents} agent körs} other {, {agents} agenter körs}}"
+  "9420d329b9117540": "Öppna Run: {completed} av {total} plansteg klara, nu {current}{agents, plural, =0 {} one {, {agents} agent körs} other {, {agents} agenter körs}}",
+  "9ccf0467940ab333": "{done} av {total} klara",
+  "3abfa15d4afe2341": "{duration} förfluten tid",
+  "ab1af137d82ed462": "{done} av {total} steg klara",
+  "257e79fc5d929e75": "Planen är klar",
+  "2eea278f3fa48372": "Den här undertråden är inte längre tillgänglig."
 }

@@ -7384,7 +7384,6 @@
   "5a653963a907ea4d": "L'activité du fil enfant est indisponible hors connexion.",
   "8523a1de8f0d592d": "L'approbation ne peut plus être reprise",
   "67733c48eaaec73a": "Plan",
-  "faec1dbd27f7f2cb": "dernier état signalé : en cours",
   "c25f829a45f31740": "Dernier état signalé : en cours",
   "4e87e902dffe3485": "Run",
   "ff365ffae85cac04": "Aucun autre détail n'a été signalé.",
@@ -13171,5 +13170,10 @@
   "948e9dede9fff51b": "Impossible d'afficher ce bloc {block}",
   "b1cc8f4ddbfda715": "Afficher le brut",
   "982a8585f50a47d6": "Ouvrir Run : {completed} étapes du plan terminées sur {total}{agents, plural, =0 {} one {, {agents} agent en cours} other {, {agents} agents en cours}}",
-  "9420d329b9117540": "Ouvrir Run : {completed} étapes du plan terminées sur {total}, maintenant {current}{agents, plural, =0 {} one {, {agents} agent en cours} other {, {agents} agents en cours}}"
+  "9420d329b9117540": "Ouvrir Run : {completed} étapes du plan terminées sur {total}, maintenant {current}{agents, plural, =0 {} one {, {agents} agent en cours} other {, {agents} agents en cours}}",
+  "9ccf0467940ab333": "{done} sur {total} terminées",
+  "3abfa15d4afe2341": "{duration} écoulées",
+  "ab1af137d82ed462": "{done} étapes sur {total} terminées",
+  "257e79fc5d929e75": "Plan terminé",
+  "2eea278f3fa48372": "Ce fil enfant n'est plus disponible."
 }

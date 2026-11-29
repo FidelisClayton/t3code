@@ -7390,7 +7390,6 @@
   "5a653963a907ea4d": "Child activity is unavailable while disconnected.",
   "8523a1de8f0d592d": "Approval no longer resumable",
   "67733c48eaaec73a": "Plan",
-  "faec1dbd27f7f2cb": "last reported running",
   "c25f829a45f31740": "Last reported running",
   "4e87e902dffe3485": "Run",
   "ff365ffae85cac04": "No further details were reported.",
@@ -13176,5 +13175,10 @@
   "948e9dede9fff51b": "Couldn't show this {block} block",
   "b1cc8f4ddbfda715": "Show raw",
   "982a8585f50a47d6": "Open Run: {completed} of {total} plan steps done{agents, plural, =0 {} one {, {agents} agent running} other {, {agents} agents running}}",
-  "9420d329b9117540": "Open Run: {completed} of {total} plan steps done, now {current}{agents, plural, =0 {} one {, {agents} agent running} other {, {agents} agents running}}"
+  "9420d329b9117540": "Open Run: {completed} of {total} plan steps done, now {current}{agents, plural, =0 {} one {, {agents} agent running} other {, {agents} agents running}}",
+  "9ccf0467940ab333": "{done} of {total} done",
+  "3abfa15d4afe2341": "{duration} elapsed",
+  "ab1af137d82ed462": "{done} of {total} steps done",
+  "257e79fc5d929e75": "Plan finished",
+  "2eea278f3fa48372": "This child thread is no longer available."
 }

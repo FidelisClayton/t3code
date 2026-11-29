@@ -110,7 +110,12 @@ export function withPlanStepDurations(
     ...plan,
     steps: plan.steps.map((step) => {
       const prior = previousStep(step);
-      const baseStep = { id: step.id, text: step.text, status: step.status };
+      const baseStep = {
+        id: step.id,
+        text: step.text,
+        status: step.status,
+        ...(step.assignee === undefined ? {} : { assignee: step.assignee }),
+      };
       if (step.status === "completed") {
         if (prior?.status === "completed") {
           return {

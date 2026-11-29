@@ -1571,6 +1571,8 @@ export const OrchestrationV2PlanStep = Schema.Struct({
   id: TrimmedNonEmptyString,
   text: TrimmedNonEmptyString,
   status: Schema.Literals(["pending", "running", "completed"]),
+  /** Fork: the `taskId` or child thread id of the delegated agent doing this step. */
+  assignee: Schema.optional(TrimmedNonEmptyString),
   durationAnchorAt: Schema.optional(IsoDateTime),
   durationMs: Schema.optional(NonNegativeInt),
 });

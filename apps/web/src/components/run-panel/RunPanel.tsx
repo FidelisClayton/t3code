@@ -5,18 +5,15 @@ import {
   type PendingThreadRequests,
 } from "@t3tools/client-runtime/state/thread-requests";
 import type { EnvironmentThreadStatus } from "@t3tools/client-runtime/state/threads";
-import type { OrchestrationV2PlanArtifact, ScopedThreadRef, RunId } from "@t3tools/contracts";
+import type { ScopedThreadRef, RunId } from "@t3tools/contracts";
 import { Link } from "@tanstack/react-router";
 import { T, useGT } from "gt-react";
 import {
   Ban,
-  Check,
   ChevronRight,
-  Circle,
   CircleAlert,
   CircleCheck,
   CircleDashed,
-  CircleDot,
   CircleX,
   CircleDotDashed,
   CircleHelp,
@@ -42,7 +39,9 @@ import { Button } from "../ui/button";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "../ui/tooltip";
 import { CollapsibleSectionHeader } from "../ui/collapsible-section-header";
 import ChatMarkdown from "../ChatMarkdown";
+import { PlanMap, PlanProgress } from "./PlanMap";
 import {
+  ACTIVE_STATUSES,
   deriveRunPanelModel,
   type RunPanelModel,
   type RunPanelRow,
@@ -331,12 +330,19 @@ export function RunPanelView({
             );
           })}
           {model.plan ? (
-            <PlanDetails
-              key={scope}
-              plan={model.plan}
-              activeRun={live && planRunIsActive(model)}
-              threadRef={threadRef}
-            />
+            <RunSection
+              key={`${scope}:plan`}
+              title={gt("Plan")}
+              accessory={<PlanProgress plan={model.plan} />}
+            >
+              <PlanMap
+                plan={model.plan}
+                activeRun={live && planRunIsActive(model)}
+                threadRef={threadRef}
+                rows={model.rows}
+                rowLabel={(row) => rowStatusLabel(row, gt)}
+              />
+            </RunSection>
           ) : null}
           <RunSection
             key={`${scope}:finished`}
@@ -365,12 +371,14 @@ export function RunPanelView({
 function RunSection({
   title,
   count,
+  accessory,
   defaultOpen = true,
   onCollapse,
   children,
 }: {
   title: string;
   count?: number;
+  accessory?: ReactNode;
   defaultOpen?: boolean;
   onCollapse?: () => void;
   children: ReactNode;
@@ -385,7 +393,8 @@ function RunSection({
         expanded={open}
         aria-controls={open ? contentId : undefined}
         accessory={
-          count != null ? <span className="font-normal tabular-nums"> {count}</span> : undefined
+          accessory ??
+          (count != null ? <span className="font-normal tabular-nums"> {count}</span> : undefined)
         }
         onClick={() => {
           if (open) onCollapse?.();
@@ -471,11 +480,13 @@ function ChildDetails({ threadRef }: { threadRef: ScopedThreadRef }) {
         <Detail title={gt("Latest response")} text={output} markdown threadRef={threadRef} />
       ) : null}
       {model.plan ? (
-        <PlanDetails
-          plan={model.plan}
-          activeRun={live && planRunIsActive(model)}
-          threadRef={threadRef}
-        />
+        <RunSection key={scopedThreadKey(threadRef)} title={gt("Plan")}>
+          <PlanMap
+            plan={model.plan}
+            activeRun={live && planRunIsActive(model)}
+            threadRef={threadRef}
+          />
+        </RunSection>
       ) : null}
     </>
   );
@@ -559,80 +570,8 @@ function planRunIsActive(model: RunPanelModel) {
       (row) =>
         row.kind === "parent" &&
         row.runId === model.plan?.runId &&
-        ["preparing", "starting", "running", "waiting"].includes(row.status),
+        ACTIVE_STATUSES.includes(row.status),
     )
-  );
-}
-
-function PlanDetails({
-  plan,
-  activeRun,
-  threadRef,
-}: {
-  plan: OrchestrationV2PlanArtifact;
-  activeRun: boolean;
-  threadRef: ScopedThreadRef;
-}) {
-  const gt = useGT();
-  return (
-    <RunSection key={scopedThreadKey(threadRef)} title={gt("Plan")}>
-      {plan.kind === "todo_list" ? (
-        <>
-          {plan.explanation ? (
-            <div className={styles["run-panel-secondary"]}>
-              <ChatMarkdown
-                inline
-                text={plan.explanation}
-                cwd={undefined}
-                threadRef={threadRef}
-                customBlocks={false}
-                parseRawHtml={false}
-              />
-            </div>
-          ) : null}
-          <ol className={styles["run-panel-plan"]}>
-            {plan.steps.map((step) => (
-              <li key={step.id}>
-                <span
-                  aria-label={
-                    step.status === "running" && !activeRun
-                      ? gt("last reported running")
-                      : step.status
-                  }
-                >
-                  {step.status === "completed" ? (
-                    <Check aria-hidden className="size-3.5" />
-                  ) : step.status === "running" && activeRun ? (
-                    <CircleDot aria-hidden className="size-3.5" />
-                  ) : (
-                    <Circle aria-hidden className="size-3" />
-                  )}
-                </span>
-                <span>
-                  {step.text}
-                  {step.status === "running" ? (
-                    <span className={styles["run-panel-secondary"]}>
-                      {" "}
-                      · {activeRun ? gt("Running") : gt("Last reported running")}
-                    </span>
-                  ) : null}
-                </span>
-              </li>
-            ))}
-          </ol>
-        </>
-      ) : (
-        <div className={styles["run-panel-plan-text"]}>
-          <ChatMarkdown
-            text={plan.markdown}
-            cwd={undefined}
-            threadRef={threadRef}
-            customBlocks={false}
-            parseRawHtml={false}
-          />
-        </div>
-      )}
-    </RunSection>
   );
 }
 

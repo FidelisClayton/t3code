@@ -7382,7 +7382,6 @@
   "5a653963a907ea4d": "Die Aktivität des Unter-Threads ist offline nicht verfügbar.",
   "8523a1de8f0d592d": "Genehmigung nicht mehr fortsetzbar",
   "67733c48eaaec73a": "Plan",
-  "faec1dbd27f7f2cb": "zuletzt als laufend gemeldet",
   "c25f829a45f31740": "Zuletzt als laufend gemeldet",
   "4e87e902dffe3485": "Run",
   "ff365ffae85cac04": "Es wurden keine weiteren Details gemeldet.",
@@ -13171,5 +13170,10 @@
   "948e9dede9fff51b": "Dieser {block}-Block konnte nicht angezeigt werden",
   "b1cc8f4ddbfda715": "Rohdaten anzeigen",
   "982a8585f50a47d6": "Run öffnen: {completed} von {total} Planschritten erledigt{agents, plural, =0 {} one {, {agents} Agent läuft} other {, {agents} Agenten laufen}}",
-  "9420d329b9117540": "Run öffnen: {completed} von {total} Planschritten erledigt, jetzt {current}{agents, plural, =0 {} one {, {agents} Agent läuft} other {, {agents} Agenten laufen}}"
+  "9420d329b9117540": "Run öffnen: {completed} von {total} Planschritten erledigt, jetzt {current}{agents, plural, =0 {} one {, {agents} Agent läuft} other {, {agents} Agenten laufen}}",
+  "9ccf0467940ab333": "{done} von {total} erledigt",
+  "3abfa15d4afe2341": "{duration} vergangen",
+  "ab1af137d82ed462": "{done} von {total} Schritten erledigt",
+  "257e79fc5d929e75": "Plan abgeschlossen",
+  "2eea278f3fa48372": "Dieser Unter-Thread ist nicht mehr verfügbar."
 }
