@@ -103,7 +103,8 @@ it("expands a delegated step into the child's plan and keeps unmatched steps pla
     ],
   };
   const plan = todo([
-    { id: "U1", text: "Delegated work", status: "running", assignee: "task-1" },
+    { id: "P1", text: "Implementation", status: "pending" },
+    { id: "U1", parentId: "P1", text: "Delegated work", status: "running", assignee: "task-1" },
     { id: "U2", text: "Unmatched work", status: "pending", assignee: "someone-else" },
   ]);
   await using screen = await render(
@@ -118,6 +119,9 @@ it("expands a delegated step into the child's plan and keeps unmatched steps pla
   await expect.element(screen.getByRole("link", { name: "Plan agent" })).toBeVisible();
   await expect.element(screen.getByText("Haiku · 1/2", { exact: true })).toBeVisible();
   await expect.element(screen.getByText("Draft the contract")).toBeVisible();
+  const parent = screen.getByText("Implementation", { exact: true }).element().closest("li");
+  expect(parent?.querySelector("ol button")?.textContent).toContain("Delegated work");
+  await expect.element(screen.getByRole("img", { name: "0 of 3 steps done" })).toBeVisible();
   await expect
     .element(screen.getByRole("button", { name: /Unmatched work/ }))
     .not.toBeInTheDocument();

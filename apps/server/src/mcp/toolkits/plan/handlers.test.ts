@@ -16,7 +16,13 @@ import { PlanToolkit } from "./tools.ts";
 const threadId = ThreadId.make("thread:plan");
 const steps = [
   { id: "U1", text: "First", status: "running" as const },
-  { id: "U2", text: "Second", status: "pending" as const, assignee: "task:child-1" },
+  {
+    id: "U2",
+    text: "Second",
+    status: "pending" as const,
+    assignee: "task:child-1",
+    parentId: "U1",
+  },
 ];
 
 const run = (activeRunId: RunId | null) =>

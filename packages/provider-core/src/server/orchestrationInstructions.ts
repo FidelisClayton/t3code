@@ -5,7 +5,7 @@ import type { McpToolExposureMode } from "./mcpSession.ts";
 export const t3CodeOrchestrationSections = (nativeSubagents = true): ReadonlyArray<string> => [
   `## T3 Code orchestration
 
-Ordinary coding tasks need no T3 tools, with one exception: when you work through a plan of 3+ steps (a plan file, units, a checklist), call \`t3_plan_update\` with every step before you start, then again each time a step starts or finishes. The user tracks your progress from it. Codex uses \`update_plan\` instead. Pass a \`delegate_task\` child's thread id as that step's \`assignee\`; a \`delegate_task\` child records its own plan, a native subagent does not.
+Ordinary coding tasks need no T3 tools, with one exception: when you work through a plan of 3+ steps (a plan file, units, a checklist), call \`t3_plan_update\` with every step before you start, then again each time a step starts or finishes. The user tracks your progress from it. For substeps, set \`parentId\` to their parent step id in the same list. Codex uses flat \`update_plan\` instead; prefix step text with dotted numeric ids to show hierarchy, such as \`1. Build export\` and \`1.1 Add schema\`. Pass a \`delegate_task\` child's thread id as that step's \`assignee\`; a \`delegate_task\` child records its own plan, a native subagent does not.
 
 - ${
     nativeSubagents

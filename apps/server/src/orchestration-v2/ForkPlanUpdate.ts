@@ -1,12 +1,14 @@
 import {
   NodeId,
   PlanId,
+  OrchestrationV2AuthoredPlanSteps,
   type OrchestrationV2DomainEvent,
   type OrchestrationV2InternalCommand,
   type OrchestrationV2PlanArtifact,
 } from "@t3tools/contracts";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
+import * as Schema from "effect/Schema";
 
 import { withPlanStepDurations } from "./ProviderEventIngestor.ts";
 import type { ProjectionStoreV2Shape } from "./ProjectionStore.ts";
@@ -15,6 +17,8 @@ type PlanUpdateCommand = Extract<
   OrchestrationV2InternalCommand,
   { readonly type: "thread.plan.update" }
 >;
+
+const decodePlanSteps = Schema.decodeEffect(OrchestrationV2AuthoredPlanSteps);
 
 /** One plan per thread and run: later calls replace its steps. */
 export function buildMcpPlan(
@@ -41,6 +45,7 @@ export const buildPlanUpdatedEvent = Effect.fn("ForkPlanUpdate.buildPlanUpdatedE
   projectionStore: Pick<ProjectionStoreV2Shape, "getThreadRecords" | "getPlan">,
   toError: (cause: unknown) => E,
 ) {
+  yield* decodePlanSteps(command.steps).pipe(Effect.mapError(toError));
   const { runs } = yield* projectionStore
     .getThreadRecords(command.threadId, ["runs"], { runIds: [command.runId] })
     .pipe(Effect.mapError(toError));

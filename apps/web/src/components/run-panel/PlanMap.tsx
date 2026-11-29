@@ -27,6 +27,7 @@ import { getTriggerDisplayModelName } from "../chat/providerIconUtils";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "../ui/tooltip";
 import { ACTIVE_STATUSES, deriveRunPanelModel, type RunPanelRow } from "./runPanelModel";
 import styles from "./PlanMap.module.css";
+import { buildPlanHierarchy, type PlanNode } from "./planHierarchy";
 
 type Gt = ReturnType<typeof useGT>;
 type Tone = "done" | "now" | "stopped" | "failed" | "pending";
@@ -202,7 +203,12 @@ export function PlanMap({
         >
           {steps.map((step) => {
             const tone = stepTone(step, activeRun, childOf(step, rows));
-            return <span key={step.id} className={cn("h-1 flex-1 rounded-full", BAR_TONE[tone])} />;
+            return (
+              <span
+                key={JSON.stringify([step.id, step.text])}
+                className={cn("h-1 flex-1 rounded-full", BAR_TONE[tone])}
+              />
+            );
           })}
         </div>
       </div>
@@ -231,9 +237,11 @@ function StepList({
   showFinished,
   finishedDurationMs,
   stoppedAt,
+  nodes = buildPlanHierarchy(steps),
 }: {
   steps: ReadonlyArray<OrchestrationV2PlanStep>;
   activeRun: boolean;
+  nodes?: ReadonlyArray<PlanNode>;
   rows?: ReadonlyArray<RunPanelRow> | undefined;
   rowLabel?: ((row: RunPanelRow) => string) | undefined;
   isOpen?: ((step: OrchestrationV2PlanStep) => boolean) | undefined;
@@ -244,10 +252,35 @@ function StepList({
   stoppedAt?: number | undefined;
 }) {
   const gt = useGT();
-  const idWidth = Math.min(8, Math.max(2, ...steps.map((step) => step.id.length)));
+  const idWidth = Math.min(8, Math.max(2, ...nodes.map((node) => node.id.length)));
   return (
     <ol className={styles["plan-list"]} style={{ "--plan-id-w": `${idWidth}ch` } as never}>
-      {steps.map((step) => {
+      {nodes.map((node) => {
+        const nested =
+          node.children.length > 0 ? (
+            <div className="ms-[15px] border-s border-(--border) ps-2">
+              <StepList
+                steps={steps}
+                nodes={node.children}
+                activeRun={activeRun}
+                rows={rows}
+                rowLabel={rowLabel}
+                isOpen={isOpen}
+                onToggle={onToggle}
+                stoppedAt={stoppedAt}
+              />
+            </div>
+          ) : null;
+        const step = node.step;
+        if (!step)
+          return (
+            <li key={`group-${node.id}`}>
+              <div className={styles["plan-row"]}>
+                <span className="font-mono text-xs font-semibold text-foreground">{node.id}</span>
+              </div>
+              {nested}
+            </li>
+          );
         const child = childOf(step, rows);
         const tone = stepTone(step, activeRun, child);
         const [Icon, iconTone] = TONE_ICON[tone];
@@ -275,7 +308,7 @@ function StepList({
             <span className="inline-flex flex-none self-start pt-px" role="img" aria-label={label}>
               <Icon aria-hidden className={cn("size-4", iconTone)} />
             </span>
-            <span className={PLAN_ID}>{step.id}</span>
+            <span className={PLAN_ID}>{node.id}</span>
             <span className={"flex min-w-0 flex-1 flex-col gap-0.5"}>
               <span className="flex min-w-0 items-baseline gap-1">
                 {child ? (
@@ -283,9 +316,9 @@ function StepList({
                 ) : null}
                 <Tooltip>
                   <TooltipTrigger render={<span className={cn(styles["plan-text"], PLAN_TEXT)} />}>
-                    {step.text}
+                    {node.label}
                   </TooltipTrigger>
-                  <TooltipPopup side="top">{step.text}</TooltipPopup>
+                  <TooltipPopup side="top">{node.label}</TooltipPopup>
                 </Tooltip>
               </span>
               {tone === "stopped" ? (
@@ -311,7 +344,7 @@ function StepList({
           </>
         );
         return (
-          <li key={step.id} data-status={tone}>
+          <li key={JSON.stringify([step.id, step.text])} data-status={tone}>
             {child ? (
               <button
                 type="button"
@@ -327,6 +360,7 @@ function StepList({
                 {content}
               </div>
             )}
+            {nested}
             {open && child?.thread ? (
               <DelegateBlock row={child} threadRef={child.thread} rowLabel={rowLabel} />
             ) : null}

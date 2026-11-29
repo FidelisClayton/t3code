@@ -115,6 +115,7 @@ export function withPlanStepDurations(
         text: step.text,
         status: step.status,
         ...(step.assignee === undefined ? {} : { assignee: step.assignee }),
+        ...(step.parentId === undefined ? {} : { parentId: step.parentId }),
       };
       if (step.status === "completed") {
         if (prior?.status === "completed") {

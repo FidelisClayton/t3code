@@ -47,7 +47,7 @@ describe("withPlanStepDurations", () => {
     ...buildMcpPlan(command("run-1", "First")),
     steps: [
       { id: "U1", text: "First", status, ...(assignee === undefined ? {} : { assignee }) },
-      { id: "U2", text: "Second", status: "pending" as const },
+      { id: "U2", text: "Second", status: "pending" as const, parentId: "U1" },
     ],
   });
 
@@ -58,12 +58,14 @@ describe("withPlanStepDurations", () => {
       at("2026-11-28T10:00:00Z"),
     );
     expect(running.steps[0]).toMatchObject({ assignee: "task:1", status: "running" });
+    expect(running.steps[1]).toMatchObject({ parentId: "U1" });
     const done = withPlanStepDurations(
       plan("completed", "task:1"),
       running,
       at("2026-11-28T10:01:00Z"),
     );
     expect(done.steps[0]).toMatchObject({ assignee: "task:1", durationMs: 60_000 });
+    expect(done.steps[1]).toMatchObject({ parentId: "U1" });
     const again = withPlanStepDurations(
       plan("completed", "task:1"),
       done,

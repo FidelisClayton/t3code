@@ -81,17 +81,42 @@ it.effect("thread.plan.update projects a todo_list on the thread's own run only"
         commandId: CommandId.make(commandId),
         threadId: own,
         runId,
-        steps: [{ id: "U1", text: "First", status: "running" }],
+        steps: [
+          { id: "U1", text: "First", status: "running" },
+          { id: "U1a", text: "Nested", status: "pending", parentId: "U1" },
+        ],
       });
 
     yield* update("plan-own", ownRun);
     const { plans } = yield* projections.getThreadProjection(own);
     assert.lengthOf(plans, 1);
+    assert.include(plans[0]!.kind === "todo_list" ? plans[0]!.steps[1] : {}, {
+      id: "U1a",
+      text: "Nested",
+      status: "pending",
+      parentId: "U1",
+    });
     // The step anchor is what later turns a completion into a duration.
     assert.isDefined(
       plans[0]!.kind === "todo_list" ? plans[0]!.steps[0]?.durationAnchorAt : undefined,
     );
     assert.deepInclude(plans[0]!, { kind: "todo_list", runId: ownRun, status: "active" });
+
+    const invalidHierarchy = yield* Effect.exit(
+      orchestrator.dispatch({
+        type: "thread.plan.update",
+        commandId: CommandId.make("plan-invalid-parent"),
+        threadId: own,
+        runId: ownRun,
+        steps: [{ id: "orphan", text: "Orphan", status: "pending", parentId: "missing" }],
+      }),
+    );
+    assert.isTrue(Exit.isFailure(invalidHierarchy));
+    const unchanged = yield* projections.getThreadProjection(own);
+    assert.include(unchanged.plans[0]!.kind === "todo_list" ? unchanged.plans[0]!.steps[1] : {}, {
+      id: "U1a",
+      parentId: "U1",
+    });
 
     const exit = yield* Effect.exit(update("plan-foreign", otherRun));
     assert.isTrue(Exit.isFailure(exit));

@@ -1580,6 +1580,7 @@ export const ORCHESTRATION_V2_PLAN_MAX_STEPS = 40;
 export const OrchestrationV2PlanStep = Schema.Struct({
   id: TrimmedNonEmptyString,
   text: TrimmedNonEmptyString,
+  parentId: Schema.optional(TrimmedNonEmptyString),
   status: Schema.Literals(["pending", "running", "completed"]),
   /** Fork: the `taskId` or child thread id of the delegated agent doing this step. */
   assignee: Schema.optional(TrimmedNonEmptyString),
@@ -1587,6 +1588,31 @@ export const OrchestrationV2PlanStep = Schema.Struct({
   durationMs: Schema.optional(NonNegativeInt),
 });
 export type OrchestrationV2PlanStep = typeof OrchestrationV2PlanStep.Type;
+
+export const OrchestrationV2PlanStepHierarchyCheck = Schema.makeFilter<
+  ReadonlyArray<Pick<OrchestrationV2PlanStep, "id" | "parentId">>
+>((steps) => {
+  const byId = new Map(steps.map((step) => [step.id, step]));
+  if (byId.size !== steps.length) return "Plan step ids must be unique.";
+  for (const step of steps) {
+    const ancestors = new Set([step.id]);
+    let parentId = step.parentId;
+    while (parentId !== undefined) {
+      const parent = byId.get(parentId);
+      if (parent === undefined) return `Plan step ${step.id} has missing parent ${parentId}.`;
+      if (ancestors.has(parentId)) return "Plan steps must not contain parent cycles.";
+      ancestors.add(parentId);
+      parentId = parent.parentId;
+    }
+  }
+  return true;
+});
+
+export const OrchestrationV2AuthoredPlanSteps = Schema.Array(OrchestrationV2PlanStep).check(
+  Schema.isMinLength(1),
+  Schema.isMaxLength(ORCHESTRATION_V2_PLAN_MAX_STEPS),
+  OrchestrationV2PlanStepHierarchyCheck,
+);
 
 export const OrchestrationV2UserInputQuestion = Schema.Struct({
   id: TrimmedNonEmptyString,
@@ -3901,10 +3927,7 @@ const OrchestrationV2InternalCommand = Schema.Union([
     commandId: CommandId,
     threadId: ThreadId,
     runId: RunId,
-    steps: Schema.Array(OrchestrationV2PlanStep).check(
-      Schema.isMinLength(1),
-      Schema.isMaxLength(ORCHESTRATION_V2_PLAN_MAX_STEPS),
-    ),
+    steps: OrchestrationV2AuthoredPlanSteps,
     explanation: Schema.optional(Schema.String),
   }),
   // The server issues this after checking the value against the run's declared schema.
