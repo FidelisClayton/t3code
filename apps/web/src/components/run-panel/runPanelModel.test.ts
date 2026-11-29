@@ -104,6 +104,22 @@ describe("deriveRunPanelModel", () => {
     },
   );
 
+  it("carries a child's subagent id and model so plan steps can find it", () => {
+    const base = input();
+    const model = deriveRunPanelModel({
+      ...base,
+      projection: {
+        ...base.projection,
+        runs: [run(1, "completed")],
+        subagents: [agent({ childThreadId: ThreadId.make("child"), model: "Haiku" })],
+      },
+    });
+    expect(model.rows.find((row) => row.kind === "child")).toMatchObject({
+      agentId: agent({}).id,
+      model: "Haiku",
+    });
+  });
+
   it("orders actual executions and keeps failure outcomes distinct from completed", () => {
     const base = input();
     const model = deriveRunPanelModel({

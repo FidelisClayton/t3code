@@ -32,6 +32,9 @@ export interface RunPanelRow {
     | "unavailable";
   readonly group: RunPanelGroup;
   readonly thread?: ScopedThreadRef;
+  /** A child's subagent id and model, for matching plan steps to the agent doing them. */
+  readonly agentId?: string;
+  readonly model?: string;
   readonly progress?: string;
   readonly detail?: string;
   readonly result?: string;
@@ -39,6 +42,12 @@ export interface RunPanelRow {
   /** A shell hint needs detail inspection before offering any response action. */
   readonly pendingRequestHint?: "approval" | "user_input";
 }
+export const ACTIVE_STATUSES: ReadonlyArray<RunPanelRow["status"]> = [
+  "preparing",
+  "starting",
+  "running",
+  "waiting",
+];
 export interface RunPanelModel {
   readonly rows: ReadonlyArray<RunPanelRow>;
   readonly plan: OrchestrationV2PlanArtifact | null;
@@ -192,6 +201,7 @@ export function deriveRunPanelModel(input: RunPanelInput): RunPanelModel {
       : shell?.hasPendingUserInput
         ? "user_input"
         : undefined;
+    const model = agent?.model ?? shell?.modelSelection.model;
     rows.push({
       key: JSON.stringify([environmentId, parent.threadId, "child", key]),
       kind: "child",
@@ -202,6 +212,8 @@ export function deriveRunPanelModel(input: RunPanelInput): RunPanelModel {
       group: pendingRequestHint ? "attention" : statusGroup(status),
       thread,
       ...(pendingRequestHint ? { pendingRequestHint } : {}),
+      ...(agent ? { agentId: agent.id } : {}),
+      ...(model ? { model } : {}),
       ...(agent?.progress ? { progress: agent.progress } : {}),
       ...(agent?.prompt ? { detail: agent.prompt } : {}),
       ...(agent?.result ? { result: agent.result } : {}),
