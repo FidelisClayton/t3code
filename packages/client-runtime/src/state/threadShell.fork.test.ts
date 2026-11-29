@@ -4,6 +4,7 @@ import { Atom, AtomRegistry } from "effect/reactivity";
 import { describe, expect, it } from "vite-plus/test";
 
 import { PrimaryConnectionTarget } from "../connection/model.ts";
+import type { EnvironmentConnectionPhase } from "../connection/presentation.ts";
 import { v2ShellSnapshot, v2ThreadShell } from "./orchestrationV2TestFixtures.ts";
 import { reuseUnchangedThreadShells } from "./shellReducer.ts";
 import { createEnvironmentThreadShellAtoms } from "./threadShell.ts";
@@ -37,6 +38,7 @@ function makeHarness() {
     snapshotAtom,
     threads: createEnvironmentThreadShellAtoms({
       catalogValueAtom,
+      connectionPhaseAtom: () => Atom.make<EnvironmentConnectionPhase>("connected"),
       snapshotAtom,
       hiddenThreadTagsAtom: () => Atom.make(null),
     }),
