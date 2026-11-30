@@ -85,7 +85,7 @@ it("renders an action label containing a newline as one action button", async ()
 
 it("shows an answered card collapsed, with the picked action checked and no filled primary", async () => {
   await using screen = await renderNext([item("one"), item("two")], () => true, ["one/skip"]);
-  await expect.element(screen.getByText(/^Answered/)).toBeVisible();
+  await expect.element(screen.getByText("1 of 2 answered")).toBeVisible();
   expect(screen.container.textContent).not.toContain("Next for you");
   expect(screen.container.querySelector("details[open]")).toBeNull();
   await userEvent.click(screen.getByText("one", { exact: true }));
@@ -94,10 +94,13 @@ it("shows an answered card collapsed, with the picked action checked and no fill
   await expect
     .element(screen.getByRole("radio", { name: "Do one" }))
     .not.toHaveAttribute("data-picked");
-  const primary = screen.getByRole("radio", { name: "Do one" }).element();
-  expect(getComputedStyle(primary).backgroundColor).toBe(
-    getComputedStyle(screen.getByRole("radio", { name: "Skip one" }).element()).backgroundColor,
-  );
+  const answeredPrimary = getComputedStyle(
+    screen.getByRole("radio", { name: "Do one" }).element(),
+  ).backgroundColor;
+  await userEvent.click(screen.getByText("two", { exact: true }));
+  expect(
+    getComputedStyle(screen.getByRole("radio", { name: "Do two" }).element()).backgroundColor,
+  ).not.toBe(answeredPrimary);
 });
 
 it("keeps a single answered item visible", async () => {
@@ -109,4 +112,34 @@ it("keeps a single answered item visible", async () => {
 it("stays open when the reply picked none of its actions", async () => {
   await using screen = await renderNext([item("solo")], () => true, []);
   await expect.element(screen.getByText("Next for you")).toBeVisible();
+});
+
+it("shows the picked label on answered rows and No answer on open rows", async () => {
+  await using screen = await renderNext([item("one"), item("two")], () => true, ["one/skip"]);
+  await expect.element(screen.getByText("1 of 2 answered")).toBeVisible();
+  expect(screen.container.querySelector("summary")?.textContent).toContain("Skip one");
+  await expect.element(screen.getByText("No answer")).toBeVisible();
+  await userEvent.click(screen.getByText("two", { exact: true }));
+  const primary = screen.getByRole("radio", { name: "Do two" }).element();
+  expect(getComputedStyle(primary).backgroundColor).not.toBe(
+    getComputedStyle(screen.getByRole("radio", { name: "Skip two" }).element()).backgroundColor,
+  );
+});
+
+it("shows Answered once every item with actions has a pick", async () => {
+  await using screen = await renderNext([item("one"), item("two")], () => true, [
+    "one/do",
+    "two/skip",
+  ]);
+  await expect.element(screen.getByText(/^Answered/)).toBeVisible();
+  expect(screen.container.textContent).not.toContain("No answer");
+});
+
+it("excludes items without actions from the answered count", async () => {
+  await using screen = await renderNext(
+    [item("one"), item("note", { actions: undefined }), item("two")],
+    () => true,
+    ["one/do"],
+  );
+  await expect.element(screen.getByText("1 of 2 answered")).toBeVisible();
 });

@@ -14,6 +14,8 @@ const actionStyles =
   "[&_p]:m-0 [&_p]:flex [&_p]:flex-wrap [&_p]:items-center [&_p]:gap-2 [&_button[role]]:inline-flex [&_button[role]]:min-h-8 [&_button[role]]:items-center [&_button[role]]:rounded-lg [&_button[role]]:border [&_button[role]]:border-input [&_button[role]]:bg-popover [&_button[role]]:px-3 [&_button[role]]:text-sm [&_button[role]]:font-medium [&_button[role]]:no-underline [&_button[role]]:shadow-xs/5 [&_button[role]_svg]:hidden [&_button[data-picked]_svg]:inline! [&_button[data-picked]]:ring-2 [&_button[data-picked]]:ring-inset [&_button[data-picked]]:ring-ring [&_button[role]]:hover:bg-accent/50 [&_button[role][aria-checked=true]]:ring-2 [&_button[role][aria-checked=true]]:ring-inset [&_button[role][aria-checked=true]]:ring-ring [&_strong]:font-normal [&_strong_button[role]]:border-primary [&_strong_button[role]]:bg-primary [&_strong_button[role]]:text-primary-foreground! [&_strong_button[role]]:hover:bg-primary/90";
 const answeredActionStyles =
   "[&_strong_button[role]]:border-input [&_strong_button[role]]:bg-popover [&_strong_button[role]]:text-foreground! [&_strong_button[role]]:hover:bg-accent/50";
+const pickedActionStyles =
+  "[&_button[role][data-picked]]:border-success! [&_button[role][data-picked]]:bg-success/10! [&_button[role][data-picked]]:text-success-foreground! [&_button[role][data-picked]]:ring-0! [&_button[role]:not([data-picked])]:opacity-55";
 const isDangerous = (item: Item) =>
   item.danger === true || item.actions?.some((action) => action.danger) === true;
 const dangerActionStyles =
@@ -49,25 +51,47 @@ export function MarkdownNextBlock({
   const answered =
     answer !== undefined &&
     (choices.length === 0 || choices.some((choice) => answer.picked.has(choice)));
+  const pickedLabel = (item: Item) =>
+    item.actions?.find((action) => answer?.picked.has(action.choice))?.label;
+  const counted = next.items.filter((item) => item.actions?.length);
+  const done = counted.filter(pickedLabel).length;
+  const complete = done === counted.length;
   const accordion = useId();
   const multiple = next.items.length > 1;
   const typeLabels = useNextTypeLabels();
-  const head = (item: Item) => (
-    <>
-      <span className="mt-0.5 min-w-16 shrink-0 whitespace-nowrap text-2xs font-semibold uppercase tracking-wide text-muted-foreground">
-        {typeLabels[item.type]}
-      </span>
-      <span
-        className={cn(
-          "min-w-0 flex-1 font-medium [&_p]:m-0",
-          multiple &&
-            "[&_p]:truncate group-open/item:[&_p]:overflow-visible group-open/item:[&_p]:whitespace-normal",
-        )}
-      >
-        {renderMarkdown(item.ask, undefined, false)}
-      </span>
-    </>
-  );
+  const head = (item: Item) => {
+    const label = pickedLabel(item);
+    const muted = answered && (label !== undefined || !item.actions?.length);
+    return (
+      <>
+        <span className="mt-0.5 min-w-16 shrink-0 whitespace-nowrap text-2xs font-semibold uppercase tracking-wide text-muted-foreground">
+          {typeLabels[item.type]}
+        </span>
+        <span
+          className={cn(
+            "min-w-0 flex-1 [&_p]:m-0",
+            muted ? "text-muted-foreground" : "font-medium",
+            multiple &&
+              "[&_p]:truncate group-open/item:[&_p]:overflow-visible group-open/item:[&_p]:whitespace-normal",
+          )}
+        >
+          {renderMarkdown(item.ask, undefined, false)}
+        </span>
+        {answered && item.actions?.length ? (
+          label !== undefined ? (
+            <span className="mt-px inline-flex max-w-[45%] shrink-0 items-center gap-1 rounded-md border border-success/40 bg-success/10 px-2 py-0.5 text-xs font-semibold text-success-foreground">
+              <CheckIcon className="size-3 shrink-0" aria-hidden="true" />
+              <span className="truncate">{label}</span>
+            </span>
+          ) : (
+            <span className="mt-px shrink-0 rounded-md border border-dashed border-warning px-2 py-0.5 text-xs font-semibold text-warning-foreground">
+              {gt("No answer", { $context: "chip on a next card item with no choice picked" })}
+            </span>
+          )
+        ) : null}
+      </>
+    );
+  };
   const body = (item: Item) => (
     <div className="flex flex-col gap-3 px-3 pb-3">
       {item.details ? (
@@ -80,7 +104,9 @@ export function MarkdownNextBlock({
           <div
             className={cn(
               actionStyles,
-              answered ? answeredActionStyles : isDangerous(item) && dangerActionStyles,
+              answered && pickedLabel(item) !== undefined
+                ? [answeredActionStyles, pickedActionStyles]
+                : isDangerous(item) && dangerActionStyles,
             )}
           >
             {renderMarkdown(
@@ -99,22 +125,59 @@ export function MarkdownNextBlock({
   return (
     <div
       className={cn(
-        "my-2 overflow-hidden rounded-xl border border-border bg-card text-sm text-card-foreground",
-        answered && "bg-muted/20 text-muted-foreground",
+        "my-2 overflow-hidden rounded-xl border bg-card text-sm text-card-foreground",
+        !answered && "border-border",
+        answered && (complete ? "border-success/40" : "border-warning/40"),
       )}
     >
-      <div className="flex items-center gap-2 border-b border-border px-3 py-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-        {answered ? (
-          <CheckIcon className="size-3.5" aria-hidden="true" />
-        ) : (
-          <span className="size-2 rounded-full bg-primary" aria-hidden="true" />
+      <div
+        className={cn(
+          "flex items-center gap-2 border-b px-3 py-2 text-xs font-semibold uppercase tracking-wide",
+          !answered && "border-border text-muted-foreground",
+          answered && complete && "border-success/30 bg-success/8 text-success-foreground",
+          answered && !complete && "border-warning/30 bg-warning/8 text-warning-foreground",
         )}
-        {answered ? gt("Answered") : gt("Next for you")}
-        {multiple ? (
+      >
+        {!answered ? (
+          <span className="size-2 rounded-full bg-primary" aria-hidden="true" />
+        ) : complete ? (
+          <span
+            className="grid size-4 place-items-center rounded-full bg-success text-white"
+            aria-hidden="true"
+          >
+            <CheckIcon className="size-[11px]" strokeWidth={3} />
+          </span>
+        ) : (
+          <span className="flex gap-1" aria-hidden="true">
+            {counted.map((item, index) => (
+              <span
+                // oxlint-disable-next-line react/no-array-index-key -- Each immutable card remounts when its source changes.
+                key={index}
+                className={cn(
+                  "size-2 rounded-full",
+                  pickedLabel(item) !== undefined
+                    ? "bg-success"
+                    : "border border-dashed border-warning",
+                )}
+              />
+            ))}
+          </span>
+        )}
+        {!answered
+          ? gt("Next for you")
+          : complete
+            ? gt("Answered")
+            : gt("{done} of {total} answered", {
+                done,
+                total: counted.length,
+                $context: "progress on a next card whose items are partly answered",
+              })}
+        {multiple && (!answered || complete) ? (
           <span
             className={cn(
-              "ms-auto rounded-full bg-muted px-2 py-0.5 tabular-nums",
-              !answered && "text-foreground",
+              "ms-auto rounded-full px-2 py-0.5 tabular-nums",
+              !answered && "bg-muted text-foreground",
+              answered && "bg-success/15",
             )}
           >
             {next.items.length}
