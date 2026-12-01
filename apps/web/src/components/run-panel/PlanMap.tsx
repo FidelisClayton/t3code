@@ -258,7 +258,7 @@ function StepList({
       {nodes.map((node) => {
         const nested =
           node.children.length > 0 ? (
-            <div className="ms-[15px] border-s border-(--border) ps-2">
+            <div className="ps-6 pb-1">
               <StepList
                 steps={steps}
                 nodes={node.children}
@@ -276,7 +276,8 @@ function StepList({
           return (
             <li key={`group-${node.id}`}>
               <div className={styles["plan-row"]}>
-                <span className="font-mono text-xs font-semibold text-foreground">{node.id}</span>
+                <span aria-hidden className="size-4 flex-none" />
+                <span className={PLAN_ID}>{node.id}</span>
               </div>
               {nested}
             </li>
@@ -430,12 +431,7 @@ function DelegateBlock({
       : rowLabel?.(row);
   const meta = [modelLabel, progress].filter(Boolean).join(" · ");
   return (
-    <div
-      className={cn(
-        styles["plan-child"],
-        "ms-[15px] border-s border-(--border) pt-0.5 pb-1.5 ps-2",
-      )}
-    >
+    <div className={cn(styles["plan-child"], "pt-0.5 pb-1.5 ps-6")}>
       <div className="flex min-h-7 items-center gap-2 px-2 text-xs">
         <Bot aria-hidden className="size-3.5 flex-none text-info-foreground" />
         <Link

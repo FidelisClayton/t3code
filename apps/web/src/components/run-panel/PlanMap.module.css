@@ -4,12 +4,9 @@
   list-style: none;
   margin: 0;
   padding: 0;
-}
-.plan-list > li + li {
-  border-block-start: 1px solid var(--border);
-}
-.plan-child .plan-list > li + li {
-  border-block-start: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
 }
 
 .plan-row {
@@ -84,8 +81,8 @@ button.plan-row:focus-visible {
   outline-offset: 2px;
 }
 
-/* A delegate's child plan (margin and border are Tailwind) drops the row tint and tightens rows. */
-.plan-child .plan-row {
+/* Nested plans (indent is Tailwind) tighten rows; a delegate's child plan also drops the row tint. */
+.plan-list .plan-list .plan-row {
   min-block-size: 28px;
   padding-block: 5px;
 }
@@ -94,7 +91,8 @@ button.plan-row:focus-visible {
   background: none;
 }
 @media (pointer: coarse) {
-  .plan-row {
+  .plan-row,
+  .plan-list .plan-list .plan-row {
     min-block-size: 44px;
   }
 }
