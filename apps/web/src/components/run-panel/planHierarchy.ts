@@ -57,9 +57,8 @@ export function buildPlanHierarchy(steps: ReadonlyArray<OrchestrationV2PlanStep>
     while (ancestor && ancestor !== node) ancestor = parents.get(ancestor);
     if (!ancestor) parents.set(node, parent);
   }
-  const parentNodes = new Set(parents.values());
   for (const { node, outline, label } of candidates) {
-    if (outline && label && (parents.has(node) || parentNodes.has(node))) {
+    if (outline && label && numbered.get(outline) === node) {
       node.id = outline;
       node.label = label;
     }

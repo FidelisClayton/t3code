@@ -70,7 +70,44 @@ it("keeps duplicate provider ids, standalone numbers, and overly deep outlines i
   ] as const;
   const tree = buildPlanHierarchy(steps);
   expect(tree[0]?.children.map((node) => node.step)).toEqual(steps.slice(0, 2));
-  expect(tree.slice(1).map((node) => [node.id, node.label])).toEqual(
-    steps.slice(2).map((step) => [step.id, step.text]),
+  expect(tree.slice(1).map((node) => [node.id, node.label])).toEqual([
+    ["12", "Standalone"],
+    ["step-3", "3 files to review"],
+    ["step-4", "1.2.3.4.5.6.7.8.9 Too deep"],
+  ]);
+});
+
+it("shows the outline number on top-level steps that sit beside nested ones", () => {
+  const tree = buildPlanHierarchy(
+    ["1. Read", "2.1 A", "2.2 B", "3. Run", "4. Open"].map((text, i) => ({
+      id: `acp-step-${i + 1}`,
+      text,
+      status: "pending" as const,
+    })),
   );
+  expect(tree.map((node) => [node.id, node.label])).toEqual([
+    ["1", "Read"],
+    ["2", "2"],
+    ["3", "Run"],
+    ["4", "Open"],
+  ]);
+});
+
+it("renames flat numbered lists but keeps a duplicated outline's second step raw", () => {
+  const flat = buildPlanHierarchy([
+    { id: "a", text: "1. A", status: "pending" },
+    { id: "b", text: "2. B", status: "pending" },
+  ]);
+  expect(flat.map((node) => [node.id, node.label])).toEqual([
+    ["1", "A"],
+    ["2", "B"],
+  ]);
+  const dup = buildPlanHierarchy([
+    { id: "a", text: "2. A", status: "pending" },
+    { id: "b", text: "2. B", status: "pending" },
+  ]);
+  expect(dup.map((node) => [node.id, node.label])).toEqual([
+    ["2", "A"],
+    ["b", "2. B"],
+  ]);
 });
