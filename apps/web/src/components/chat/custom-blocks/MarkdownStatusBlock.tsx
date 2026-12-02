@@ -37,16 +37,12 @@ export function MarkdownStatusBlock({
   const md = (text: string) => inlineMarkdown(text, renderMarkdown);
   const verifiedQuiet = useThreadHasNoPendingRequests(threadRef);
   const attention =
-    status.attention === "optional"
-      ? gt("Optional")
-      : verifiedQuiet
-        ? gt("No action needed")
-        : null;
+    status.attention === "optional" ? gt`Optional` : verifiedQuiet ? gt`No action needed` : null;
   const kindIcons = { tradeoff: TriangleAlertIcon, reversible: Undo2Icon, correction: InfoIcon };
   const kinds = {
-    tradeoff: gt("Trade-off"),
-    reversible: gt("Reversible"),
-    correction: gt("Corrected"),
+    tradeoff: gt`Trade-off`,
+    reversible: gt`Reversible`,
+    correction: gt`Corrected`,
   };
   return (
     <div className="markdown-card markdown-status">

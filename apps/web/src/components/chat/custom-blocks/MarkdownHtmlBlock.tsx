@@ -33,7 +33,7 @@ function MarkdownHtmlDocument(props: { html: string; threadRef?: ScopedThreadRef
       {src !== null ? (
         <HtmlRenderDocument
           src={src}
-          title={gt("HTML render")}
+          title={gt`HTML render`}
           threadRef={props.threadRef}
           className="block size-full"
           onContentHeight={(contentHeight) => setHeight(clampHtmlRenderHeight(contentHeight))}

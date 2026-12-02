@@ -31,7 +31,7 @@ export function MarkdownSwatchesBlock({
               <span className="markdown-swatches-meta">
                 <span>{md(item.role)}</span>
                 {item.hex ? <span className="tabular-nums">{item.hex}</span> : null}
-                {item.illustrative ? <span>{gt("Illustrative")}</span> : null}
+                {item.illustrative ? <span>{gt`Illustrative`}</span> : null}
               </span>
             </span>
           </li>

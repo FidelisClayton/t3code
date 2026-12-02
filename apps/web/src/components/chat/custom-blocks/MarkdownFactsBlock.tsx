@@ -1,6 +1,6 @@
 /* oxlint-disable shadcn/no-unknown-classes -- Feature-local styles are imported from MarkdownFactsBlock.css. */
 /* oxlint-disable react/no-array-index-key -- Each immutable block remounts when its source changes; titles can repeat. */
-import { useGT } from "gt-react";
+import { part, plural, useGT } from "gt-react";
 import {
   BugIcon,
   ChevronRightIcon,
@@ -77,21 +77,21 @@ export function MarkdownFactsBlock({
   const gt = useGT();
   const md = (text: string) => inlineMarkdown(text, renderMarkdown);
   const toneLabel: Record<FactTone, string> = {
-    problem: gt("Problem", { $context: "tone of a fact in a list" }),
-    warn: gt("Warning", { $context: "tone of a fact in a list" }),
-    info: gt("Info", { $context: "tone of a fact in a list" }),
-    ok: gt("OK", { $context: "tone of a fact in a list" }),
+    problem: gt({ context: "tone of a fact in a list" })`Problem`,
+    warn: gt({ context: "tone of a fact in a list" })`Warning`,
+    info: gt({ context: "tone of a fact in a list" })`Info`,
+    ok: gt({ context: "tone of a fact in a list" })`OK`,
   };
   const countLabel = (tone: FactTone, count: number) => {
     switch (tone) {
       case "problem":
-        return gt("{count, plural, one {{count} problem} other {{count} problems}}", { count });
+        return gt`${plural({ count }, { one: part`${{ count }} problem`, other: part`${{ count }} problems` })}`;
       case "warn":
-        return gt("{count, plural, one {{count} warning} other {{count} warnings}}", { count });
+        return gt`${plural({ count }, { one: part`${{ count }} warning`, other: part`${{ count }} warnings` })}`;
       case "info":
-        return gt("{count} info", { count, $context: "count of informational facts" });
+        return gt({ context: "count of informational facts" })`${{ count }} info`;
       case "ok":
-        return gt("{count} ok", { count, $context: "count of facts that are fine" });
+        return gt({ context: "count of facts that are fine" })`${{ count }} ok`;
     }
   };
   const counts = factToneCounts(facts.items);

@@ -40,7 +40,7 @@ export function MarkdownInvalidBlock({ language, source }: { language: string; s
     <div className="markdown-card" data-markdown-copy="" data-testid="markdown-invalid-block">
       <div className="flex items-center gap-1.5 text-xs font-medium text-warning-foreground">
         <TriangleAlertIcon className="size-3.5 shrink-0 text-warning" aria-hidden="true" />
-        {gt("Couldn't show this {block} block", { block: language })}
+        {gt`Couldn't show this ${{ block: language }} block`}
       </div>
       {lines.map((line, index) => (
         // oxlint-disable-next-line react/no-array-index-key -- Immutable list, lines can repeat.
@@ -50,7 +50,7 @@ export function MarkdownInvalidBlock({ language, source }: { language: string; s
       ))}
       <details>
         <summary className="w-fit cursor-pointer text-xs text-muted-foreground">
-          {gt("Show raw")}
+          {gt`Show raw`}
         </summary>
         <pre className="mt-1.5 max-h-64 overflow-auto rounded-md bg-muted p-2 text-xs">
           <code>{source}</code>

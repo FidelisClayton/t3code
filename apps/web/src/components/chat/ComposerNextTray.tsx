@@ -118,7 +118,7 @@ function NextTrayItem({
   const dismiss = (
     <button
       type="button"
-      aria-label={gt("Dismiss this item")}
+      aria-label={gt`Dismiss this item`}
       onClick={(event) => {
         event.preventDefault();
         event.stopPropagation();
@@ -187,7 +187,7 @@ function NextTrayItem({
         </div>
       ) : null}
       {queued ? (
-        <p className="text-xs text-muted-foreground">{gt("Queued in composer: send to answer")}</p>
+        <p className="text-xs text-muted-foreground">{gt`Queued in composer: send to answer`}</p>
       ) : null}
     </div>
   );
@@ -238,14 +238,14 @@ export function NextTray({
     <Collapsible open={expanded} onOpenChange={setExpanded}>
       <CollapsibleTrigger
         render={<ComposerBanner.Row render={<button type="button" />} />}
-        title={expanded ? gt("Hide what is next for you") : gt("Show what is next for you")}
+        title={expanded ? gt`Hide what is next for you` : gt`Show what is next for you`}
         data-next-tray-toggle={expanded ? "expanded" : "collapsed"}
         className="px-4 py-1.5"
       >
         <ComposerBanner.Content>
           <ComposerBanner.Dot className="text-primary" />
           <span className="flex-none text-muted-foreground">
-            <span className="font-medium text-foreground">{gt("Next for you")}</span>
+            <span className="font-medium text-foreground">{gt`Next for you`}</span>
             {" · "}
             {entries.length}
           </span>

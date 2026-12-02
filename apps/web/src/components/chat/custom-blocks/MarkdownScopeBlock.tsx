@@ -64,7 +64,7 @@ export function MarkdownScopeBlock({
           <InfoIcon aria-hidden="true" />
           <span className="flex flex-col">
             {scope.overlapping ? (
-              <span>{gt("Categories overlap, so counts don't add up")}</span>
+              <span>{gt`Categories overlap, so counts don't add up`}</span>
             ) : null}
             {scope.caveat ? <span>{md(scope.caveat)}</span> : null}
           </span>

@@ -43,7 +43,7 @@ export function MarkdownCompareBlock({
     <section
       ref={rootRef}
       className="markdown-card markdown-compare"
-      aria-label={compare.title ?? gt("Comparison")}
+      aria-label={compare.title ?? gt`Comparison`}
     >
       {compare.title ? <div className="markdown-card-title">{md(compare.title)}</div> : null}
       <MarkdownChoiceScope text={choices} rootRef={rootRef}>
@@ -78,7 +78,7 @@ export function MarkdownCompareBlock({
                   )}
                   {option.recommended ? (
                     <Badge size="sm" variant="info">
-                      {gt("Recommended")}
+                      {gt`Recommended`}
                     </Badge>
                   ) : null}
                 </div>
@@ -94,7 +94,7 @@ export function MarkdownCompareBlock({
                       <dd>
                         {Object.hasOwn(option.values, attribute.id)
                           ? md(option.values[attribute.id]!)
-                          : gt("Unknown")}
+                          : gt`Unknown`}
                       </dd>
                     </Fragment>
                   ))}

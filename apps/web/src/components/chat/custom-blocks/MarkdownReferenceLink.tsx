@@ -133,7 +133,7 @@ export function MarkdownReferenceLink({
           <div className="rounded-md bg-popover p-1 text-sm">
             <div className="flex items-start gap-2">
               <div className="min-w-0 flex-1">
-                <PopoverTitle>{reference?.title ?? gt("Reference")}</PopoverTitle>
+                <PopoverTitle>{reference?.title ?? gt`Reference`}</PopoverTitle>
                 {reference?.summary ? (
                   <p className="[margin-block-start:--spacing(2)] text-muted-foreground">
                     {reference.summary}
@@ -141,7 +141,7 @@ export function MarkdownReferenceLink({
                 ) : null}
               </div>
               <PopoverClose
-                render={<Button variant="ghost" size="icon-xs" aria-label={gt("Close briefing")} />}
+                render={<Button variant="ghost" size="icon-xs" aria-label={gt`Close briefing`} />}
               >
                 <XIcon />
               </PopoverClose>

@@ -37,13 +37,13 @@ export function MarkdownStepsBlock({
 }) {
   const gt = useGT();
   const md = (text: string) => inlineMarkdown(text, renderMarkdown);
-  const owners = { user: gt("You"), agent: gt("Agent") };
+  const owners = { user: gt`You`, agent: gt`Agent` };
   const states = {
-    planned: gt("Planned"),
-    pending: gt("Pending"),
-    done: gt("Done"),
-    blocked: gt("Blocked"),
-    unverified: gt("Unverified"),
+    planned: gt`Planned`,
+    pending: gt`Pending`,
+    done: gt`Done`,
+    blocked: gt`Blocked`,
+    unverified: gt`Unverified`,
   };
   const meta = ({ owner, state }: Meta) => {
     if (!owner && !state) return null;
@@ -66,7 +66,7 @@ export function MarkdownStepsBlock({
   };
   const Tag = steps.ordered === false ? "ul" : "ol";
   return (
-    <section className="markdown-card markdown-steps" aria-label={steps.title ?? gt("Steps")}>
+    <section className="markdown-card markdown-steps" aria-label={steps.title ?? gt`Steps`}>
       {steps.title ? <div className="markdown-card-title">{md(steps.title)}</div> : null}
       <Tag
         className="markdown-card-list markdown-steps-list"
@@ -99,7 +99,7 @@ export function MarkdownStepsBlock({
               </div>
             )}
             {item.parallel ? (
-              <ol className="markdown-steps-parallel" aria-label={gt("In parallel")}>
+              <ol className="markdown-steps-parallel" aria-label={gt`In parallel`}>
                 {item.parallel.map((entry, parallelIndex) => (
                   <li className="markdown-steps-sub" key={parallelIndex}>
                     <span className="markdown-steps-letter">

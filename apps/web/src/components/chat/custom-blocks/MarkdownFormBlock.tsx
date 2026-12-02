@@ -31,7 +31,7 @@ export function MarkdownFormBlock({
         if (disabled || !onSendMessage) return;
         const missing = form.fields.find((field) => field.required && !values[field.name]);
         if (missing) {
-          setError(gt("{label} is required.", { label: missing.label }));
+          setError(gt`${{ label: missing.label }} is required.`);
           return;
         }
         setStatus("pending");
@@ -40,9 +40,7 @@ export function MarkdownFormBlock({
           await onSendMessage(`${form.title}\n\n${JSON.stringify(values, null, 2)}`);
           setStatus("sent");
         } catch (cause) {
-          setError(
-            cause instanceof Error ? cause.message : gt("Could not send answers. Try again."),
-          );
+          setError(cause instanceof Error ? cause.message : gt`Could not send answers. Try again.`);
           setStatus("idle");
         }
       }}
@@ -74,7 +72,7 @@ export function MarkdownFormBlock({
                 onValueChange={(value) => setValues({ ...values, [field.name]: value ?? "" })}
               >
                 <SelectTrigger id={fieldId}>
-                  <SelectValue placeholder={gt("Choose an option")} />
+                  <SelectValue placeholder={gt`Choose an option`} />
                 </SelectTrigger>
                 <SelectPopup>
                   {field.options.map((option, optionIndex) => (
@@ -102,10 +100,10 @@ export function MarkdownFormBlock({
       <div>
         <Button type="submit" disabled={disabled}>
           {status === "pending"
-            ? gt("Sending…")
+            ? gt`Sending…`
             : status === "sent"
-              ? gt("Answers sent")
-              : (form.submitLabel ?? gt("Send answers"))}
+              ? gt`Answers sent`
+              : (form.submitLabel ?? gt`Send answers`)}
         </Button>
       </div>
     </form>

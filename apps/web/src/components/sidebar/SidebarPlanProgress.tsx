@@ -1,7 +1,7 @@
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import { threadRuntimeIsActive } from "@t3tools/client-runtime/state/models";
 import type { ScopedThreadRef } from "@t3tools/contracts";
-import { useGT } from "gt-react";
+import { part, plural, useGT } from "gt-react";
 import type { MouseEvent as ReactMouseEvent } from "react";
 
 import { useRightPanelStore } from "../../rightPanelStore";
@@ -27,14 +27,8 @@ export function SidebarPlanProgress(props: {
   const { completed, total, current } = progress;
   const label =
     current === null
-      ? gt(
-          "Open Run: {completed} of {total} plan steps done{agents, plural, =0 {} one {, {agents} agent running} other {, {agents} agents running}}",
-          { completed, total, agents },
-        )
-      : gt(
-          "Open Run: {completed} of {total} plan steps done, now {current}{agents, plural, =0 {} one {, {agents} agent running} other {, {agents} agents running}}",
-          { completed, total, current, agents },
-        );
+      ? gt`Open Run: ${{ completed }} of ${{ total }} plan steps done${plural({ agents }, { "=0": "", one: part`, ${{ agents }} agent running`, other: part`, ${{ agents }} agents running` })}`
+      : gt`Open Run: ${{ completed }} of ${{ total }} plan steps done, now ${{ current }}${plural({ agents }, { "=0": "", one: part`, ${{ agents }} agent running`, other: part`, ${{ agents }} agents running` })}`;
   const handleClick = (event: ReactMouseEvent) => {
     // The row's click handler would navigate a second time.
     event.stopPropagation();
@@ -71,7 +65,7 @@ export function SidebarPlanProgress(props: {
         <>
           <span aria-hidden>·</span>
           <span className="shrink-0 tabular-nums">
-            {gt("{count, plural, one {{count} agent} other {{count} agents}}", { count: agents })}
+            {gt`${plural({ count: agents }, { one: part`${{ count: agents }} agent`, other: part`${{ count: agents }} agents` })}`}
           </span>
         </>
       ) : null}

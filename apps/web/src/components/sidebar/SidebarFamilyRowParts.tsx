@@ -1,5 +1,5 @@
 import { scopedThreadKey, scopeThreadRef } from "@t3tools/client-runtime/environment";
-import { useGT } from "gt-react";
+import { select, useGT } from "gt-react";
 import { ChevronDownIcon, ChevronRightIcon } from "lucide-react";
 import type { CSSProperties } from "react";
 import { cn } from "~/lib/utils";
@@ -29,7 +29,7 @@ export function SidebarFamilyDisclosure(props: { expanded: boolean; onToggle: ()
         type="button"
         tabIndex={-1}
         data-sidebar-disclosure
-        aria-label={props.expanded ? gt("Collapse created threads") : gt("Expand created threads")}
+        aria-label={props.expanded ? gt`Collapse created threads` : gt`Expand created threads`}
         aria-expanded={props.expanded}
         onClick={(event) => {
           event.stopPropagation();
@@ -67,14 +67,7 @@ export function SidebarDescendantAttentionBadge(props: {
   return (
     <span
       role="status"
-      aria-label={gt("Created threads: {state}", {
-        state: {
-          attention: gt("needs you"),
-          failed: gt("failed"),
-          unread: gt("done"),
-          working: gt("working"),
-        }[descendantAttention],
-      })}
+      aria-label={gt`Created threads: ${select({ state: descendantAttention }, { attention: "needs you", failed: "failed", unread: "done", working: "working" })}`}
       className={cn(
         "size-1.5 shrink-0 rounded-full",
         {

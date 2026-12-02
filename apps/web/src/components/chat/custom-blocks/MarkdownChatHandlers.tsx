@@ -28,10 +28,8 @@ export function MarkdownChatHandlersProvider({
     if (!queued) {
       toastManager.add({
         type: "warning",
-        title: gt("The composer is not ready"),
-        description: gt(
-          "Try selecting the choice after the connection or pending input is resolved.",
-        ),
+        title: gt`The composer is not ready`,
+        description: gt`Try selecting the choice after the connection or pending input is resolved.`,
       });
     }
     return queued;

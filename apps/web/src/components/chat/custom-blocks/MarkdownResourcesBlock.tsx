@@ -1,5 +1,5 @@
 /* oxlint-disable shadcn/no-unknown-classes -- Feature-local styles are imported from MarkdownResourcesBlock.css. */
-import { T, useGT, useMessages, Var } from "gt-react";
+import { part, plural, T, useGT, useMessages, Var } from "gt-react";
 import { BotIcon, InfoIcon, MessageSquareIcon, TriangleAlertIcon } from "lucide-react";
 import { Fragment } from "react";
 
@@ -34,9 +34,9 @@ export function MarkdownResourcesBlock({
     .map((group) => ({ ...group, items: resources.items.filter((i) => i.group === group.id) }))
     .filter((group) => group.items.length > 0);
   const coverage = {
-    all: gt("All"),
-    subset: gt("Subset"),
-    unknown: gt("Coverage unknown"),
+    all: gt`All`,
+    subset: gt`Subset`,
+    unknown: gt`Coverage unknown`,
   }[resources.coverage];
   const showBar = resources.coverage === "all" && groups.length >= 2;
 
@@ -46,21 +46,21 @@ export function MarkdownResourcesBlock({
         ? null
         : {
             text: `+${value.additions}`,
-            name: gt("{n} additions", { n: value.additions }),
+            name: gt`${{ n: value.additions }} additions`,
             className: "markdown-resources-add",
           },
       value.deletions === undefined
         ? null
         : {
             text: `−${value.deletions}`,
-            name: gt("{n} deletions", { n: value.deletions }),
+            name: gt`${{ n: value.deletions }} deletions`,
             className: "markdown-resources-del",
           },
     ].filter((part) => part !== null);
     const files =
       value.files === undefined
         ? null
-        : gt("{n, plural, one {{n} file} other {{n} files}}", { n: value.files });
+        : gt`${plural({ n: value.files }, { one: part`${{ n: value.files }} file`, other: part`${{ n: value.files }} files` })}`;
     return (
       <span
         className="markdown-resources-muted"
@@ -88,17 +88,13 @@ export function MarkdownResourcesBlock({
         kind: "human",
         Icon: MessageSquareIcon,
         count: item.comments?.human ?? 0,
-        label: gt("{count, plural, one {{count} human comment} other {{count} human comments}}", {
-          count: item.comments?.human ?? 0,
-        }),
+        label: gt`${plural({ count: item.comments?.human ?? 0 }, { one: part`${{ count: item.comments?.human ?? 0 }} human comment`, other: part`${{ count: item.comments?.human ?? 0 }} human comments` })}`,
       },
       {
         kind: "agent",
         Icon: BotIcon,
         count: item.comments?.agent ?? 0,
-        label: gt("{count, plural, one {{count} agent comment} other {{count} agent comments}}", {
-          count: item.comments?.agent ?? 0,
-        }),
+        label: gt`${plural({ count: item.comments?.agent ?? 0 }, { one: part`${{ count: item.comments?.agent ?? 0 }} agent comment`, other: part`${{ count: item.comments?.agent ?? 0 }} agent comments` })}`,
       },
     ].filter((comment) => comment.count > 0);
     if (!checks && !item.review && comments.length === 0) return null;
@@ -143,7 +139,7 @@ export function MarkdownResourcesBlock({
         <span className="markdown-resources-id">{item.id}</span>
         <div className="markdown-resources-main">
           {title}
-          {item.stale ? <span className="markdown-resources-muted">{gt("Last known")}</span> : null}
+          {item.stale ? <span className="markdown-resources-muted">{gt`Last known`}</span> : null}
           {stateLabel ? (
             <Badge size="sm" variant="outline">
               {stateLabel}
@@ -189,7 +185,7 @@ export function MarkdownResourcesBlock({
         </div>
         <div className="markdown-resources-muted">
           {coverage}
-          {resources.asOf ? ` · ${gt("Snapshot: {date}", { date: resources.asOf })}` : null}
+          {resources.asOf ? ` · ${gt`Snapshot: ${{ date: resources.asOf }}`}` : null}
         </div>
       </div>
       {showBar ? (

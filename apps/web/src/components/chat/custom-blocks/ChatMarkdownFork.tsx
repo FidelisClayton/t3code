@@ -133,7 +133,7 @@ function PendingComponentPlaceholder() {
       data-thread-find-ignore="true"
       data-assistant-citation-ignore="true"
     >
-      {gt("Preparing component…")}
+      {gt`Preparing component…`}
     </p>
   );
 }

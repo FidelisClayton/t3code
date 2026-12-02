@@ -30,11 +30,11 @@ export function MarkdownRisksBlock({
   const gt = useGT();
   const md = (text: string) => inlineMarkdown(text, renderMarkdown);
   const evidence = {
-    verified: gt("Verified"),
-    reported: gt("Reported"),
-    unverified: gt("Unverified"),
+    verified: gt`Verified`,
+    reported: gt`Reported`,
+    unverified: gt`Unverified`,
   };
-  const severity = { low: gt("Low risk"), medium: gt("Medium risk"), high: gt("High risk") };
+  const severity = { low: gt`Low risk`, medium: gt`Medium risk`, high: gt`High risk` };
   return (
     <div className="markdown-card">
       {risks.title ? <div className="markdown-card-title">{md(risks.title)}</div> : null}
@@ -67,7 +67,7 @@ export function MarkdownRisksBlock({
                 <div className="text-foreground/80">{md(item.impact)}</div>
                 {item.mitigation ? (
                   <div className="mt-0.5 text-(length:--markdown-text-compact) text-muted-foreground">
-                    <span className="font-medium text-foreground/80">{gt("Mitigation:")}</span>{" "}
+                    <span className="font-medium text-foreground/80">{gt`Mitigation:`}</span>{" "}
                     {md(item.mitigation)}
                   </div>
                 ) : null}

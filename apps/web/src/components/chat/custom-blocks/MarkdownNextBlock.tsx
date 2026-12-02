@@ -24,11 +24,11 @@ const dangerActionStyles =
 export function useNextTypeLabels() {
   const gt = useGT();
   return {
-    test: gt("Test", { $context: "type of action the user has to do" }),
-    decide: gt("Decide", { $context: "type of action the user has to do" }),
-    review: gt("Review", { $context: "type of action the user has to do" }),
-    approve: gt("Approve", { $context: "type of action the user has to do" }),
-    unblock: gt("Unblock", { $context: "type of action the user has to do" }),
+    test: gt({ context: "type of action the user has to do" })`Test`,
+    decide: gt({ context: "type of action the user has to do" })`Decide`,
+    review: gt({ context: "type of action the user has to do" })`Review`,
+    approve: gt({ context: "type of action the user has to do" })`Approve`,
+    unblock: gt({ context: "type of action the user has to do" })`Unblock`,
   };
 }
 
@@ -85,7 +85,7 @@ export function MarkdownNextBlock({
             </span>
           ) : (
             <span className="mt-px shrink-0 rounded-md border border-dashed border-warning px-2 py-0.5 text-xs font-semibold text-warning-foreground">
-              {gt("No answer", { $context: "chip on a next card item with no choice picked" })}
+              {gt({ context: "chip on a next card item with no choice picked" })`No answer`}
             </span>
           )
         ) : null}
@@ -164,14 +164,12 @@ export function MarkdownNextBlock({
           </span>
         )}
         {!answered
-          ? gt("Next for you")
+          ? gt`Next for you`
           : complete
-            ? gt("Answered")
-            : gt("{done} of {total} answered", {
-                done,
-                total: counted.length,
-                $context: "progress on a next card whose items are partly answered",
-              })}
+            ? gt`Answered`
+            : gt({
+                context: "progress on a next card whose items are partly answered",
+              })`${{ done }} of ${{ total: counted.length }} answered`}
         {multiple && (!answered || complete) ? (
           <span
             className={cn(

@@ -66,14 +66,14 @@ export function MarkdownRecapBlock({
                 className="markdown-recap-work"
                 to="/$environmentId/$threadId"
                 params={buildThreadRouteParams(item.work.ref)}
-                aria-label={gt("Open {label} {kind}", { label: item.label, kind: item.work.kind })}
+                aria-label={gt`Open ${{ label: item.label }} ${{ kind: item.work.kind }}`}
               >
                 {item.work.kind === "thread" ? (
                   <ArrowUpRightIcon aria-hidden="true" />
                 ) : (
                   <GitBranchIcon aria-hidden="true" />
                 )}
-                {item.work.kind === "thread" ? gt("Thread") : gt("Subagent")}
+                {item.work.kind === "thread" ? gt`Thread` : gt`Subagent`}
               </Link>
             ) : null}
           </div>
@@ -88,7 +88,7 @@ export function MarkdownRecapBlock({
               <T>One at a time:</T>{" "}
               {recap.next.map((entry, index) => (
                 <span key={index}>
-                  {index > 0 ? gt(", then ") : ""}
+                  {index > 0 ? gt`, then ` : ""}
                   {label(entry)}
                 </span>
               ))}

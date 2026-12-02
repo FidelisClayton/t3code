@@ -59,11 +59,9 @@ const TONE_ICON = {
 
 function formatMinutes(ms: number, gt: Gt) {
   const minutes = Math.floor(ms / 60_000);
-  if (minutes < 1) return gt("<1m");
+  if (minutes < 1) return gt`<1m`;
   const hours = Math.floor(minutes / 60);
-  return hours > 0
-    ? gt("{hours}h {minutes}m", { hours, minutes: minutes % 60 })
-    : gt("{minutes}m", { minutes });
+  return hours > 0 ? gt`${{ hours }}h ${{ minutes: minutes % 60 }}m` : gt`${{ minutes }}m`;
 }
 
 /** Completed steps use their recorded time; the running step counts from its anchor while the run is live. */
@@ -111,10 +109,7 @@ export function PlanProgress({ plan }: { plan: OrchestrationV2PlanArtifact }) {
   return (
     <span className="font-normal tabular-nums text-foreground">
       {" "}
-      {gt("{done} of {total} done", {
-        done: plan.steps.filter((step) => step.status === "completed").length,
-        total: plan.steps.length,
-      })}
+      {gt`${{ done: plan.steps.filter((step) => step.status === "completed").length }} of ${{ total: plan.steps.length }} done`}
     </span>
   );
 }
@@ -191,7 +186,7 @@ export function PlanMap({
             )}
             {!finished && elapsed !== undefined ? (
               <span className="flex-none text-2xs tabular-nums text-muted-foreground">
-                {gt("{duration} elapsed", { duration: formatMinutes(elapsed, gt) })}
+                {gt`${{ duration: formatMinutes(elapsed, gt) }} elapsed`}
               </span>
             ) : null}
           </div>
@@ -199,7 +194,7 @@ export function PlanMap({
         <div
           className="flex gap-0.5"
           role="img"
-          aria-label={gt("{done} of {total} steps done", { done, total: steps.length })}
+          aria-label={gt`${{ done }} of ${{ total: steps.length }} steps done`}
         >
           {steps.map((step) => {
             const tone = stepTone(step, activeRun, childOf(step, rows));
@@ -294,16 +289,16 @@ function StepList({
             : undefined);
         const label =
           tone === "stopped"
-            ? gt("Last reported running")
+            ? gt`Last reported running`
             : tone === "failed"
               ? child?.status === "interrupted"
-                ? gt("Interrupted")
-                : gt("Failed")
+                ? gt`Interrupted`
+                : gt`Failed`
               : tone === "done"
-                ? gt("Done")
+                ? gt`Done`
                 : tone === "now"
-                  ? gt("Running")
-                  : gt("Queued");
+                  ? gt`Running`
+                  : gt`Queued`;
         const content = (
           <>
             <span className="inline-flex flex-none self-start pt-px" role="img" aria-label={label}>
@@ -324,7 +319,7 @@ function StepList({
               </span>
               {tone === "stopped" ? (
                 <span className="text-2xs leading-3.5 text-warning-foreground">
-                  {gt("Last reported running")}
+                  {gt`Last reported running`}
                 </span>
               ) : null}
             </span>
@@ -333,7 +328,7 @@ function StepList({
                 {formatMinutes(ms, gt)}
               </span>
             ) : child && step.status === "pending" ? (
-              <span className={cn(styles["plan-dur"], PLAN_DUR, "font-sans")}>{gt("Queued")}</span>
+              <span className={cn(styles["plan-dur"], PLAN_DUR, "font-sans")}>{gt`Queued`}</span>
             ) : null}
             {rows ? (
               <span className={PLAN_CHEV}>
@@ -376,7 +371,7 @@ function StepList({
             </span>
             <span className={PLAN_ID} />
             <span className={"flex min-w-0 flex-1 flex-col gap-0.5"}>
-              <span className={cn(styles["plan-text"], PLAN_TEXT)}>{gt("Plan finished")}</span>
+              <span className={cn(styles["plan-text"], PLAN_TEXT)}>{gt`Plan finished`}</span>
             </span>
             {finishedDurationMs !== undefined ? (
               <span className={cn(styles["plan-dur"], PLAN_DUR, "font-mono")}>
@@ -448,13 +443,13 @@ function DelegateBlock({
       </div>
       {status === "deleted" ? (
         <p className="px-2 text-xs text-muted-foreground">
-          {gt("This child thread is no longer available.")}
+          {gt`This child thread is no longer available.`}
         </p>
       ) : !thread ? (
         <p className="px-2 text-xs text-muted-foreground">
           {environment?.connection.phase === "connected"
-            ? gt("Loading child activity…")
-            : gt("Child activity is unavailable while disconnected.")}
+            ? gt`Loading child activity…`
+            : gt`Child activity is unavailable while disconnected.`}
         </p>
       ) : steps.length > 0 ? (
         <StepList

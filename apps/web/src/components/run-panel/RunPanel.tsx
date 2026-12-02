@@ -29,7 +29,7 @@ import {
 import { useEnvironment } from "../../state/environments";
 import { orchestrationEnvironment } from "../../state/orchestration";
 import { useEnvironmentQuery } from "../../state/query";
-import { revisionedQuery } from "../../state/revisionedQuery";
+import { revisionedQuery } from "@t3tools/client-runtime/state/revisionedQuery";
 import { environmentThreadDetails, threadFamilies } from "../../state/threads";
 import { appAtomRegistry } from "../../rpc/atomRegistry";
 import { cn } from "../../lib/utils";
@@ -96,7 +96,7 @@ export function RunPanelButton({ threadRef, open }: { threadRef: ScopedThreadRef
     <Button
       variant="ghost"
       size="sm"
-      aria-label={count ? gt("Open Run, {count} need a look", { count }) : gt("Open Run")}
+      aria-label={count ? gt`Open Run, ${{ count }} need a look` : gt`Open Run`}
       onClick={() => useRightPanelStore.getState().open(threadRef, "run")}
     >
       <ListTodo className="size-4" />
@@ -145,9 +145,9 @@ export function RunPanel({
       onRespondInChat={onRespondInChat}
       historyNotice={
         created.error
-          ? gt("Earlier child threads could not be loaded: {error}", { error: created.error })
+          ? gt`Earlier child threads could not be loaded: ${{ error: created.error }}`
           : created.isPending
-            ? gt("Loading earlier child threads…")
+            ? gt`Loading earlier child threads…`
             : null
       }
       renderParent={(row) => <ParentDetails threadRef={threadRef} runId={row.runId} />}
@@ -205,10 +205,10 @@ export function RunPanelView({
           <span className={selected?.key === row.key ? styles["run-panel-secondary"] : "sr-only"}>
             {rowStatusLabel(row, gt)}
             {row.kind === "parent"
-              ? gt(" · This thread")
+              ? gt` · This thread`
               : row.kind === "subagent"
-                ? gt(" · Subagent")
-                : gt(" · Child thread")}
+                ? gt` · Subagent`
+                : gt` · Child thread`}
           </span>
           {row.progress ? (
             <span className={styles["run-panel-progress"]}>{row.progress}</span>
@@ -218,10 +218,10 @@ export function RunPanelView({
       </button>
       {selected?.key === row.key ? (
         <div className={styles["run-panel-detail"]}>
-          {row.detail ? <Detail title={gt("Prompt")} text={row.detail} /> : null}
+          {row.detail ? <Detail title={gt`Prompt`} text={row.detail} /> : null}
           {row.result ? (
             <Detail
-              title={gt("Result")}
+              title={gt`Result`}
               text={row.result}
               markdown
               threadRef={row.thread ?? threadRef}
@@ -235,7 +235,7 @@ export function RunPanelView({
             />
           ) : null}
           {row.kind === "parent" && renderParent ? (
-            <RunSection key={`${scope}:${row.key}`} title={gt("Activity")} defaultOpen={false}>
+            <RunSection key={`${scope}:${row.key}`} title={gt`Activity`} defaultOpen={false}>
               <div className="flex flex-col gap-3">{renderParent(row)}</div>
             </RunSection>
           ) : null}
@@ -266,13 +266,13 @@ export function RunPanelView({
     </li>
   );
   return (
-    <div className={styles["run-panel"]} aria-label={gt("Run")}>
+    <div className={styles["run-panel"]} aria-label={gt`Run`}>
       <div className={styles["run-panel-heading"]}>
         <h2>
           <T>Run</T>
         </h2>
         <span className={styles["run-panel-secondary"]}>
-          {live ? gt("Live activity") : gt("Activity snapshot")}
+          {live ? gt`Live activity` : gt`Activity snapshot`}
         </span>
       </div>
       {historyNotice ? (
@@ -282,7 +282,7 @@ export function RunPanelView({
       ) : null}
       {error ? (
         <p role="alert" className={styles["run-panel-notice"]}>
-          {gt("Could not update activity: {error}", { error })}
+          {gt`Could not update activity: ${{ error }}`}
         </p>
       ) : null}
       {status === "deleted" ? (
@@ -295,22 +295,22 @@ export function RunPanelView({
         </p>
       ) : status !== "live" ? (
         <p role="status" className={styles["run-panel-notice"]}>
-          {model ? gt("Updating saved activity…") : gt("Loading activity…")}
+          {model ? gt`Updating saved activity…` : gt`Loading activity…`}
         </p>
       ) : null}
       {model && status !== "deleted" ? (
         <>
           {!model.rows.some((row) => row.group === "attention") ? (
             <p className={styles["run-panel-calm"]}>
-              {live ? gt("Nothing needs your attention.") : gt("No requests in this snapshot.")}
+              {live ? gt`Nothing needs your attention.` : gt`No requests in this snapshot.`}
             </p>
           ) : null}
           {(
             [
-              ["attention", gt("Needs a look")],
-              ["working", gt("Working")],
-              ["upNext", gt("Up next")],
-              ["unavailable", gt("Unavailable")],
+              ["attention", gt`Needs a look`],
+              ["working", gt`Working`],
+              ["upNext", gt`Up next`],
+              ["unavailable", gt`Unavailable`],
             ] as const
           ).map(([group, title]) => {
             const rows = model.rows.filter((row) => row.group === group);
@@ -332,7 +332,7 @@ export function RunPanelView({
           {model.plan ? (
             <RunSection
               key={`${scope}:plan`}
-              title={gt("Plan")}
+              title={gt`Plan`}
               accessory={<PlanProgress plan={model.plan} />}
             >
               <PlanMap
@@ -346,7 +346,7 @@ export function RunPanelView({
           ) : null}
           <RunSection
             key={`${scope}:finished`}
-            title={gt("Finished")}
+            title={gt`Finished`}
             count={model.rows.filter((row) => row.group === "finished").length}
             defaultOpen={false}
             onCollapse={() => {
@@ -423,9 +423,9 @@ function ParentDetails({
   const output = useAssistantMessageText(threadRef, message?.id);
   return (
     <>
-      {prompt?.type === "user_message" ? <Detail title={gt("Prompt")} text={prompt.text} /> : null}
+      {prompt?.type === "user_message" ? <Detail title={gt`Prompt`} text={prompt.text} /> : null}
       {output ? (
-        <Detail title={gt("Latest response")} text={output} markdown threadRef={threadRef} />
+        <Detail title={gt`Latest response`} text={output} markdown threadRef={threadRef} />
       ) : null}
       {!prompt && !output ? (
         <p className={styles["run-panel-secondary"]}>
@@ -452,13 +452,13 @@ function ChildDetails({ threadRef }: { threadRef: ScopedThreadRef }) {
         <T>This child thread is no longer available.</T>
       </p>
     );
-  if (error) return <p role="alert">{gt("Could not load child activity: {error}", { error })}</p>;
+  if (error) return <p role="alert">{gt`Could not load child activity: ${{ error }}`}</p>;
   if (!thread)
     return (
       <p className={styles["run-panel-secondary"]}>
         {environment?.connection.phase === "connected"
-          ? gt("Loading child activity…")
-          : gt("Child activity is unavailable while disconnected.")}
+          ? gt`Loading child activity…`
+          : gt`Child activity is unavailable while disconnected.`}
       </p>
     );
   const requests = derivePendingThreadRequests(thread.projection);
@@ -477,10 +477,10 @@ function ChildDetails({ threadRef }: { threadRef: ScopedThreadRef }) {
       ) : null}
       <RequestDetails requests={requests} live={false} />
       {output ? (
-        <Detail title={gt("Latest response")} text={output} markdown threadRef={threadRef} />
+        <Detail title={gt`Latest response`} text={output} markdown threadRef={threadRef} />
       ) : null}
       {model.plan ? (
-        <RunSection key={scopedThreadKey(threadRef)} title={gt("Plan")}>
+        <RunSection key={scopedThreadKey(threadRef)} title={gt`Plan`}>
           <PlanMap
             plan={model.plan}
             activeRun={live && planRunIsActive(model)}
@@ -512,8 +512,8 @@ function RequestDetails({
           key={request.requestId}
           title={
             request.responseCapability === "live"
-              ? gt("Approval requested")
-              : gt("Approval no longer resumable")
+              ? gt`Approval requested`
+              : gt`Approval no longer resumable`
           }
           text={request.detail ?? request.reason ?? request.requestKind}
         />
@@ -578,32 +578,32 @@ function planRunIsActive(model: RunPanelModel) {
 function statusLabel(status: RunPanelRow["status"], gt: ReturnType<typeof useGT>) {
   switch (status) {
     case "completed":
-      return gt("Agent finished");
+      return gt`Agent finished`;
     case "cancelled":
-      return gt("Cancelled");
+      return gt`Cancelled`;
     case "ended":
-      return gt("Ended");
+      return gt`Ended`;
     case "failed":
-      return gt("Failed");
+      return gt`Failed`;
     case "interrupted":
-      return gt("Interrupted");
+      return gt`Interrupted`;
     case "waiting":
-      return gt("Waiting");
+      return gt`Waiting`;
     case "pending":
     case "queued":
-      return gt("Queued");
+      return gt`Queued`;
     case "preparing":
     case "starting":
-      return gt("Starting");
+      return gt`Starting`;
     case "running":
-      return gt("Running");
+      return gt`Running`;
     default:
-      return gt("Activity unavailable");
+      return gt`Activity unavailable`;
   }
 }
 
 function rowStatusLabel(row: RunPanelRow, gt: ReturnType<typeof useGT>) {
-  return row.pendingRequestHint ? gt("Request pending") : statusLabel(row.status, gt);
+  return row.pendingRequestHint ? gt`Request pending` : statusLabel(row.status, gt);
 }
 
 // Static icons matching the sidebar (TOP_STATUS_ICONS); hues follow resolveThreadStatusPill via semantic tokens.

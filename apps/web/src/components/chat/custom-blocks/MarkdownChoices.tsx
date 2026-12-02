@@ -306,7 +306,7 @@ export function MarkdownInlineChoice({
       data-choice-value={choice.value}
       tabIndex={choice.mode === "multi" ? 0 : -1}
       aria-description={
-        [details, comment ? gt("Has comment") : undefined].filter(Boolean).join(". ") || undefined
+        [details, comment ? gt`Has comment` : undefined].filter(Boolean).join(". ") || undefined
       }
       className={cn(
         "cursor-pointer rounded-sm text-inherit focus-visible:outline-2 focus-visible:outline-ring",
@@ -367,7 +367,7 @@ export function MarkdownInlineChoice({
       )}
       {details ? (
         <Popover>
-          <PopoverTrigger aria-label={gt("Show details")} render={<MarkdownChoiceDetailsButton />}>
+          <PopoverTrigger aria-label={gt`Show details`} render={<MarkdownChoiceDetailsButton />}>
             <InfoIcon aria-hidden="true" className="size-3.5" />
           </PopoverTrigger>
           <PopoverPopup anchor={phraseRef} width="sm" padding="compact" side="top">
@@ -501,24 +501,24 @@ function MarkdownChoiceComment({
         aria-label={
           tail
             ? hasNotes
-              ? gt("Edit comment on {target}", { target: options[0]!.group })
-              : gt("Comment on {target}", { target: options[0]!.group })
+              ? gt`Edit comment on ${{ target: options[0]!.group }}`
+              : gt`Comment on ${{ target: options[0]!.group }}`
             : comment
-              ? gt("Edit comment on {target}", { target: label })
-              : gt("Comment on {target}", { target: label })
+              ? gt`Edit comment on ${{ target: label }}`
+              : gt`Comment on ${{ target: label }}`
         }
         render={tail ? <MarkdownChoiceCommentTail /> : <MarkdownChoiceCommentAction />}
       >
         {(tail ? hasNotes : comment)
-          ? gt("Edit comment", { $context: "button, edits the comment on a choice" })
-          : gt("Comment", { $context: "button, adds a comment to a choice" })}
+          ? gt({ context: "button, edits the comment on a choice" })`Edit comment`
+          : gt({ context: "button, adds a comment to a choice" })`Comment`}
       </PopoverTrigger>
       {open ? (
         <PopoverPopup
           anchor={anchorRef}
           width="md"
           padding="compact"
-          aria-label={gt("Comment on {target}", { target: label })}
+          aria-label={gt`Comment on ${{ target: label }}`}
           initialFocus={() => {
             inputRef.current?.focus({ preventScroll: true });
             return false;
@@ -538,7 +538,7 @@ function MarkdownChoiceComment({
             {tail && options.length > 1 ? (
               <div
                 role="radiogroup"
-                aria-label={gt("Comment source")}
+                aria-label={gt`Comment source`}
                 className="flex flex-wrap gap-x-3 px-1 text-xs text-muted-foreground"
               >
                 {options.map((option) => (
