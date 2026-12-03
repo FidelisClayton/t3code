@@ -123,7 +123,7 @@ Use for colors. Omit hex when you do not know it; set \`illustrative:true\` for 
 {"title":"Open PRs","scope":"acme/app","asOf":"2026-11-27","coverage":"subset","groups":[{"id":"open","label":"Open"}],"items":[{"group":"open","title":"Fix export","url":"https://github.com/acme/app/pull/7","state":"review","diff":{"additions":40,"deletions":3},"checks":"failing","review":"approved","comments":{"human":2,"agent":5}}]}
 \`\`\`
 
-Use for any list of PRs, issues, tickets, files or docs, even 2-3 items. coverage: all|subset|unknown; all only for a complete list. \`group\` is a groups id. Item notes: id?, url?(http/s or absolute file path), state?, summary?(Markdown), meta?[≤6]{label,value}, diff?{additions?,deletions?,files?}, next?, stale?(last-known data). PR-only: checks?(passing|failing|pending), review?(approved|changes-requested|review-required), comments?{human?,agent?(bots)}. Fence notes: groups?[1-10]{id,label,collapsed?} for sections, asOf?, correction?, caveat?. Counts are derived; never send them.
+Use for any list of PRs, issues, tickets, files or docs, even 2-3 items. coverage: all|subset|unknown; all only for a complete list. \`group\` is a groups id. Item notes: id?, url?(http/s or absolute file path), state?, summary?(Markdown), meta?[≤6]{label,value}, diff?{additions?,deletions?,files?}, next?, stale?(last-known data). PR-only: checks?(passing|failing|pending), review?(approved|changes-requested|review-required), comments?{human?,agent?(bots)}. Fence notes: scope?(repo or source the list comes from), groups?[1-10]{id,label,collapsed?} for sections, asOf?, correction?, caveat?. Counts are derived; never send them.
 
 ## Choosing
 

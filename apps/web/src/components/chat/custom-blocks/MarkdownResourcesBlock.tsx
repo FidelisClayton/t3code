@@ -180,8 +180,13 @@ export function MarkdownResourcesBlock({
     <div className="markdown-card markdown-resources">
       <div className="markdown-resources-header">
         <div className="markdown-card-title">
-          {md(resources.title)}{" "}
-          <span className="markdown-resources-muted">{md(resources.scope)}</span>
+          {md(resources.title)}
+          {resources.scope ? (
+            <>
+              {" "}
+              <span className="markdown-resources-muted">{md(resources.scope)}</span>
+            </>
+          ) : null}
         </div>
         <div className="markdown-resources-muted">
           {coverage}

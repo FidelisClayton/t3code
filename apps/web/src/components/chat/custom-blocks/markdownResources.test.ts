@@ -39,6 +39,12 @@ describe("Markdown resources", () => {
     expect(parseMarkdownResources(flat)?.items).toHaveLength(1);
   });
 
+  it("accepts a block without a scope", () => {
+    const json =
+      '{"title":"Open tickets","coverage":"all","items":[{"title":"CP-1 Fix export","url":"https://linear.app/acme/issue/CP-1","state":"todo","summary":"Export fails."}]}';
+    expect(parseMarkdownResources(json)).not.toBeNull();
+  });
+
   it("allows an ungrouped item alongside groups but rejects an unknown group", () => {
     const { group: _group, ...ungrouped } = fixture.items[0]!;
     expect(parse({ ...fixture, items: [ungrouped, fixture.items[2]] })?.items).toHaveLength(2);

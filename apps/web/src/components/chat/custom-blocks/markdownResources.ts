@@ -19,7 +19,7 @@ const isResourceUrl = (value: string) => {
 };
 const MarkdownResources = Schema.Struct({
   title: text(256),
-  scope: text(512),
+  scope: Schema.optionalKey(text(512)),
   asOf: Schema.optionalKey(
     Schema.String.check(
       Schema.makeFilter(
