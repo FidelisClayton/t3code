@@ -151,15 +151,19 @@ import {
 import { isElectron } from "../env";
 import { readLocalApi } from "../localApi";
 import { appAtomRegistry } from "../rpc/atomRegistry";
-import { hostEnvironmentIdAtom } from "../state/primaryEnvironment";
+import { hostEnvironmentIdAtom, primaryEnvironmentIdAtom } from "../state/primaryEnvironment";
 import { cn } from "../lib/utils";
 import { resolveRemoteOpenState, useRemoteOpenResolution } from "../remoteOpen";
 import { rightPanelHostRef, useRightPanelStore } from "../rightPanelStore";
 import { useOpenIssueLink } from "../lib/openIssueLink";
+import {
+  preloadIssueDetailPanel,
+  preloadPullRequestDetailPanel,
+} from "./chat/rightPanelSurfacePreload";
 import { issueTrackerEnvironment } from "../state/issueTrackers";
 import { useEnvironmentQuery } from "../state/query";
 import { readThreadShell, useProjects } from "../state/entities";
-import { serverEnvironment } from "../state/server";
+import { environmentServerConfigsAtom, serverEnvironment } from "../state/server";
 import { shellEnvironment } from "../state/shell";
 import { assetEnvironment } from "../state/assets";
 import {
@@ -186,12 +190,17 @@ import {
   resolveIssueLinkTarget,
 } from "@t3tools/client-runtime/issue-links";
 import { sourceControlClients } from "@t3tools/client-runtime/source-control-clients";
-import { useOpenChangeRequestLink } from "~/lib/openPullRequestLink";
+import {
+  pullRequestLinkPanelTarget,
+  startDeferredChangeRequestLinkOpen,
+  useOpenChangeRequestLink,
+} from "~/lib/openPullRequestLink";
 import { textDirection } from "~/textDirection";
 import { useOpenLink } from "../browser/useOpenLink";
 import { loopbackWebPort, useOpenInSystemBrowser } from "../browser/useOpenInSystemBrowser";
 import { writeTextToClipboard } from "../hooks/useCopyToClipboard";
 import { isPreviewAvailableFor } from "../browser/previewRuntime";
+import { isPreviewSupportedInRuntime } from "../previewStateStore";
 import {
   isBrowserPreviewFile,
   openFileInPreview,
@@ -476,10 +485,11 @@ const NO_MARKDOWN_EDITORS: ReadonlyArray<EditorId> = [];
 
 type MarkdownServerConfigFields = ReturnType<typeof markdownServerConfigFields>;
 
-function markdownServerConfigFields(config: ServerConfig | null) {
+function markdownServerConfigFields(config: ServerConfig | null, serverBrowser: boolean) {
   return {
     pullRequestsEnabled: config !== null,
     issuesEnabled: config?.environment.capabilities.issues === true,
+    serverBrowser,
     isMacOS: config?.environment.platform.os === "darwin",
     availableEditors: config?.availableEditors ?? NO_MARKDOWN_EDITORS,
     revealInFileManager:
@@ -496,6 +506,7 @@ function markdownServerConfigFieldsEqual(
   return (
     previous.pullRequestsEnabled === next.pullRequestsEnabled &&
     previous.issuesEnabled === next.issuesEnabled &&
+    previous.serverBrowser === next.serverBrowser &&
     previous.isMacOS === next.isMacOS &&
     previous.revealInFileManager === next.revealInFileManager &&
     previous.availableEditors.length === next.availableEditors.length &&
@@ -506,7 +517,12 @@ function markdownServerConfigFieldsEqual(
 // Compare only markdown config fields to avoid rerendering replies on every provider status push.
 const markdownServerConfigFieldsAtom = Atom.family((environmentId: EnvironmentId | null) =>
   Atom.make((get) => {
-    const next = markdownServerConfigFields(get(serverEnvironment.configValueAtom(environmentId)));
+    const next = markdownServerConfigFields(
+      get(serverEnvironment.configValueAtom(environmentId)),
+      environmentId !== null &&
+        get(environmentServerConfigsAtom).get(environmentId)?.environment.capabilities
+          .serverBrowser === true,
+    );
     const previous = Option.getOrNull(get.self<MarkdownServerConfigFields>());
     return previous !== null && markdownServerConfigFieldsEqual(previous, next) ? previous : next;
   }).pipe(Atom.withLabel("markdown-server-config-fields")),
@@ -750,8 +766,18 @@ function useChatMarkdownState(
       },
     );
   };
-  const { pullRequestsEnabled, issuesEnabled, availableEditors, revealInFileManager, isMacOS } =
-    useAtomValue(markdownServerConfigFieldsAtom(environmentId));
+  const {
+    pullRequestsEnabled,
+    issuesEnabled,
+    availableEditors,
+    revealInFileManager,
+    isMacOS,
+    serverBrowser,
+  } = useAtomValue(markdownServerConfigFieldsAtom(environmentId));
+  const canPreviewFiles =
+    threadRef !== undefined &&
+    canOperatePreview &&
+    (isPreviewSupportedInRuntime() || serverBrowser);
   const revealInFileManagerLabel =
     revealInFileManager === undefined
       ? undefined
@@ -811,6 +837,8 @@ function useChatMarkdownState(
     );
   };
   const openChangeRequestLink = useOpenChangeRequestLink(threadRef, pullRequestPanelRef);
+  const startDeferredLinkOpen = () =>
+    startDeferredChangeRequestLinkOpen(pullRequestPanelRef ?? threadRef);
   const openIssueLink = useOpenIssueLink(threadRef, pullRequestPanelRef);
   const openDeferredMarkdownLink = useOpenLink(threadRef);
   const openInSystemBrowser = useOpenInSystemBrowser(environmentId);
@@ -1025,6 +1053,9 @@ function useChatMarkdownState(
   const fileLinkChip = (
     fileLinkMeta: MarkdownFileLinkMeta,
     copyMarkdown: string,
+    // Read aloud says a path in code and a link labelled with its file, not an image or a chip
+    // that follows a link's own label.
+    spoken: boolean,
     mediaSource?: string,
   ) => {
     const resolveHostPath = () =>
@@ -1072,6 +1103,7 @@ function useChatMarkdownState(
           },
           fileLinkParentSuffixByPath,
         )}
+        spoken={spoken}
         copyMarkdown={copyMarkdown}
         theme={resolvedTheme}
         threadRef={threadRef}
@@ -1118,10 +1150,7 @@ function useChatMarkdownState(
             : undefined
         }
         onOpenInBrowser={
-          threadRef &&
-          canOperatePreview &&
-          isPreviewAvailableFor(threadRef.environmentId) &&
-          isBrowserPreviewFile(fileLinkMeta.filePath)
+          canPreviewFiles && isBrowserPreviewFile(fileLinkMeta.filePath)
             ? () => openMarkdownFileInPreview(fileLinkMeta.filePath)
             : undefined
         }
@@ -1158,6 +1187,7 @@ function useChatMarkdownState(
     onUseArtifactTemplate,
     onRunShellCommand,
     openChangeRequestLink,
+    startDeferredLinkOpen,
     openIssueLink,
     openDeferredMarkdownLink,
     openExternalLink,
@@ -1214,6 +1244,36 @@ function markdownHeadingRenderer(level: 1 | 2 | 3 | 4 | 5 | 6) {
       />
     );
   };
+}
+
+function MarkdownCode({
+  node,
+  children,
+  className,
+  ...props
+}: ComponentProps<"code"> & { node?: HastElement | undefined }) {
+  const { cwd, imageBaseDir, inlineCodeFileLinkMetaByText, fileLinkChip } = use(
+    ChatMarkdownRendererContext,
+  );
+  if (node?.properties?.dataInlineCode != null) {
+    const codeText = nodeToPlainText(children);
+    const fileLinkMeta =
+      inlineCodeFileLinkMetaByText.get(codeText.trim()) ??
+      resolveInlineCodeFileLinkMeta(codeText, cwd, imageBaseDir ?? cwd);
+    if (fileLinkMeta) {
+      return fileLinkChip(
+        fileLinkMeta,
+        `\`${codeText}\``,
+        true,
+        inlineCodeFilePathCandidate(codeText) ?? codeText.trim(),
+      );
+    }
+  }
+  return (
+    <code {...props} className={className}>
+      {children}
+    </code>
+  );
 }
 
 const renderNestedMarkdown = (props: ChatMarkdownProps) => <ChatMarkdown {...props} />;
@@ -1292,6 +1352,22 @@ const CHAT_MARKDOWN_COMPONENTS = {
       </li>
     );
   },
+  th: function MarkdownTableHeaderCell({ node: _node, children, ...props }) {
+    const { skills, threadRef, environmentId } = use(ChatMarkdownRendererContext);
+    return (
+      <th {...props}>
+        {renderSkillInlineMarkdownChildren(children, skills, threadRef, environmentId)}
+      </th>
+    );
+  },
+  td: function MarkdownTableCell({ node: _node, children, ...props }) {
+    const { skills, threadRef, environmentId } = use(ChatMarkdownRendererContext);
+    return (
+      <td {...props}>
+        {renderSkillInlineMarkdownChildren(children, skills, threadRef, environmentId)}
+      </td>
+    );
+  },
   input: function MarkdownInput({ node: _node, type, checked, disabled: _disabled, ...props }) {
     const gt = useGT();
     const { onTaskListChange } = use(ChatMarkdownRendererContext);
@@ -1336,6 +1412,7 @@ const CHAT_MARKDOWN_COMPONENTS = {
       threadRef,
       openMarkdownMedia,
       openChangeRequestLink,
+      startDeferredLinkOpen,
       openIssueLink,
       openDeferredMarkdownLink,
       linkTargetPreference,
@@ -1441,6 +1518,25 @@ const CHAT_MARKDOWN_COMPONENTS = {
           : { environmentId, input: issueTarget.ref };
       const isSameDocumentLink = href?.startsWith("#") ?? false;
       const onClick = props.onClick;
+      const onPointerEnter = props.onPointerEnter;
+      const onFocus = props.onFocus;
+      const preloadLinkedPanel =
+        pullRequestPreviewTarget !== null
+          ? preloadPullRequestDetailPanel
+          : issuePreviewTarget !== null
+            ? preloadIssueDetailPanel
+            : !isSameDocumentLink && pullRequestCandidateUrl
+              ? () => {
+                  const target = pullRequestLinkPanelTarget({
+                    url: pullRequestCandidateUrl,
+                    environmentId: environmentId ?? undefined,
+                    projectId: threadRef ? readThreadShell(threadRef)?.projectId : undefined,
+                    primaryEnvironmentId: appAtomRegistry.get(primaryEnvironmentIdAtom),
+                    lendHostProject: threadRef !== undefined,
+                  });
+                  if (target !== null) preloadPullRequestDetailPanel();
+                }
+              : undefined;
       const canOpenInPreview =
         canOperatePreview && Boolean(threadRef && isPreviewAvailableFor(threadRef.environmentId));
       const linkChildren = <MarkdownLinkContext value>{children}</MarkdownLinkContext>;
@@ -1453,6 +1549,22 @@ const CHAT_MARKDOWN_COMPONENTS = {
           href={href}
           target={isSameDocumentLink ? undefined : "_blank"}
           rel={isSameDocumentLink ? undefined : "noopener noreferrer"}
+          onPointerEnter={
+            preloadLinkedPanel
+              ? (event) => {
+                  onPointerEnter?.(event);
+                  preloadLinkedPanel();
+                }
+              : onPointerEnter
+          }
+          onFocus={
+            preloadLinkedPanel
+              ? (event) => {
+                  onFocus?.(event);
+                  preloadLinkedPanel();
+                }
+              : onFocus
+          }
           onClick={(event) => {
             onClick?.(event);
             if (isSameDocumentLink && href) {
@@ -1613,6 +1725,7 @@ const CHAT_MARKDOWN_COMPONENTS = {
             originalUrl={href}
             target={pullRequestPreviewTarget}
             confirmBeforeOpen={confirmBeforeOpen}
+            startOpen={startDeferredLinkOpen}
             onOpenPullRequest={(targetUrl) =>
               openChangeRequestLink(
                 {
@@ -1662,14 +1775,17 @@ const CHAT_MARKDOWN_COMPONENTS = {
     const copyMarkdown =
       source.startsWith("[") && source.includes("](")
         ? source
-        : `[${(label || fileLinkMeta.basename).replace(/[\\[\]]/g, "\\$&")}](${normalizedHref})`;
+        : // Drive paths keep backslash escapes literally, so character references stand in.
+          `[${(label || fileLinkMeta.basename).replace(/[\\[\]]/g, (char) => `&#${char.charCodeAt(0)};`)}](${normalizedHref})`;
     // Media previews resolve the parsed host path; they do not understand the sandbox: scheme.
+    const labelledWithFile = isMarkdownFileLinkLabel(label, normalizedHref);
     const chip = fileLinkChip(
       fileLinkMeta,
       copyMarkdown,
+      labelledWithFile,
       parseMarkdownSandboxFileLink(normalizedHref) ? undefined : normalizedHref,
     );
-    return isMarkdownFileLinkLabel(label, normalizedHref) ? (
+    return labelledWithFile ? (
       chip
     ) : (
       <span data-markdown-copy={copyMarkdown}>
@@ -1678,34 +1794,7 @@ const CHAT_MARKDOWN_COMPONENTS = {
       </span>
     );
   },
-  code: function MarkdownCode({ node, children, className, ...props }) {
-    const { cwd, imageBaseDir, inlineCodeFileLinkMetaByText, fileLinkChip } = use(
-      ChatMarkdownRendererContext,
-    );
-    if (node?.properties?.dataInlineCode != null) {
-      const codeText = nodeToPlainText(children);
-      const fileLinkMeta =
-        inlineCodeFileLinkMetaByText.get(codeText.trim()) ??
-        resolveInlineCodeFileLinkMeta(codeText, cwd, imageBaseDir ?? cwd);
-      if (fileLinkMeta) {
-        return fileLinkChip(
-          fileLinkMeta,
-          `\`${codeText}\``,
-          inlineCodeFilePathCandidate(codeText) ?? codeText.trim(),
-        );
-      }
-      return (
-        <code {...props} className={className}>
-          {children}
-        </code>
-      );
-    }
-    return (
-      <code {...props} className={className}>
-        {children}
-      </code>
-    );
-  },
+  code: MarkdownCode,
   img: function MarkdownImage({ node, title, src, alt, ...props }) {
     const {
       expandMedia,
@@ -1773,7 +1862,7 @@ const CHAT_MARKDOWN_COMPONENTS = {
     }
     if (shouldRenderMarkdownImageAsFileLink(imageSource, mediaKind)) {
       const fileLinkMeta = resolveMarkdownFileLinkMeta(srcString, cwd, imageBaseDir ?? cwd);
-      if (fileLinkMeta) return fileLinkChip(fileLinkMeta, copyMarkdown, srcString);
+      if (fileLinkMeta) return fileLinkChip(fileLinkMeta, copyMarkdown, false, srcString);
     }
     const kind = mediaKind ?? "image";
     const directUri = imageSource._tag === "Direct" ? imageSource.uri : null;

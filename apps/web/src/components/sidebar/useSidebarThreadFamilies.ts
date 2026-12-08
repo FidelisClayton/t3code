@@ -1,4 +1,5 @@
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
+import type { DerivedThreadListShelves } from "@t3tools/client-runtime/state/thread-list";
 import { useEffect } from "react";
 import { useOlderSettledShelfGrowth } from "../../state/olderSettledShelf";
 import type { useOlderSettledShelf } from "../../state/olderSettledShelf";
@@ -134,6 +135,22 @@ export function useSidebarThreadFamilies<Partition extends SidebarFamilyPartitio
   while (routeFamilyRoot !== null && families?.parentByKey.has(routeFamilyRoot)) {
     routeFamilyRoot = families.parentByKey.get(routeFamilyRoot)!;
   }
+  // Shelves page family roots; their counts and rows cover the nested members too.
+  const expandShelves = (shelves: DerivedThreadListShelves<EnvironmentThreadShell>) => {
+    const settledCount =
+      shelves.settledCount -
+      partition.settledThreads.length +
+      familyMembers(partition.settledThreads).length;
+    return {
+      settledCount,
+      hiddenSettledCount: Math.max(
+        0,
+        settledCount - familyMembers(shelves.visibleSettledThreads).length,
+      ),
+      renderedSettledThreads: flatten(shelves.renderedSettledThreads),
+      visibleSnoozedThreads: flatten(shelves.visibleSnoozedThreads),
+    };
+  };
   return {
     partition,
     families,
@@ -142,6 +159,7 @@ export function useSidebarThreadFamilies<Partition extends SidebarFamilyPartitio
       setThreadExpanded([key], familyExpandedByKey[key] === false),
     flatten,
     familyMembers,
+    expandShelves,
     revealFolder,
     revealFamilySection,
     routeFamilyRoot,

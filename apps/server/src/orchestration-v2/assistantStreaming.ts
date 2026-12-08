@@ -80,9 +80,17 @@ function matchListItemFence(line: string): { marker: string; indent: number } | 
   return fence ? { marker: fence[2]!, indent: col } : null;
 }
 
+// Slice equality uses V8's fast string comparison instead of startsWith's code-unit loop on growing snapshots.
+function extendsPrefix(text: string, prefix: string): boolean {
+  if (prefix.length === 0) return true;
+  if (text.length < prefix.length) return false;
+  return text.length === prefix.length ? text === prefix : text.slice(0, prefix.length) === prefix;
+}
+
 /** Scans the terminated lines of `text`, resuming after `previous` when `text` extends it. */
 function advanceScan(previous: AssistantTextScan, text: string): AssistantTextScan {
-  const resumed = text.startsWith(previous.text);
+  if (text === previous.text) return previous;
+  const resumed = extendsPrefix(text, previous.text);
   let { openFence, boundary, lineStart, titleAwaitingContent } = resumed ? previous : EMPTY_SCAN;
   let searchFrom = resumed ? previous.text.length : 0;
   if (resumed && text.charCodeAt(searchFrom - 1) === 13 && text.charCodeAt(searchFrom) === 10) {
@@ -179,22 +187,6 @@ function pendingComponentHeader(scan: AssistantTextScan): string | undefined {
     : scan.text.slice(0, scan.openFence.headerEnd);
 }
 
-/** Emit terminated lines only, except partial list-start lookahead for tight lists. Hold section titles until content follows. */
-export function splitBufferedAssistantText(text: string): {
-  ready: string;
-  rest: string;
-  pendingComponentHeader?: string;
-} {
-  const scan = advanceScan(EMPTY_SCAN, text);
-  const boundary = readyBoundary(scan);
-  const header = pendingComponentHeader(scan);
-  return {
-    ready: boundary === -1 ? "" : text.slice(0, boundary),
-    rest: boundary === -1 ? text : text.slice(boundary),
-    ...(header === undefined ? {} : { pendingComponentHeader: header }),
-  };
-}
-
 // Long enough to ride out normal gaps between chunks; short enough that text written before a
 // long tool call or background wait does not look lost.
 const ASSISTANT_IDLE_FLUSH_MS = 800;
@@ -255,59 +247,80 @@ export function makeAssistantStreamingFilter(
     if (value.held !== null && (nextDueAt === null || value.dueAt < nextDueAt))
       nextDueAt = value.dueAt;
   };
-  return {
-    filter(
-      event: ProviderAdapter.ProviderAdapterV2Event,
-      now: number,
-    ): ProviderAdapter.ProviderAdapterV2Event | null {
-      if (
-        event.type === "node.updated" &&
-        event.node.kind === "assistant_message" &&
-        event.node.status === "running"
-      )
-        return null;
-      const message = streamedMessage(event);
-      if (!message) return event;
-      const key = `${event.type}:${message.id}`;
-      if (!message.streaming) {
-        tracks.delete(key);
-        return event;
-      }
-      if (mode === "turn") return null;
-      const previous = tracks.get(key);
-      const delivered = previous?.text ?? "";
-      const scan = advanceScan(previous?.scan ?? EMPTY_SCAN, message.text);
-      const pendingHeader =
-        event.type === "message.updated" ||
-        (event.type === "turn_item.updated" && event.turnItem.type === "assistant_message")
-          ? pendingComponentHeader(scan)
-          : undefined;
-      const heldText = pendingHeader ?? message.text;
-      const hold = () => {
-        track(key, {
-          text: delivered,
-          at: previous?.at ?? Number.NEGATIVE_INFINITY,
-          held: heldText !== delivered ? withText(event, heldText) : null,
-          dueAt: now + idleFlushMs,
-          scan,
-        });
-        return null;
-      };
-      if (previous && now - previous.at < 400) return hold();
-      const boundary = readyBoundary(scan);
-      const ready = pendingHeader ?? (boundary === -1 ? "" : message.text.slice(0, boundary));
-      // An idle delivery may already show more than the next boundary; never shrink it. A
-      // provider rewrite or truncation is not a prefix and replaces it.
-      if (delivered.startsWith(ready)) return hold();
-      track(key, {
+  // What `filter` does with `event` at `now`: the event it delivers and the track it records.
+  const plan = (
+    event: ProviderAdapter.ProviderAdapterV2Event,
+    now: number,
+  ): {
+    readonly delivered: ProviderAdapter.ProviderAdapterV2Event | null;
+    readonly key?: string;
+    /** Recorded under `key`; null forgets the message. */
+    readonly track?: StreamTrack | null;
+  } => {
+    if (
+      event.type === "node.updated" &&
+      event.node.kind === "assistant_message" &&
+      event.node.status === "running"
+    )
+      return { delivered: null };
+    const message = streamedMessage(event);
+    if (!message) return { delivered: event };
+    const key = `${event.type}:${message.id}`;
+    if (!message.streaming) return { delivered: event, key, track: null };
+    if (mode === "turn") return { delivered: null };
+    const previous = tracks.get(key);
+    const delivered = previous?.text ?? "";
+    const scan = advanceScan(previous?.scan ?? EMPTY_SCAN, message.text);
+    const pendingHeader =
+      event.type === "message.updated" ||
+      (event.type === "turn_item.updated" && event.turnItem.type === "assistant_message")
+        ? pendingComponentHeader(scan)
+        : undefined;
+    const heldText = pendingHeader ?? message.text;
+    const hold = () => ({
+      delivered: null,
+      key,
+      track: {
+        text: delivered,
+        at: previous?.at ?? Number.NEGATIVE_INFINITY,
+        held: heldText !== delivered ? withText(event, heldText) : null,
+        dueAt: now + idleFlushMs,
+        scan,
+      },
+    });
+    if (previous && now - previous.at < 400) return hold();
+    const boundary = readyBoundary(scan);
+    const ready = pendingHeader ?? (boundary === -1 ? "" : message.text.slice(0, boundary));
+    // An idle delivery may already show more than the next boundary; never shrink it. A
+    // provider rewrite or truncation is not a prefix and replaces it.
+    if (extendsPrefix(delivered, ready)) return hold();
+    return {
+      delivered: withText(event, ready),
+      key,
+      track: {
         text: ready,
         at: now,
         held: ready !== heldText ? withText(event, heldText) : null,
         dueAt: now + idleFlushMs,
         scan,
-      });
-      return withText(event, ready);
+      },
+    };
+  };
+  return {
+    filter(
+      event: ProviderAdapter.ProviderAdapterV2Event,
+      now: number,
+    ): ProviderAdapter.ProviderAdapterV2Event | null {
+      const { delivered, key, track: next } = plan(event, now);
+      if (key !== undefined && next !== undefined) {
+        if (next === null) tracks.delete(key);
+        else track(key, next);
+      }
+      return delivered;
     },
+    /** Whether `filter` would deliver nothing for `event` at `now`. Records nothing. */
+    holds: (event: ProviderAdapter.ProviderAdapterV2Event, now: number): boolean =>
+      plan(event, now).delivered === null,
     nextIdleFlushAt: (): number | null => nextDueAt,
     /** Returns the held snapshots due by `now` and counts them as delivered. */
     takeIdleFlushes(now: number): ReadonlyArray<ProviderAdapter.ProviderAdapterV2Event> {

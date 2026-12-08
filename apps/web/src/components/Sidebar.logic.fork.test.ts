@@ -2,9 +2,12 @@ import { scopeThreadRef, scopedThreadKey } from "@t3tools/client-runtime/environ
 import { threadKey } from "@t3tools/client-runtime/state/entities";
 import { presentThreadShell } from "@t3tools/client-runtime/state/models";
 import { EnvironmentId, ProjectId, ThreadId } from "@t3tools/contracts";
+import {
+  filterVisibleThreadListThreads,
+  searchThreadList,
+} from "@t3tools/client-runtime/state/thread-list";
 import { describe, expect, it } from "vite-plus/test";
 import { makeThreadFixture } from "../test-fixtures";
-import { filterSidebarV2VisibleThreads, searchSidebarThreads } from "./Sidebar.logic";
 import {
   buildSidebarThreadFamilies,
   flattenSidebarThreadFamilies,
@@ -100,11 +103,11 @@ describe("Boring thread families", () => {
     };
     const sideChat = { ...shell("side-chat"), lineage: { ...parent.lineage, sideChat: true } };
     const input = [parent, subagent, sideChat, shell("delegated"), shell("child"), fork];
-    const eligible = filterSidebarV2VisibleThreads(
-      input,
-      null,
-      new Set([threadKey(scopeThreadRef(localEnvironmentId, ThreadId.make("delegated")))]),
-    );
+    const eligible = filterVisibleThreadListThreads(input, {
+      delegatedUnderParent: new Set([
+        threadKey(scopeThreadRef(localEnvironmentId, ThreadId.make("delegated"))),
+      ]),
+    });
     const forest = buildSidebarThreadFamilies(sections(eligible));
     expect(
       flattenSidebarThreadFamilies(forest, forest.sections.active, {}).map((row) => row.thread.id),
@@ -112,19 +115,18 @@ describe("Boring thread families", () => {
     expect(forest.parentByKey.has(key("fork"))).toBe(false);
     const orphanForest = buildSidebarThreadFamilies(
       sections(
-        filterSidebarV2VisibleThreads(
-          [{ ...parent, archivedAt: "2026-01-01T00:00:00Z" }, shell("child")],
-          null,
-          new Set(),
-        ),
+        filterVisibleThreadListThreads([
+          { ...parent, archivedAt: "2026-01-01T00:00:00Z" },
+          shell("child"),
+        ]),
       ),
     );
     expect(orphanForest.sections.active.map((thread) => thread.id)).toEqual([
       ThreadId.make("child"),
     ]);
-    expect(
-      searchSidebarThreads(eligible, "child", new Set()).titleMatches.map((thread) => thread.id),
-    ).toContain(ThreadId.make("child"));
+    expect(searchThreadList(eligible, "child").titleMatches.map((thread) => thread.id)).toContain(
+      ThreadId.make("child"),
+    );
   });
 
   it("scopes identical IDs to their environment and never materializes absent children", () => {
