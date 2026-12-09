@@ -32,13 +32,23 @@ function titleOf(route: Route, projects: ReturnType<typeof useProjects>["project
   }
 }
 
+const INSPECTOR_KEY = "maestro:inspector-open";
+
+function readInspectorOpen(): boolean {
+  try {
+    return localStorage.getItem(INSPECTOR_KEY) !== "false";
+  } catch {
+    return true;
+  }
+}
+
 export function App() {
   const route = useRoute();
   const { ready, projects } = useProjects();
   const sidebar = useSidebar();
   const inboxCount = useInboxCount();
   const connection = useConnection();
-  const [inspectorOpen, setInspectorOpen] = useState(true);
+  const [inspectorOpen, setInspectorOpen] = useState(readInspectorOpen);
   const [resumeOpen, setResumeOpen] = useState(false);
   // "Nova conversa" is a state of the Tarefa route, tied to the hash it was opened on.
   const [newThreadAt, setNewThreadAt] = useState<string | null>(null);
@@ -79,7 +89,15 @@ export function App() {
         <Toolbar
           title={titleOf(route, projects)}
           inspectorOpen={inspectorOpen}
-          onToggleInspector={() => setInspectorOpen((open) => !open)}
+          onToggleInspector={() => {
+            const next = !inspectorOpen;
+            setInspectorOpen(next);
+            try {
+              localStorage.setItem(INSPECTOR_KEY, String(next));
+            } catch {
+              // Storage is blocked: the toggle still works for this page load.
+            }
+          }}
           onResume={() => setResumeOpen(true)}
         />
         <ConnectionBanner state={connection} />
