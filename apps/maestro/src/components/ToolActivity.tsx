@@ -1,4 +1,5 @@
 import { ChevronRight, FilePen, Terminal, Wrench, Bot } from "lucide-react";
+import * as DateTime from "effect/DateTime";
 import { useState } from "react";
 
 import { cn } from "~/lib/utils";
@@ -123,6 +124,41 @@ export function ToolActivity({ item }: { item: ToolItem }) {
         <pre className="m-0 mt-1 ml-5 max-h-64 overflow-auto rounded-md bg-hover p-2 font-mono text-[11px] break-words whitespace-pre-wrap">
           {getOutput() || "Saída não carregada."}
         </pre>
+      )}
+    </div>
+  );
+}
+
+function formatDuration(ms: number): string {
+  const seconds = Math.max(1, Math.round(ms / 1000));
+  if (seconds < 60) return `${seconds} s`;
+  const minutes = Math.floor(seconds / 60);
+  return seconds % 60 === 0 ? `${minutes} min` : `${minutes} min ${seconds % 60} s`;
+}
+
+/** The tool rows of one assistant turn behind one line; opens to the individual rows. */
+export function ToolGroup({ items }: { items: ReadonlyArray<ToolItem> }) {
+  const [open, setOpen] = useState(false);
+  const start = Math.min(...items.map((i) => DateTime.toEpochMillis(i.startedAt ?? i.updatedAt)));
+  const end = Math.max(...items.map((i) => DateTime.toEpochMillis(i.completedAt ?? i.updatedAt)));
+  const running = items.some((item) => toolState(item) === "running");
+  return (
+    <div className="text-xs text-fg-2">
+      <button
+        type="button"
+        aria-expanded={open}
+        onClick={() => setOpen(!open)}
+        className="flex items-center gap-1.5 rounded px-1 py-1 text-left font-medium outline-offset-2 focus-visible:outline-2 focus-visible:outline-ring hover:bg-hover"
+      >
+        <ChevronRight className={cn("size-3 shrink-0", open && "rotate-90")} aria-hidden />
+        {`${running ? "Trabalhando" : `Trabalhou por ${formatDuration(end - start)}`} · ${items.length} ${items.length === 1 ? "ferramenta" : "ferramentas"}`}
+      </button>
+      {open && (
+        <div className="ml-3 border-l border-line pl-2">
+          {items.map((item) => (
+            <ToolActivity key={item.id} item={item} />
+          ))}
+        </div>
       )}
     </div>
   );

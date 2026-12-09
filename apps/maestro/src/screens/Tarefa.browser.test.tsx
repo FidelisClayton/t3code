@@ -1,0 +1,282 @@
+import type { EnvironmentId, ProjectId, ThreadId } from "@t3tools/contracts";
+import * as DateTime from "effect/DateTime";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
+
+import { render } from "../../test/render";
+import type { AgentView, ProjectView } from "~/state/projects";
+import type { ThreadView, TimelineRow } from "~/state/thread";
+import { Tarefa } from "./Tarefa";
+
+const env = "env" as EnvironmentId;
+const projectId = "p" as ProjectId;
+
+const mocks = vi.hoisted(() => ({
+  project: { current: null as unknown },
+  threads: { current: {} as Record<string, unknown> },
+  plans: { current: {} as Record<string, unknown> },
+  sendMessage: vi.fn(),
+  interruptThread: vi.fn(),
+  respondToApproval: vi.fn(),
+  respondToUserInput: vi.fn(),
+  startThread: vi.fn(),
+}));
+
+vi.mock("~/state/projects", async (original) => ({
+  ...(await original<typeof import("~/state/projects")>()),
+  useProject: () => mocks.project.current,
+}));
+vi.mock("~/state/shell", async (original) => ({
+  ...(await original<typeof import("~/state/shell")>()),
+  useSidebar: () => ({ ready: true, projects: [] }),
+}));
+vi.mock("~/state/thread", async (original) => ({
+  ...(await original<typeof import("~/state/thread")>()),
+  useThread: (ref: { threadId: string }) => mocks.threads.current[ref.threadId],
+  useMarkThreadSeen: () => {},
+}));
+vi.mock("~/state/plans", () => ({
+  usePlan: (ref: { threadId: string } | null) =>
+    ref ? (mocks.plans.current[ref.threadId] ?? null) : null,
+}));
+vi.mock("~/state/commands", () => ({
+  sendMessage: mocks.sendMessage,
+  interruptThread: mocks.interruptThread,
+  respondToApproval: mocks.respondToApproval,
+  respondToUserInput: mocks.respondToUserInput,
+  startThread: mocks.startThread,
+}));
+vi.mock("~/state/providers", () => ({
+  providerDisplayName: (id: string) => (id === "claudeAgent" ? "Claude" : id),
+  useProviders: () => [
+    {
+      instanceId: "claudeAgent",
+      name: "Claude",
+      available: true,
+      setupHint: null,
+      models: [{ slug: "opus", name: "Opus", isDefault: true }],
+    },
+  ],
+}));
+
+const agent = (id: string, title: string, status: AgentView["status"] = "working"): AgentView => ({
+  environmentId: env,
+  id: id as ThreadId,
+  projectId,
+  title,
+  status,
+  now: "",
+  lastRunAt: null,
+  latestActivityAt: "2026-12-09T10:00:00.000Z",
+  model: "opus",
+});
+
+function setProject(agents: AgentView[]) {
+  mocks.project.current = {
+    project: { environmentId: env, id: projectId, title: "Proj", workspaceRoot: "/x" },
+    status: "working",
+    agents,
+    segments: { shown: [], more: 0 },
+  } satisfies ProjectView;
+}
+
+const at = (iso: string) => DateTime.makeUnsafe(iso);
+const row = (id: string, item: Record<string, unknown>): TimelineRow =>
+  ({
+    position: 0,
+    visibility: "local",
+    sourceThreadId: "t",
+    sourceItemId: id,
+    item: {
+      startedAt: at("2026-12-09T10:00:00Z"),
+      completedAt: at("2026-12-09T10:00:05Z"),
+      updatedAt: at("2026-12-09T10:00:05Z"),
+      status: "completed",
+      ...item,
+    },
+  }) as unknown as TimelineRow;
+const command = (id: string, input: string, output: string) =>
+  row(id, { type: "command_execution", input, output, exitCode: 0 });
+const assistant = (id: string, text: string) =>
+  row(id, { type: "assistant_message", text, streaming: false });
+
+function thread(overrides: Partial<ThreadView> = {}): ThreadView {
+  return {
+    load: "ready",
+    connection: "connected",
+    error: null,
+    summary: {
+      environmentId: env,
+      id: "a1" as ThreadId,
+      projectId,
+      title: "Agente um",
+      status: "idle",
+      running: false,
+      error: null,
+      latestActivityAt: "",
+      providerInstanceId: "claudeAgent",
+    },
+    rows: [],
+    pending: { approvals: [], userInputs: [] },
+    ...overrides,
+  };
+}
+
+const ui = (props: { threadId?: string | null; tab?: "conversa" | "plano" | "revisao" } = {}) => (
+  <Tarefa
+    environmentId={env}
+    projectId={projectId}
+    tab={props.tab ?? "conversa"}
+    threadId={(props.threadId ?? null) as ThreadId | null}
+    newThread={false}
+    onThreadCreated={vi.fn()}
+    onCancelNewThread={vi.fn()}
+  />
+);
+
+beforeEach(() => {
+  window.location.hash = "";
+  for (const fn of [
+    mocks.sendMessage,
+    mocks.interruptThread,
+    mocks.respondToApproval,
+    mocks.startThread,
+  ]) {
+    fn.mockReset();
+    fn.mockResolvedValue({ ok: true, value: { threadId: "new" } });
+  }
+  mocks.threads.current = {
+    a1: thread(),
+    a2: thread({ rows: [assistant("m", "resposta do segundo")] }),
+  };
+  mocks.plans.current = { a1: { proposedPlan: null, steps: [], progress: null } };
+  setProject([agent("a1", "Agente um"), agent("a2", "Agente dois", "waiting")]);
+});
+
+describe("Tarefa", () => {
+  it("selects the most recently active agent when the route has none", async () => {
+    await using _screen = await render(ui());
+    await vi.waitFor(() => expect(window.location.hash).toBe("#/p/env/p/conversa/a1"));
+  });
+
+  it("switches agent by route when a chip is clicked", async () => {
+    await using screen = await render(ui({ threadId: "a1" }));
+    await screen.getByRole("button", { name: /Agente dois/ }).click();
+    expect(window.location.hash).toBe("#/p/env/p/conversa/a2");
+    await screen.rerender(ui({ threadId: "a2" }));
+    await expect.element(screen.getByText("resposta do segundo")).toBeVisible();
+  });
+
+  it("lists agents past the cap in a popover with their status", async () => {
+    setProject(Array.from({ length: 10 }, (_, i) => agent(`b${i}`, `Bravo ${i}`, "waiting")));
+    mocks.threads.current = { b0: thread() };
+    await using screen = await render(ui({ threadId: "b0" }));
+    expect(screen.getByRole("button", { name: /Bravo/ }).elements()).toHaveLength(8);
+    await screen.getByRole("button", { name: "+2" }).click();
+    await expect.element(screen.getByRole("menuitem", { name: /Bravo 9/ })).toBeVisible();
+    expect(screen.getByRole("menuitem", { name: /Bravo 9/ }).element().textContent).toContain(
+      "Aguardando você",
+    );
+  });
+
+  it("shows an empty state with Nova conversa when no agent is in progress", async () => {
+    setProject([]);
+    await using screen = await render(ui());
+    await expect.element(screen.getByText("Nenhum agente em andamento")).toBeVisible();
+    await screen.getByRole("button", { name: "Nova conversa" }).last().click();
+    await expect.element(screen.getByText("Nova conversa em Proj")).toBeVisible();
+  });
+
+  it("opens the new conversation from the + chip", async () => {
+    await using screen = await render(ui({ threadId: "a1" }));
+    await screen.getByRole("button", { name: "Nova conversa" }).click();
+    await expect.element(screen.getByText("Nova conversa em Proj")).toBeVisible();
+  });
+
+  it("collapses the tool rows of one turn into a summary that expands on click", async () => {
+    mocks.threads.current = {
+      a1: thread({
+        rows: [
+          assistant("m1", "vou rodar"),
+          command("c1", "ls -la", "arquivos"),
+          command("c2", "pwd", "/tmp"),
+          assistant("m2", "pronto"),
+        ],
+      }),
+    };
+    await using screen = await render(ui({ threadId: "a1" }));
+    const summary = screen.getByRole("button", { name: /Trabalhou por .* · 2 ferramentas/ });
+    await expect.element(summary).toBeVisible();
+    expect(screen.getByText("ls -la").elements()).toHaveLength(0);
+    await summary.click();
+    await expect.element(screen.getByText("ls -la")).toBeVisible();
+    await expect.element(screen.getByText("Claude").first()).toBeVisible();
+  });
+
+  it("highlights a fenced code block and shows Copiado after copying", async () => {
+    mocks.threads.current = {
+      a1: thread({ rows: [assistant("m", "```ts\nconst x = 1;\n```")] }),
+    };
+    const writeText = vi.spyOn(navigator.clipboard, "writeText").mockResolvedValue();
+    await using screen = await render(ui({ threadId: "a1" }));
+    expect(screen.container.querySelector("pre [style*='--sh-']")).not.toBeNull();
+    await screen.getByRole("button", { name: "Copiar código" }).click();
+    expect(writeText).toHaveBeenCalledWith("const x = 1;\n");
+    await expect.element(screen.getByText("Copiado")).toBeVisible();
+  });
+
+  it("shows Nenhum plano ainda and the todo steps of an agent that has them", async () => {
+    mocks.plans.current = {
+      a1: { proposedPlan: null, steps: [], progress: null },
+      a2: {
+        proposedPlan: { id: "pl", markdown: "## Fazer\n\ncoisas", status: "proposed" },
+        steps: [
+          { id: "s1", text: "Passo feito", status: "completed" },
+          { id: "s2", text: "Passo atual", status: "running" },
+        ],
+        progress: { completed: 1, total: 2, current: "Passo atual" },
+      },
+    };
+    await using screen = await render(ui({ threadId: "a1", tab: "plano" }));
+    await expect.element(screen.getByText("Nenhum plano ainda")).toBeVisible();
+    await expect.element(screen.getByRole("heading", { name: "Fazer" })).toBeVisible();
+    await expect.element(screen.getByText("Passo feito")).toBeVisible();
+    await expect.element(screen.getByText("Passo atual")).toBeVisible();
+  });
+
+  it("keeps the MVP flows: send, interrupt and approve inline", async () => {
+    mocks.threads.current = {
+      a1: thread({
+        summary: { ...thread().summary!, running: true, status: "working" },
+        pending: {
+          approvals: [
+            {
+              requestId: "req" as never,
+              requestKind: "command",
+              createdAt: "2026-12-09T10:00:00.000Z",
+              detail: "rm -rf build",
+              responseCapability: "live",
+            },
+          ],
+          userInputs: [],
+        },
+      }),
+    };
+    await using screen = await render(ui({ threadId: "a1" }));
+    await screen.getByRole("button", { name: "Aprovar", exact: true }).click();
+    expect(mocks.respondToApproval).toHaveBeenCalled();
+    await screen.getByRole("button", { name: "Interromper" }).click();
+    expect(mocks.interruptThread).toHaveBeenCalled();
+  });
+
+  it("sends a message from the composer", async () => {
+    await using screen = await render(ui({ threadId: "a1" }));
+    await screen.getByRole("textbox").fill("oi");
+    await screen.getByRole("button", { name: /Enviar/ }).click();
+    expect(mocks.sendMessage).toHaveBeenCalledWith({ environmentId: env, threadId: "a1" }, "oi");
+  });
+
+  it("keeps Revisão as a placeholder", async () => {
+    await using screen = await render(ui({ threadId: "a1", tab: "revisao" }));
+    await expect.element(screen.getByText("Em breve")).toBeVisible();
+  });
+});

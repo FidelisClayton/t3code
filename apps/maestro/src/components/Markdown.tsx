@@ -3,11 +3,13 @@ import {
   CHAT_MARKDOWN_REMARK_PLUGINS,
 } from "@t3tools/shared/markdownPipeline";
 import { toJsxRuntime } from "hast-util-to-jsx-runtime";
-import { memo, useDeferredValue, useMemo } from "react";
+import { isValidElement, memo, useDeferredValue, useMemo, type ReactNode } from "react";
 import { Fragment, jsx, jsxs } from "react/jsx-runtime";
 import remarkParse from "remark-parse";
 import remarkRehype from "remark-rehype";
 import { unified } from "unified";
+
+import { CodeBlock } from "./CodeBlock";
 
 // Web's chat pipeline (GFM, sanitize) without its WASM parser.
 const processor = unified()
@@ -21,6 +23,12 @@ const components = {
   a: (props: React.ComponentProps<"a">) => (
     <a {...props} target="_blank" rel="noopener noreferrer" />
   ),
+  // A fenced block is <pre><code>text</code></pre>; anything else keeps the plain <pre>.
+  pre: (props: React.ComponentProps<"pre">) => {
+    const child: ReactNode = props.children;
+    const code = isValidElement<{ children?: ReactNode }>(child) ? child.props.children : null;
+    return typeof code === "string" ? <CodeBlock code={code} /> : <pre {...props} />;
+  },
 };
 
 /** Assistant text. Re-parses each deferred delta, so long streaming replies lag behind input instead of blocking it. */

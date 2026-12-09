@@ -624,6 +624,9 @@ importers:
       remark-rehype:
         specifier: 'catalog:'
         version: 11.1.2
+      sugar-high:
+        specifier: ^2.7.0
+        version: 2.7.0
       tailwind-merge:
         specifier: ^3.4.0
         version: 3.6.0
@@ -14125,6 +14128,9 @@ packages:
     engines: {node: '>=16 || 14 >=14.17'}
     hasBin: true
 
+  sugar-high@2.7.0:
+    resolution: {integrity: sha512-N9Ed+lQ3lvmWVKf+TBXgp5p2Lfwqx8VIInD8K1BvWvkyLuEZ7mjPB2KFa5vuAs71T4P16hAcI4343Y3pD0zddw==}
+
   sumchecker@3.0.1:
     resolution: {integrity: sha512-MvjXzkz/BOfyVDkG0oFOtBxHX2u3gKbMHIF/dXblZsgD3BWOFLmHovIpZY7BykJdAjcqRCBi1WYBNdEC9yI7vg==}
     engines: {node: '>= 8.0'}
@@ -27367,6 +27373,8 @@ snapshots:
       pirates: 4.0.7
       tinyglobby: 0.2.17
       ts-interface-checker: 0.1.13
+
+  sugar-high@2.7.0: {}
 
   sumchecker@3.0.1(supports-color@8.1.1):
     dependencies:

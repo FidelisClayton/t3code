@@ -24,6 +24,7 @@
     "react-dom": "catalog:",
     "remark-parse": "catalog:",
     "remark-rehype": "catalog:",
+    "sugar-high": "^2.7.0",
     "tailwind-merge": "^3.4.0",
     "unified": "catalog:"
   },
