@@ -32,7 +32,7 @@ export function diffFiles(patch: string): { path: string; add: number; del: numb
 }
 
 /** The lines of one file in a unified patch, with old and new line numbers; null when the patch has no such file. */
-export function diffLines(patch: string, path: string): Line[] | null {
+function diffLines(patch: string, path: string): Line[] | null {
   const files = parsePatchFiles(patch).flatMap((p) => p.files);
   const file = files.find((f) => f.name === path || f.prevName === path);
   if (file === undefined) return null;

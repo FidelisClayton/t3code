@@ -2,7 +2,7 @@ import { EnvironmentId, ProjectId, ThreadId } from "@t3tools/contracts";
 import { useSyncExternalStore } from "react";
 import type { ThreadRef } from "~/state/thread";
 
-export const TABS = ["conversa", "plano", "revisao"] as const;
+const TABS = ["conversa", "plano", "revisao"] as const;
 export type Tab = (typeof TABS)[number];
 
 export type Route =

@@ -9,7 +9,7 @@ const listeners = new Set<() => void>();
 const current = (): Theme =>
   document.documentElement.classList.contains("dark") ? "dark" : "light";
 
-export function setTheme(theme: Theme): void {
+function setTheme(theme: Theme): void {
   document.documentElement.classList.toggle("dark", theme === "dark");
   try {
     localStorage.setItem(STORAGE_KEY, theme);

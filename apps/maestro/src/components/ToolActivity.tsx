@@ -87,7 +87,7 @@ function describe(item: ToolItem): {
 }
 
 /** One compact row per tool call; opens to show its output. */
-export function ToolActivity({ item }: { item: ToolItem }) {
+function ToolActivity({ item }: { item: ToolItem }) {
   const [open, setOpen] = useState(false);
   const { name, target, hasOutput, getOutput, Icon } = describe(item);
   const state = toolState(item);
