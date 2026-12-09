@@ -41,6 +41,7 @@ function makeHarness() {
       connectionPhaseAtom: () => Atom.make<EnvironmentConnectionPhase>("connected"),
       snapshotAtom,
       hiddenThreadTagsAtom: () => Atom.make(null),
+      threadGroupsEnabledAtom: () => Atom.make(true),
     }),
   };
 }
