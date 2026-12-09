@@ -11,6 +11,7 @@ import {
   createThreadFamilyAtoms,
 } from "@t3tools/client-runtime/state/threads";
 
+import { CLIENT_CAPABILITY_OPTIONS } from "../connection/options";
 import { connectionAtomRuntime } from "../connection/runtime";
 
 // The atom graph the hooks in this folder read, wired as apps/mobile/src/state/{shell,threads,server,presentation}.ts do.
@@ -22,11 +23,7 @@ const environmentSession = createEnvironmentSessionAtoms(connectionAtomRuntime);
 // move slash commands and skills out of the config; provider models stay in it.
 export const serverEnvironment = createServerEnvironmentAtoms(connectionAtomRuntime, {
   initialConfigValueAtom: environmentSession.initialConfigValueAtom,
-  omitKeybindings: true,
-  sparseSettings: true,
-  providerCatalogsOnDemand: true,
-  providerCatalogDigests: true,
-  providerStatusDeltas: true,
+  ...CLIENT_CAPABILITY_OPTIONS,
 });
 
 export const environmentPresentations = createEnvironmentPresentationAtoms({

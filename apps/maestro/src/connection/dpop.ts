@@ -1,3 +1,4 @@
+// Deliberate copy of apps/web/src/cloud/dpop.ts (Maestro may not import apps/web); keep both in sync.
 import { DpopProof } from "@t3tools/client-runtime/relay";
 import { computeDpopJwkThumbprint, DpopPublicJwk } from "@t3tools/shared/dpop";
 import * as Digest from "effect/crypto/Digest";

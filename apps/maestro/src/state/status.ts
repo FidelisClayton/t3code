@@ -25,7 +25,9 @@ export function resolveThreadStatus(thread: ThreadStatusInput): ThreadStatus {
       return "error";
     case "ready":
       return hasUnseenCompletion(thread) ? "done" : "idle";
-    default:
+    case "offline":
+    case "request":
+    case "waiting":
       return "idle";
   }
 }

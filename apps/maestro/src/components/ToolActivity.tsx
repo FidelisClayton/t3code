@@ -38,26 +38,48 @@ function toolState(item: ToolItem): keyof typeof STATE_LABEL {
 function describe(item: ToolItem): {
   name: string;
   target: string;
-  output: string;
+  hasOutput: boolean;
+  /** Built on demand: the JSON of a dynamic tool can be large. */
+  getOutput: () => string;
   Icon: typeof Wrench;
 } {
   switch (item.type) {
-    case "command_execution":
-      return { name: "Comando", target: item.input, output: item.output ?? "", Icon: Terminal };
-    case "file_change":
-      return { name: "Arquivo", target: item.fileName, output: item.diffStr ?? "", Icon: FilePen };
-    case "subagent":
+    case "command_execution": {
+      const output = item.output ?? "";
+      return {
+        name: "Comando",
+        target: item.input,
+        hasOutput: output !== "",
+        getOutput: () => output,
+        Icon: Terminal,
+      };
+    }
+    case "file_change": {
+      const output = item.diffStr ?? "";
+      return {
+        name: "Arquivo",
+        target: item.fileName,
+        hasOutput: output !== "",
+        getOutput: () => output,
+        Icon: FilePen,
+      };
+    }
+    case "subagent": {
+      const output = item.result ?? item.progress ?? "";
       return {
         name: "Subagente",
         target: item.prompt,
-        output: item.result ?? item.progress ?? "",
+        hasOutput: output !== "",
+        getOutput: () => output,
         Icon: Bot,
       };
+    }
     case "dynamic_tool":
       return {
         name: item.toolName ?? "Ferramenta",
         target: item.title ?? "",
-        output: item.output === undefined ? "" : JSON.stringify(item.output, null, 2),
+        hasOutput: item.output !== undefined,
+        getOutput: () => JSON.stringify(item.output, null, 2),
         Icon: Wrench,
       };
   }
@@ -66,11 +88,11 @@ function describe(item: ToolItem): {
 /** One compact row per tool call; opens to show its output. */
 export function ToolActivity({ item }: { item: ToolItem }) {
   const [open, setOpen] = useState(false);
-  const { name, target, output, Icon } = describe(item);
+  const { name, target, hasOutput, getOutput, Icon } = describe(item);
   const state = toolState(item);
   const omitted =
     (item.type === "command_execution" || item.type === "dynamic_tool") && item.outputOmitted;
-  const expandable = output !== "" || omitted === true;
+  const expandable = hasOutput || omitted === true;
   return (
     <div className="text-xs text-fg-2">
       <button
@@ -99,7 +121,7 @@ export function ToolActivity({ item }: { item: ToolItem }) {
       </button>
       {open && (
         <pre className="m-0 mt-1 ml-5 max-h-64 overflow-auto rounded-md bg-hover p-2 font-mono text-[11px] break-words whitespace-pre-wrap">
-          {output || "Saída não carregada."}
+          {getOutput() || "Saída não carregada."}
         </pre>
       )}
     </div>

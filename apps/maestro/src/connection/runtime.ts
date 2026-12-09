@@ -14,6 +14,7 @@ import { Atom } from "effect/reactivity";
 import * as Socket from "effect/socket/Socket";
 
 import * as Dpop from "./dpop";
+import { CLIENT_CAPABILITY_OPTIONS } from "./options";
 import * as ConnectionPlatform from "./platform";
 
 const layerHttpClient = layerRemoteHttpClient((input, init) => globalThis.fetch(input, init));
@@ -46,12 +47,7 @@ const layerSnapshotLoader = Layer.mergeAll(
 const layerConnection = layerSnapshotLoader.pipe(
   Layer.provideMerge(
     Connection.layerWithOptions({
-      // Each of these shrinks what the server sends; Maestro needs no keybindings or full settings.
-      omitKeybindings: true,
-      sparseSettings: true,
-      providerCatalogsOnDemand: true,
-      providerCatalogDigests: true,
-      providerStatusDeltas: true,
+      ...CLIENT_CAPABILITY_OPTIONS,
       pingInterval: "10 seconds",
     }),
   ),

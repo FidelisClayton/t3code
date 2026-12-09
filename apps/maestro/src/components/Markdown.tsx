@@ -3,7 +3,7 @@ import {
   CHAT_MARKDOWN_REMARK_PLUGINS,
 } from "@t3tools/shared/markdownPipeline";
 import { toJsxRuntime } from "hast-util-to-jsx-runtime";
-import { memo, useMemo } from "react";
+import { memo, useDeferredValue, useMemo } from "react";
 import { Fragment, jsx, jsxs } from "react/jsx-runtime";
 import remarkParse from "remark-parse";
 import remarkRehype from "remark-rehype";
@@ -23,8 +23,9 @@ const components = {
   ),
 };
 
-/** Assistant text. Re-parses on every delta, which is cheap at message size. */
-export const Markdown = memo(function Markdown({ text }: { text: string }) {
+/** Assistant text. Re-parses each deferred delta, so long streaming replies lag behind input instead of blocking it. */
+export const Markdown = memo(function Markdown({ text: liveText }: { text: string }) {
+  const text = useDeferredValue(liveText);
   const content = useMemo(
     () =>
       toJsxRuntime(processor.runSync(processor.parse(text)), {

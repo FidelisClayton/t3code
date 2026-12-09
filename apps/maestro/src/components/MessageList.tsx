@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef } from "react";
+import { memo, useLayoutEffect, useRef } from "react";
 
 import type { TimelineRow } from "~/state/thread";
 import { Markdown } from "./Markdown";
@@ -6,7 +6,7 @@ import { ToolActivity } from "./ToolActivity";
 
 const BOTTOM_SLACK_PX = 48;
 
-function Row({ row }: { row: TimelineRow }) {
+const Row = memo(function Row({ row }: { row: TimelineRow }) {
   const { item } = row;
   switch (item.type) {
     case "user_message":
@@ -43,17 +43,19 @@ function Row({ row }: { row: TimelineRow }) {
     default:
       return null;
   }
-}
+});
 
 /** Oldest first. Follows new content while the reader is at the bottom; scrolling up stops it. */
 export function MessageList({ rows }: { rows: ReadonlyArray<TimelineRow> }) {
   const scroller = useRef<HTMLDivElement>(null);
   const following = useRef(true);
 
+  // Streamed text arrives as a new `rows` array each tick, so [rows] keeps auto-follow working.
   useLayoutEffect(() => {
     const el = scroller.current;
     if (el && following.current) el.scrollTop = el.scrollHeight;
-  });
+    // oxlint-disable-next-line react/exhaustive-effect-dependencies -- rows is the trigger, not a read
+  }, [rows]);
 
   return (
     <div

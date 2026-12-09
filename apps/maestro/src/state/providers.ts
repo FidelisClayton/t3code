@@ -25,6 +25,18 @@ export interface ProviderOption {
 
 const FALLBACK_NAMES: Record<string, string> = { claudeAgent: "Claude", codex: "Codex" };
 
+export function providerDisplayName(instanceId: string): string {
+  return FALLBACK_NAMES[instanceId] ?? instanceId;
+}
+
+function unavailableHint(provider: ServerConfig["providers"][number]): string {
+  if (provider.unavailableReason) return provider.unavailableReason;
+  if (provider.message) return provider.message;
+  if (!provider.installed) return "Não instalado neste servidor.";
+  if (!provider.enabled) return "Desativado nas configurações do servidor.";
+  return "Faça login no CLI do provedor.";
+}
+
 export function selectProviders(
   config: Pick<ServerConfig, "providers"> | null,
 ): ReadonlyArray<ProviderOption> {
@@ -36,17 +48,9 @@ export function selectProviders(
     return [
       {
         instanceId,
-        name: provider.displayName ?? FALLBACK_NAMES[instanceId] ?? instanceId,
+        name: provider.displayName ?? providerDisplayName(instanceId),
         available,
-        setupHint: available
-          ? null
-          : (provider.unavailableReason ??
-            provider.message ??
-            (!provider.installed
-              ? "Não instalado neste servidor."
-              : !provider.enabled
-                ? "Desativado nas configurações do servidor."
-                : "Faça login no CLI do provedor.")),
+        setupHint: available ? null : unavailableHint(provider),
         models: provider.models.map((model) => ({
           slug: model.slug,
           name: model.name,

@@ -1,4 +1,5 @@
 // @effect-diagnostics cryptoRandomUUID:off globalDate:off - Called from UI event handlers, outside an Effect runtime.
+import { errorDisplayMessage } from "@t3tools/client-runtime/errors";
 import {
   type AtomCommand,
   runAtomCommand,
@@ -15,6 +16,8 @@ import {
   ThreadId,
 } from "@t3tools/contracts";
 
+import { truncate } from "@t3tools/shared/String";
+
 import { environmentThreadShells, threadEnvironment } from "./atoms";
 import { appAtomRegistry } from "./registry";
 
@@ -29,18 +32,13 @@ export interface ThreadRef {
   readonly threadId: ThreadId;
 }
 
-// New threads ask before acting (KTD10). The contracts default is full access, which never asks.
+// New threads ask before acting: the contracts default is full access, which never asks.
 const NEW_THREAD_RUNTIME_MODE = "approval-required";
 const NEW_THREAD_INTERACTION_MODE = "default";
 const TITLE_MAX_LENGTH = 60;
 
 function failureMessage(failure: unknown): string {
-  if (failure instanceof Error && failure.message !== "") return failure.message;
-  if (typeof failure === "object" && failure !== null && "message" in failure) {
-    const { message } = failure;
-    if (typeof message === "string" && message !== "") return message;
-  }
-  return "Não foi possível concluir a ação. Tente de novo.";
+  return errorDisplayMessage(failure) || "Não foi possível concluir a ação. Tente de novo.";
 }
 
 async function run<W, A, E>(command: AtomCommand<W, A, E>, input: W): Promise<CommandResult<A>> {
@@ -77,7 +75,8 @@ export function startThread(input: {
       bootstrap: {
         createThread: {
           projectId: input.projectId,
-          title: input.text.trim().split("\n")[0]?.slice(0, TITLE_MAX_LENGTH) || "Nova conversa",
+          title:
+            truncate(input.text.trim().split("\n")[0] ?? "", TITLE_MAX_LENGTH) || "Nova conversa",
           modelSelection: {
             instanceId: ProviderInstanceId.make(input.instanceId),
             model: input.model,

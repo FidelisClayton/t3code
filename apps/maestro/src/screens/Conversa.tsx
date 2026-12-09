@@ -7,9 +7,8 @@ import { QuestionCard } from "~/components/QuestionCard";
 import { STATUS_LABEL } from "~/components/StatusIcon";
 import { Button } from "~/components/ui/button";
 import { interruptThread, respondToApproval, respondToUserInput } from "~/state/commands";
+import { providerDisplayName } from "~/state/providers";
 import { useMarkThreadSeen, useThread, type ThreadRef } from "~/state/thread";
-
-const PROVIDER_NAME: Record<string, string> = { claudeAgent: "Claude", codex: "Codex" };
 
 export function Conversa({
   threadRef,
@@ -51,8 +50,7 @@ export function Conversa({
           <h1 className="m-0 truncate text-sm font-semibold">{summary?.title ?? "Conversa"}</h1>
           {summary && (
             <p className="m-0 text-xs text-fg-3">
-              {PROVIDER_NAME[summary.providerInstanceId] ?? summary.providerInstanceId} ·{" "}
-              {STATUS_LABEL[summary.status]}
+              {providerDisplayName(summary.providerInstanceId)} · {STATUS_LABEL[summary.status]}
             </p>
           )}
         </div>
