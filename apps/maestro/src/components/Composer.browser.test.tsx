@@ -34,7 +34,7 @@ describe("Composer", () => {
     finish({ ok: true, value: undefined });
     // Typing yields to the event loop, so the send has settled before the value is read.
     await userEvent.type(box, "!");
-    await expect.element(box).toHaveValue("oi mais!");
+    await expect.element(box).toHaveValue("mais!");
   });
 
   it("keeps the draft and shows the error when the send fails", async () => {

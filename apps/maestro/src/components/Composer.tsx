@@ -24,7 +24,14 @@ export function Composer(props: {
     const result = await onSubmit(sent.trim());
     setSending(false);
     // Keep anything typed while the send was in flight.
-    if (result.ok) setText((current) => (current === sent ? "" : current));
+    if (result.ok)
+      setText((current) =>
+        current === sent
+          ? ""
+          : current.startsWith(sent)
+            ? current.slice(sent.length).trimStart()
+            : current,
+      );
     else setError(result.error);
   };
 

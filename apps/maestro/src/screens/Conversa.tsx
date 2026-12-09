@@ -32,21 +32,19 @@ export function Conversa({
     if (!result.ok) setInterruptError(result.error);
   };
 
-  if (view.connection === "refused") {
-    return (
-      <div className="flex flex-col items-start gap-3 p-6">
-        <p role="alert" className="m-0 text-sm">
-          O servidor recusou esta sessão. Pareie de novo.
-        </p>
+  const refused =
+    view.connection === "refused" ? (
+      <div role="alert" className="flex flex-col items-start gap-3 px-4 py-3">
+        <p className="m-0 text-sm">O servidor recusou esta sessão. Pareie de novo.</p>
         <Button variant="outline" onClick={() => location.reload()}>
           Recarregar
         </Button>
       </div>
-    );
-  }
+    ) : null;
   if (view.load === "loading") {
     return (
       <div className="p-6 text-sm text-fg-3">
+        {refused}
         <p role="status" className="m-0">
           Carregando a conversa…
         </p>
@@ -90,11 +88,12 @@ export function Conversa({
           </Button>
         )}
       </header>
-      {interruptError && (
+      {interruptError && summary?.running && (
         <p role="alert" className="m-0 px-4 py-1.5 text-xs text-red-500">
           {interruptError}
         </p>
       )}
+      {refused}
       {view.connection === "reconnecting" && (
         <p role="status" className="m-0 bg-amber-wash px-4 py-1.5 text-xs text-amber-ink">
           Reconectando… a conversa volta sozinha quando a conexão voltar.
