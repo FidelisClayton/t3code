@@ -27,3 +27,25 @@ launchpad add 5773
 ```
 
 Abra a URL de pareamento trocando a origem pela URL do launchpad, mantendo `/pair#token=...`.
+
+## Telas
+
+- **Painel** (`#/`): tarefas em andamento, o que cada agente está fazendo, "Você parou aqui" e "Desde que você saiu".
+- **Caixa de decisões** (`#/caixa`, ou `#/caixa/<ambiente>/<thread>` para um agente): todas as aprovações e perguntas pendentes, agrupadas por tarefa.
+- **Tarefa** (`#/p/<ambiente>/<projeto>/<aba>[/<thread>]`): chips dos agentes e as abas Conversa, Plano (só leitura) e Revisão (diff, commit, push e PR).
+- **Ao vivo**: o painel da direita, com agentes trabalhando e os detalhes da tarefa aberta.
+- **Onde eu estava?**: o cartão para retomar de onde você parou.
+
+Links antigos `#/t/<ambiente>/<thread>` abrem a conversa do agente.
+
+## Atalhos
+
+Nenhum atalho age com o foco num campo de texto ou num diálogo aberto.
+
+| Tecla | Onde | Ação |
+| --- | --- | --- |
+| Ctrl+Backspace | qualquer tela | abre "Onde eu estava?" |
+| j / k, setas | Caixa | próxima / anterior |
+| 1–n | Caixa | escolhe a opção |
+| Enter | Caixa, "Onde eu estava?" | confirma / Retomar |
+| Esc | "Onde eu estava?" | fecha |
