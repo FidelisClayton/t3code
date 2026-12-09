@@ -4,17 +4,10 @@ import type { ReactNode } from "react";
 import { ApprovalCard } from "~/components/ApprovalCard";
 import { MessageList } from "~/components/MessageList";
 import { QuestionCard } from "~/components/QuestionCard";
+import { STATUS_LABEL } from "~/components/StatusIcon";
 import { Button } from "~/components/ui/button";
 import { interruptThread, respondToApproval, respondToUserInput } from "~/state/commands";
 import { useMarkThreadSeen, useThread, type ThreadRef } from "~/state/thread";
-
-const STATUS_LABEL = {
-  waiting: "Espera você",
-  working: "Trabalhando",
-  error: "Com erro",
-  done: "Concluída",
-  idle: "Parada",
-} as const;
 
 const PROVIDER_NAME: Record<string, string> = { claudeAgent: "Claude", codex: "Codex" };
 

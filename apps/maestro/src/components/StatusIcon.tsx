@@ -2,16 +2,16 @@ import { Check } from "lucide-react";
 
 import type { ThreadStatus } from "~/state/shell";
 
-const LABEL: Record<ThreadStatus, string> = {
+export const STATUS_LABEL: Record<ThreadStatus, string> = {
   waiting: "Aguardando você",
   working: "Trabalhando",
   error: "Com erro",
   done: "Concluída",
-  idle: "Parada",
+  idle: "Ociosa",
 };
 
 export function StatusIcon({ status, size = 10 }: { status: ThreadStatus; size?: number }) {
-  const label = LABEL[status];
+  const label = STATUS_LABEL[status];
   if (status === "done") {
     return (
       <Check
