@@ -22,7 +22,10 @@
     "lucide-react": "^0.564.0",
     "react": "catalog:",
     "react-dom": "catalog:",
-    "tailwind-merge": "^3.4.0"
+    "remark-parse": "catalog:",
+    "remark-rehype": "catalog:",
+    "tailwind-merge": "^3.4.0",
+    "unified": "catalog:"
   },
   "devDependencies": {
     "@effect/vitest": "catalog:",
