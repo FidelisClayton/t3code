@@ -1,3 +1,4 @@
+import * as NodePath from "node:path";
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite-plus";
@@ -6,6 +7,9 @@ import { defineProject, type TestProjectInlineConfiguration } from "vite-plus/te
 import "vite-plus/test/config";
 
 import { DEV_PROXIED_PATH_PREFIXES } from "@t3tools/shared/devProxy";
+
+// scripts/dev.ts passes --home-dir <worktree>/.t3; the worktree itself sits under ~/.t3, so match the exact dir.
+const stateDir = NodePath.resolve(import.meta.dirname, "../../.t3");
 
 // Set by scripts/dev.ts; never T3CODE_PORT, which agent shells inherit from the daily T3.
 const serverPort = Number(process.env.MAESTRO_SERVER_PORT);
@@ -51,6 +55,9 @@ export default defineConfig({
     port: webPort,
     strictPort: true,
     allowedHosts: [".ts.net"],
+    // The dev server state (sessions, secrets) lives in <worktree>/.t3, inside the workspace root.
+    // Setting deny replaces Vite's defaults, so they are repeated here.
+    fs: { deny: [".env", ".env.*", "*.{crt,pem}", "**/.git/**", `${stateDir}/**`] },
     ...(Number.isInteger(serverPort) && serverPort > 0
       ? {
           proxy: Object.fromEntries(
