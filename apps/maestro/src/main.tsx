@@ -4,7 +4,7 @@ import { createRoot } from "react-dom/client";
 import { resolveAuth } from "./connection/auth";
 import { Pairing } from "./screens/Pairing";
 import { AppAtomRegistryProvider } from "./state/registry";
-import { useProjectTitles } from "./state/shell";
+import { useSidebar } from "./state/shell";
 import "./styles.css";
 
 // Once per page load: resolving consumes the pairing token in the URL.
@@ -12,15 +12,15 @@ const auth = resolveAuth();
 
 // Placeholder until U4: proves the shell snapshot arrived.
 function Connected() {
-  const titles = useProjectTitles();
+  const { ready, projects } = useSidebar();
   return (
     <main className="grid h-full place-items-center text-fg-2">
-      {titles === null ? (
+      {!ready ? (
         "Conectando…"
       ) : (
         <ul data-testid="projects">
-          {titles.map((title) => (
-            <li key={title}>{title}</li>
+          {projects.map(({ project }) => (
+            <li key={project.id}>{project.title}</li>
           ))}
         </ul>
       )}

@@ -1,0 +1,31 @@
+import {
+  hasUnseenCompletion,
+  resolveThreadListRowStatus,
+  type ThreadListRowStatusInput,
+} from "@t3tools/client-runtime/state/thread-status";
+
+export type ThreadStatus = "waiting" | "working" | "error" | "done" | "idle";
+
+export type ThreadStatusInput = ThreadListRowStatusInput;
+
+/** The five statuses the sidebar shows, from the status client-runtime lists threads by. */
+export function resolveThreadStatus(thread: ThreadStatusInput): ThreadStatus {
+  switch (resolveThreadListRowStatus(thread)) {
+    case "approval":
+    case "input":
+      return "waiting";
+    case "preparing":
+    case "working":
+    // At work while the socket reconnects; the thread has not stopped.
+    case "connecting":
+    case "reconnecting":
+      return "working";
+    case "failed":
+    case "limited":
+      return "error";
+    case "ready":
+      return hasUnseenCompletion(thread) ? "done" : "idle";
+    default:
+      return "idle";
+  }
+}

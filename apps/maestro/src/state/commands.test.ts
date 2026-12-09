@@ -1,0 +1,90 @@
+// @effect-diagnostics anyUnknownInErrorContext:off - The fake registry runs whatever effect it is given.
+import { EnvironmentId, ProjectId } from "@t3tools/contracts";
+import { describe, expect, it, vi } from "vite-plus/test";
+
+import { startThread } from "./commands";
+
+const launches = vi.hoisted(() => [] as Array<Record<string, unknown>>);
+
+// The fake stands in for the server: the RPC session behind a registered environment.
+vi.mock("../connection/runtime", async () => {
+  const { EnvironmentRegistry, EnvironmentSupervisor, AVAILABLE_CONNECTION_STATE } =
+    await import("@t3tools/client-runtime/connection");
+  const { ORCHESTRATION_V2_WS_METHODS } = await import("@t3tools/contracts");
+  const Effect = await import("effect/Effect");
+  const Layer = await import("effect/Layer");
+  const Option = await import("effect/Option");
+  const SecureRandom = await import("effect/crypto/SecureRandom");
+  const SubscriptionRef = await import("effect/SubscriptionRef");
+  const { Atom } = await import("effect/reactivity");
+
+  const client = {
+    [ORCHESTRATION_V2_WS_METHODS.launchThread]: (input: Record<string, unknown>) =>
+      Effect.sync(() => {
+        launches.push(input);
+        return { threadId: input.threadId, projection: {}, resumed: false };
+      }),
+  };
+  const session = {
+    client,
+    initialConfig: Effect.succeed({ environment: { capabilities: {} } }),
+    ready: Effect.void,
+    probe: Effect.void,
+    inboundFrames: Effect.succeed(0),
+    awaitingReply: Effect.succeed(false),
+    closed: Effect.never,
+  };
+  const registry = {
+    run: (_environmentId: string, effect: never) =>
+      Effect.gen(function* () {
+        const supervisor = EnvironmentSupervisor.EnvironmentSupervisor.of({
+          target: { environmentId: "env-1", label: "Test" },
+          state: yield* SubscriptionRef.make({ ...AVAILABLE_CONNECTION_STATE, phase: "connected" }),
+          session: yield* SubscriptionRef.make(Option.some(session)),
+          prepared: yield* SubscriptionRef.make(Option.none()),
+          connect: Effect.void,
+          disconnect: Effect.void,
+          retryNow: Effect.void,
+        } as never);
+        return yield* Effect.provideService(
+          effect,
+          EnvironmentSupervisor.EnvironmentSupervisor,
+          supervisor,
+        );
+      }),
+  };
+  return {
+    connectionAtomRuntime: Atom.runtime(
+      Layer.mergeAll(
+        Layer.succeed(EnvironmentRegistry.EnvironmentRegistry, registry as never),
+        Layer.succeed(
+          SecureRandom.SecureRandom,
+          SecureRandom.make((size) => new Uint8Array(size)),
+        ),
+      ),
+    ),
+  };
+});
+
+describe("startThread", () => {
+  it("launches a Codex thread that asks before acting", async () => {
+    const result = await startThread({
+      environmentId: EnvironmentId.make("env-1"),
+      projectId: ProjectId.make("project-1"),
+      instanceId: "codex",
+      model: "gpt-5.1-codex",
+      text: "Liste os arquivos",
+    });
+
+    expect(result.ok).toBe(true);
+    expect(launches).toHaveLength(1);
+    expect(launches[0]).toMatchObject({
+      projectId: "project-1",
+      modelSelection: { instanceId: "codex", model: "gpt-5.1-codex" },
+      runtimeMode: "approval-required",
+      interactionMode: "default",
+      initialMessage: { text: "Liste os arquivos" },
+    });
+    expect(result.ok && result.value.threadId).toBe(launches[0]?.threadId);
+  });
+});

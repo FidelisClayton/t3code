@@ -1,0 +1,150 @@
+// @effect-diagnostics cryptoRandomUUID:off globalDate:off - Called from UI event handlers, outside an Effect runtime.
+import {
+  type AtomCommand,
+  runAtomCommand,
+  squashAtomCommandFailure,
+} from "@t3tools/client-runtime/state/runtime";
+import {
+  type EnvironmentId,
+  MessageId,
+  type ProjectId,
+  ProviderInstanceId,
+  type ProviderApprovalDecision,
+  type ProviderUserInputAnswers,
+  type RuntimeRequestId,
+  ThreadId,
+} from "@t3tools/contracts";
+
+import { environmentThreadShells, threadEnvironment } from "./atoms";
+import { appAtomRegistry } from "./registry";
+
+/** What a command settles to. Callers show `error` and decide what to keep or re-enable. */
+export type CommandResult<A = void> =
+  | { readonly ok: true; readonly value: A }
+  | { readonly ok: false; readonly error: string };
+
+/** Where a thread lives; the same pair the route carries. */
+export interface ThreadRef {
+  readonly environmentId: EnvironmentId;
+  readonly threadId: ThreadId;
+}
+
+// New threads ask before acting (KTD10). The contracts default is full access, which never asks.
+const NEW_THREAD_RUNTIME_MODE = "approval-required";
+const NEW_THREAD_INTERACTION_MODE = "default";
+const TITLE_MAX_LENGTH = 60;
+
+function failureMessage(failure: unknown): string {
+  if (failure instanceof Error && failure.message !== "") return failure.message;
+  if (typeof failure === "object" && failure !== null && "message" in failure) {
+    const { message } = failure;
+    if (typeof message === "string" && message !== "") return message;
+  }
+  return "Não foi possível concluir a ação. Tente de novo.";
+}
+
+async function run<W, A, E>(command: AtomCommand<W, A, E>, input: W): Promise<CommandResult<A>> {
+  const result = await runAtomCommand(appAtomRegistry, command, input, { reportFailure: false });
+  return result._tag === "Success"
+    ? { ok: true, value: result.value }
+    : { ok: false, error: failureMessage(squashAtomCommandFailure(result)) };
+}
+
+/**
+ * Creates a thread in the project and sends its first message in one command; the server commits
+ * both together and the send repeats after a socket loss. Resolves to the new thread's id.
+ */
+export function startThread(input: {
+  readonly environmentId: EnvironmentId;
+  readonly projectId: ProjectId;
+  readonly instanceId: string;
+  readonly model: string;
+  readonly text: string;
+}): Promise<CommandResult<{ readonly threadId: ThreadId }>> {
+  const threadId = ThreadId.make(crypto.randomUUID());
+  return run(threadEnvironment.startTurn, {
+    environmentId: input.environmentId,
+    input: {
+      threadId,
+      message: {
+        messageId: MessageId.make(crypto.randomUUID()),
+        role: "user",
+        text: input.text,
+        attachments: [],
+      },
+      runtimeMode: NEW_THREAD_RUNTIME_MODE,
+      interactionMode: NEW_THREAD_INTERACTION_MODE,
+      bootstrap: {
+        createThread: {
+          projectId: input.projectId,
+          title: input.text.trim().split("\n")[0]?.slice(0, TITLE_MAX_LENGTH) || "Nova conversa",
+          modelSelection: {
+            instanceId: ProviderInstanceId.make(input.instanceId),
+            model: input.model,
+          },
+          runtimeMode: NEW_THREAD_RUNTIME_MODE,
+          interactionMode: NEW_THREAD_INTERACTION_MODE,
+          branch: null,
+          worktreePath: null,
+          createdAt: new Date().toISOString(),
+        },
+      },
+    },
+  }).then((result) => (result.ok ? { ok: true, value: { threadId } } : result));
+}
+
+/** A follow-up in an existing thread: it keeps the thread's model and modes. */
+export function sendMessage(ref: ThreadRef, text: string): Promise<CommandResult> {
+  const thread = appAtomRegistry.get(environmentThreadShells.threadShellAtom(ref));
+  if (thread === null) {
+    return Promise.resolve({ ok: false, error: "Esta conversa não está mais disponível." });
+  }
+  return run(threadEnvironment.startTurn, {
+    environmentId: ref.environmentId,
+    input: {
+      threadId: ref.threadId,
+      message: {
+        messageId: MessageId.make(crypto.randomUUID()),
+        role: "user",
+        text,
+        attachments: [],
+      },
+      runtimeMode: thread.runtimeMode,
+      interactionMode: thread.interactionMode,
+    },
+  }).then((result) => (result.ok ? { ok: true, value: undefined } : result));
+}
+
+/** Stops the thread's active run. */
+export async function interruptThread(ref: ThreadRef): Promise<CommandResult> {
+  const result = await run(threadEnvironment.interruptTurn, {
+    environmentId: ref.environmentId,
+    input: { threadId: ref.threadId },
+  });
+  return result.ok ? { ok: true, value: undefined } : result;
+}
+
+export async function respondToApproval(
+  ref: ThreadRef,
+  requestId: RuntimeRequestId,
+  decision: ProviderApprovalDecision,
+): Promise<CommandResult> {
+  const result = await run(threadEnvironment.respondToApproval, {
+    environmentId: ref.environmentId,
+    input: { threadId: ref.threadId, requestId, decision },
+  });
+  return result.ok ? { ok: true, value: undefined } : result;
+}
+
+/** Answers every question of one request together, keyed by question id. */
+export async function respondToUserInput(
+  ref: ThreadRef,
+  requestId: RuntimeRequestId,
+  answers: ProviderUserInputAnswers,
+): Promise<CommandResult> {
+  const result = await run(threadEnvironment.respondToUserInput, {
+    environmentId: ref.environmentId,
+    input: { threadId: ref.threadId, requestId, answers },
+  });
+  return result.ok ? { ok: true, value: undefined } : result;
+}
