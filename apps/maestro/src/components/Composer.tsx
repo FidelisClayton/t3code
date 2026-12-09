@@ -20,9 +20,11 @@ export function Composer(props: {
     if (!canSend) return;
     setSending(true);
     setError(null);
-    const result = await onSubmit(text.trim());
+    const sent = text;
+    const result = await onSubmit(sent.trim());
     setSending(false);
-    if (result.ok) setText("");
+    // Keep anything typed while the send was in flight.
+    if (result.ok) setText((current) => (current === sent ? "" : current));
     else setError(result.error);
   };
 

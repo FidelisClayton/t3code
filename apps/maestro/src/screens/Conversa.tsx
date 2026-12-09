@@ -1,5 +1,5 @@
 import { Square } from "lucide-react";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 
 import { ApprovalCard } from "~/components/ApprovalCard";
 import { MessageList } from "~/components/MessageList";
@@ -21,12 +21,41 @@ export function Conversa({
 }) {
   const view = useThread(threadRef);
   useMarkThreadSeen(threadRef);
+  const [interrupting, setInterrupting] = useState(false);
+  const [interruptError, setInterruptError] = useState<string | null>(null);
 
+  const interrupt = async () => {
+    setInterrupting(true);
+    setInterruptError(null);
+    const result = await interruptThread(threadRef);
+    setInterrupting(false);
+    if (!result.ok) setInterruptError(result.error);
+  };
+
+  if (view.connection === "refused") {
+    return (
+      <div className="flex flex-col items-start gap-3 p-6">
+        <p role="alert" className="m-0 text-sm">
+          O servidor recusou esta sessão. Pareie de novo.
+        </p>
+        <Button variant="outline" onClick={() => location.reload()}>
+          Recarregar
+        </Button>
+      </div>
+    );
+  }
   if (view.load === "loading") {
     return (
-      <p role="status" className="m-0 p-6 text-sm text-fg-3">
-        Carregando a conversa…
-      </p>
+      <div className="p-6 text-sm text-fg-3">
+        <p role="status" className="m-0">
+          Carregando a conversa…
+        </p>
+        {view.error && (
+          <p role="alert" className="m-0 mt-2 text-del">
+            {view.error}
+          </p>
+        )}
+      </div>
     );
   }
   if (view.load === "not-found") {
@@ -55,12 +84,17 @@ export function Conversa({
           )}
         </div>
         {summary?.running && (
-          <Button variant="outline" onClick={() => void interruptThread(threadRef)}>
+          <Button variant="outline" disabled={interrupting} onClick={() => void interrupt()}>
             <Square className="size-3.5" aria-hidden />
             Interromper
           </Button>
         )}
       </header>
+      {interruptError && (
+        <p role="alert" className="m-0 px-4 py-1.5 text-xs text-red-500">
+          {interruptError}
+        </p>
+      )}
       {view.connection === "reconnecting" && (
         <p role="status" className="m-0 bg-amber-wash px-4 py-1.5 text-xs text-amber-ink">
           Reconectando… a conversa volta sozinha quando a conexão voltar.

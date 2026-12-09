@@ -39,12 +39,17 @@ export type TimelineRow = OrchestrationV2ThreadProjection["visibleTurnItems"][nu
 export type TimelineItem = TimelineRow["item"];
 
 export type ThreadLoadState = "loading" | "ready" | "not-found";
-/** `reconnecting` covers any lost or refused connection; the view resumes by itself when it returns. */
-export type ConnectionState = "connected" | "reconnecting";
+/**
+ * `reconnecting` is a lost connection that resumes by itself. `refused` is parked with no retry
+ * (an expired or revoked session, an unsupported server): only pairing again fixes it.
+ */
+export type ConnectionState = "connected" | "reconnecting" | "refused";
 
 export interface ThreadView {
   readonly load: ThreadLoadState;
   readonly connection: ConnectionState;
+  /** Why the thread's stream failed, while it has no data; null otherwise. */
+  readonly error: string | null;
   /** Null until the sidebar's shell snapshot has the thread. */
   readonly summary: ThreadSummary | null;
   /** Oldest first. Assistant text updates in place while it streams. */
@@ -58,6 +63,7 @@ const NO_PENDING: PendingThreadRequests = { approvals: [], userInputs: [] };
 const LOADING_VIEW: ThreadView = {
   load: "loading",
   connection: "connected",
+  error: null,
   summary: null,
   rows: NO_ROWS,
   pending: NO_PENDING,
@@ -73,9 +79,12 @@ const threadViewAtom = Atom.family((key: string) => {
     return {
       load: state.status === "deleted" ? "not-found" : hasData ? "ready" : "loading",
       connection:
-        phase === "reconnecting" || phase === "offline" || phase === "error"
-          ? "reconnecting"
-          : "connected",
+        phase === "error" || phase === "unsupported"
+          ? "refused"
+          : phase === "reconnecting" || phase === "offline"
+            ? "reconnecting"
+            : "connected",
+      error: hasData ? null : get(environmentThreadDetails.errorAtom(ref)),
       summary: get(threadSummaryAtom(key)),
       rows: hasData ? get(environmentThreadDetails.visibleTurnItemsAtom(ref)) : NO_ROWS,
       pending: get(environmentThreadDetails.pendingRequestsAtom(ref)) ?? NO_PENDING,

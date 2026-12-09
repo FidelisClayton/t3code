@@ -24,6 +24,19 @@ describe("Composer", () => {
     await expect.element(box).toHaveValue("");
   });
 
+  it("keeps text typed while the send is in flight", async () => {
+    let finish: (value: { ok: true; value: undefined }) => void = () => {};
+    const onSubmit = vi.fn(() => new Promise<{ ok: true; value: undefined }>((r) => (finish = r)));
+    await using screen = await render(<Composer onSubmit={onSubmit} />);
+    const box = screen.getByRole("textbox");
+    await userEvent.type(box, "oi{Enter}");
+    await userEvent.type(box, " mais");
+    finish({ ok: true, value: undefined });
+    // Typing yields to the event loop, so the send has settled before the value is read.
+    await userEvent.type(box, "!");
+    await expect.element(box).toHaveValue("oi mais!");
+  });
+
   it("keeps the draft and shows the error when the send fails", async () => {
     const onSubmit = vi.fn(async () => ({ ok: false as const, error: "Sem conexão" }));
     await using screen = await render(<Composer onSubmit={onSubmit} />);

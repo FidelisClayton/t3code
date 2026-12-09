@@ -32,6 +32,30 @@ describe("resolveThreadStatus", () => {
     expect(resolveThreadStatus({ ...idle, runtime: runtime(status) })).toBe("working");
   });
 
+  it.each(["connecting", "reconnecting", "offline"])(
+    "works while an active run's connection is %s",
+    (connectionPhase) => {
+      expect(
+        resolveThreadStatus({
+          ...idle,
+          runtime: runtime("running"),
+          connectionPhase,
+        } as ThreadStatusInput),
+      ).toBe("working");
+    },
+  );
+
+  it("works while a running run waits on a child thread, and idles otherwise", () => {
+    expect(
+      resolveThreadStatus({ ...idle, runtime: runtime("running"), blockedOnThreadWait: true }),
+    ).toBe("working");
+    expect(resolveThreadStatus({ ...idle, runtime: runtime("idle") })).toBe("idle");
+  });
+
+  it("is idle while a guest request waits", () => {
+    expect(resolveThreadStatus({ ...idle, pendingGuestMessageCount: 1 })).toBe("idle");
+  });
+
   it("errors on a failed run and on a usage limit", () => {
     expect(resolveThreadStatus({ ...idle, runtime: runtime("failed") })).toBe("error");
     expect(

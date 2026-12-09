@@ -25,9 +25,12 @@ export function resolveThreadStatus(thread: ThreadStatusInput): ThreadStatus {
       return "error";
     case "ready":
       return hasUnseenCompletion(thread) ? "done" : "idle";
-    case "offline":
     case "request":
-    case "waiting":
       return "idle";
+    // An active run whose environment went offline, or that waits on a child thread, has not stopped.
+    case "offline":
+      return "working";
+    case "waiting":
+      return thread.runtime?.status === "running" ? "working" : "idle";
   }
 }

@@ -1,10 +1,11 @@
 // @effect-diagnostics anyUnknownInErrorContext:off - The fake registry runs whatever effect it is given.
-import { EnvironmentId, ProjectId } from "@t3tools/contracts";
+import { EnvironmentId, ProjectId, ThreadId } from "@t3tools/contracts";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { startThread } from "./commands";
+import { sendMessage, startThread } from "./commands";
 
 const launches = vi.hoisted(() => [] as Array<Record<string, unknown>>);
+const rpc = vi.hoisted(() => ({ failing: false }));
 
 // The fake stands in for the server: the RPC session behind a registered environment.
 vi.mock("../connection/runtime", async () => {
@@ -20,9 +21,10 @@ vi.mock("../connection/runtime", async () => {
 
   const client = {
     [ORCHESTRATION_V2_WS_METHODS.launchThread]: (input: Record<string, unknown>) =>
-      Effect.sync(() => {
+      Effect.suspend(() => {
+        if (rpc.failing) return Effect.fail("rpc down" as const);
         launches.push(input);
-        return { threadId: input.threadId, projection: {}, resumed: false };
+        return Effect.succeed({ threadId: input.threadId, projection: {}, resumed: false });
       }),
   };
   const session = {
@@ -86,5 +88,32 @@ describe("startThread", () => {
       initialMessage: { text: "Liste os arquivos" },
     });
     expect(result.ok && result.value.threadId).toBe(launches[0]?.threadId);
+  });
+
+  it("returns a readable error when the RPC fails", async () => {
+    rpc.failing = true;
+    try {
+      const result = await startThread({
+        environmentId: EnvironmentId.make("env-1"),
+        projectId: ProjectId.make("project-1"),
+        instanceId: "codex",
+        model: "gpt-5.1-codex",
+        text: "oi",
+      });
+      expect(result.ok).toBe(false);
+      expect(!result.ok && result.error).toBeTruthy();
+    } finally {
+      rpc.failing = false;
+    }
+  });
+});
+
+describe("sendMessage", () => {
+  it("reports an unknown thread as unavailable", async () => {
+    const result = await sendMessage(
+      { environmentId: EnvironmentId.make("env-1"), threadId: ThreadId.make("missing") },
+      "oi",
+    );
+    expect(result).toEqual({ ok: false, error: "Esta conversa não está mais disponível." });
   });
 });
