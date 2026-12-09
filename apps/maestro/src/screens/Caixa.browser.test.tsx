@@ -177,6 +177,20 @@ it("keeps the thread selected, silently, when its open placeholder becomes the r
   expect(mocks.navigate).not.toHaveBeenCalled();
 });
 
+it('says "elsewhere" when the selected request leaves but its thread has another request', async () => {
+  mocks.entries = [
+    approvalEntry("r1", "t1", "ls"),
+    approvalEntry("r3", "t1", "cat"),
+    approvalEntry("r2", "t2", "pwd"),
+  ];
+  await using screen = await render(<Caixa selected={null} />);
+
+  mocks.entries = [approvalEntry("r3", "t1", "cat"), approvalEntry("r2", "t2", "pwd")];
+  await screen.rerender(<Caixa selected={null} />);
+
+  await expect.element(screen.getByText("Respondido em outro lugar")).toBeVisible();
+});
+
 it('says "elsewhere" when an answer failed and the request then left the inbox', async () => {
   mocks.respondToApproval.mockResolvedValue({ ok: false, error: "Servidor fora do ar" });
   mocks.entries = [approvalEntry("r1", "t1", "ls"), approvalEntry("r2", "t2", "pwd")];

@@ -134,7 +134,7 @@ export function Caixa({ selected }: { selected: ThreadRef | null }) {
     const keys = entries.map((e) => e.key);
     if (lastKey.current !== null && !keys.includes(lastKey.current)) {
       const gone = previous.current.find((e) => e.key === lastKey.current);
-      const sameThread = gone && forThread(gone);
+      const sameThread = gone?.request.kind === "open" ? forThread(gone) : undefined;
       if (sameThread) {
         // The thread's placeholder became its real request: keep it selected, say nothing.
         setSelectedKey(sameThread.key);

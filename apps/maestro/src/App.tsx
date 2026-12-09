@@ -53,6 +53,10 @@ export function App() {
   // "Nova conversa" is a state of the Tarefa route, tied to the hash it was opened on.
   const [newThreadAt, setNewThreadAt] = useState<string | null>(null);
   const hash = buildHash(route);
+  const [seenHash, setSeenHash] = useState(hash);
+  // Leaving the hash it was opened on closes the form, so Back does not bring it back.
+  if (newThreadAt !== null && newThreadAt !== hash && seenHash !== hash) setNewThreadAt(null);
+  if (seenHash !== hash) setSeenHash(hash);
 
   useEffect(() => trackResume(), []);
   useEffect(() => {
