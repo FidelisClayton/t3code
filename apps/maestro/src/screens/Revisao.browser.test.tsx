@@ -110,6 +110,27 @@ describe("Revisao", () => {
     );
   });
 
+  it("blocks Continue when an agent starts running while the confirm dialog is open", async () => {
+    mocks.status.current = status({
+      isDefaultRef: true,
+      refName: "main",
+      hasWorkingTreeChanges: false,
+      hasUpstream: true,
+      hasPrimaryRemote: true,
+      aheadCount: 1,
+    });
+    await using screen = await render(ui());
+    await screen.getByRole("button", { name: "Push" }).click();
+    await expect.element(page.getByText("Enviar direto para main?")).toBeVisible();
+
+    mocks.checkouts.current = [checkout(true)];
+    await screen.rerender(ui());
+    const proceed = page.getByRole("button", { name: "Push" }).last();
+    await expect.element(proceed).toBeDisabled();
+    (proceed.element() as HTMLElement).click();
+    expect(mocks.runGitAction).not.toHaveBeenCalled();
+  });
+
   it("shows the server message when commit fails and keeps the action available", async () => {
     mocks.runGitAction.mockResolvedValue({ ok: false, error: "O hook de pre-commit falhou" });
     await using screen = await render(ui());

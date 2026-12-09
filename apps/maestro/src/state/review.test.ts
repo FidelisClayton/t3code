@@ -82,6 +82,36 @@ describe("groupCheckouts", () => {
     expect(groups[0]?.anyAgentRunning).toBe(true);
   });
 
+  it("counts a running thread of another project that works in the worktree", () => {
+    const groups = groupCheckouts(
+      project,
+      [
+        shell({ id: "a" }),
+        shell({ id: "b", worktreePath: "/wt/b" }),
+        shell({
+          id: "x",
+          projectId: ProjectId.make("project-2"),
+          runtime: running,
+          worktreePath: "/wt/b",
+        }),
+      ],
+      NOW,
+    );
+    expect(groups.find((g) => g.cwd === "/wt/b")?.anyAgentRunning).toBe(true);
+  });
+
+  it("ignores a running thread of another project without a worktree", () => {
+    const groups = groupCheckouts(
+      project,
+      [
+        shell({ id: "a" }),
+        shell({ id: "x", projectId: ProjectId.make("project-2"), runtime: running }),
+      ],
+      NOW,
+    );
+    expect(groups.find((g) => g.cwd === "/repo")?.anyAgentRunning).toBe(false);
+  });
+
   it("ignores an archived running agent", () => {
     const [group] = groupCheckouts(
       project,

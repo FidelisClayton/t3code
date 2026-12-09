@@ -17,13 +17,6 @@ vi.mock("~/state/projects", () => ({
   useProject: (ref: { projectId: string }) =>
     (state.projects as ProjectView[]).find((p) => p.project.id === ref.projectId) ?? null,
 }));
-vi.mock("~/state/plans", () => ({
-  usePlan: () => ({
-    proposedPlan: null,
-    steps: [],
-    progress: { completed: 2, total: 5, current: "Rodar testes" },
-  }),
-}));
 vi.mock("~/state/review", () => ({
   useCheckouts: () => [{ cwd: "/w/p1", agents: [], anyAgentRunning: false }],
   useGitStatus: () => ({
@@ -47,6 +40,7 @@ function view(id: string, title: string, agents: Array<[string, ProjectView["sta
       lastRunAt: null,
       latestActivityAt: "2026-12-09T10:00:00.000Z",
       model: "gpt-5",
+      planProgress: { completed: 2, total: 5, current: "Rodar testes" },
     })),
     segments: { shown: agents.map(([, s]) => s), more: 0 },
   } satisfies ProjectView;

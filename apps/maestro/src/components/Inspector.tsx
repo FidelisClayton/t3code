@@ -5,7 +5,6 @@ import { StatusGlyph } from "~/components/parts";
 import { STATUS_LABEL } from "~/components/StatusIcon";
 import { cn } from "~/lib/utils";
 import { navigate, type Route } from "~/router";
-import { usePlan } from "~/state/plans";
 import { useProject, useProjects, type AgentView } from "~/state/projects";
 import { usePullRequests } from "~/state/pullRequests";
 import { useCheckouts, useGitStatus, type CheckoutGroup } from "~/state/review";
@@ -67,7 +66,7 @@ const List = ({ children }: { children: ReactNode }) => (
 );
 
 function PlanRow({ agent }: { agent: AgentView }) {
-  const progress = usePlan({ environmentId: agent.environmentId, threadId: agent.id })?.progress;
+  const progress = agent.planProgress;
   return (
     <li className="py-2">
       <span className="block text-fg">{agent.title}</span>

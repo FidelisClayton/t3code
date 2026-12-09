@@ -1,5 +1,6 @@
 import type { EnvironmentId, ProjectId, ThreadId } from "@t3tools/contracts";
 import * as DateTime from "effect/DateTime";
+import { useState } from "react";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { render } from "../../test/render";
@@ -71,6 +72,7 @@ const agent = (id: string, title: string, status: AgentView["status"] = "working
   lastRunAt: null,
   latestActivityAt: "2026-12-09T10:00:00.000Z",
   model: "opus",
+  planProgress: null,
 });
 
 function setProject(agents: AgentView[]) {
@@ -131,10 +133,28 @@ const ui = (props: { threadId?: string | null; tab?: "conversa" | "plano" | "rev
     tab={props.tab ?? "conversa"}
     threadId={(props.threadId ?? null) as ThreadId | null}
     newThread={false}
+    onNewThread={vi.fn()}
     onThreadCreated={vi.fn()}
     onCancelNewThread={vi.fn()}
   />
 );
+
+// Holds "Nova conversa" like App does: tied to the route it was opened on.
+function Harness({ threadId }: { threadId: string }) {
+  const [at, setAt] = useState<string | null>(null);
+  return (
+    <Tarefa
+      environmentId={env}
+      projectId={projectId}
+      tab="conversa"
+      threadId={threadId as ThreadId}
+      newThread={at === threadId}
+      onNewThread={() => setAt(threadId)}
+      onThreadCreated={vi.fn()}
+      onCancelNewThread={() => setAt(null)}
+    />
+  );
+}
 
 beforeEach(() => {
   window.location.hash = "";
@@ -183,16 +203,25 @@ describe("Tarefa", () => {
 
   it("shows an empty state with Nova conversa when no agent is in progress", async () => {
     setProject([]);
-    await using screen = await render(ui());
+    await using screen = await render(<Harness threadId="" />);
     await expect.element(screen.getByText("Nenhum agente em andamento")).toBeVisible();
     await screen.getByRole("button", { name: "Nova conversa" }).last().click();
     await expect.element(screen.getByText("Nova conversa em Proj")).toBeVisible();
   });
 
   it("opens the new conversation from the + chip", async () => {
-    await using screen = await render(ui({ threadId: "a1" }));
+    await using screen = await render(<Harness threadId="a1" />);
     await screen.getByRole("button", { name: "Nova conversa" }).click();
     await expect.element(screen.getByText("Nova conversa em Proj")).toBeVisible();
+  });
+
+  it("leaves the new conversation form when the route moves to another agent", async () => {
+    await using screen = await render(<Harness threadId="a1" />);
+    await screen.getByRole("button", { name: "Nova conversa" }).click();
+    await expect.element(screen.getByText("Nova conversa em Proj")).toBeVisible();
+    await screen.rerender(<Harness threadId="a2" />);
+    await expect.element(screen.getByText("resposta do segundo")).toBeVisible();
+    expect(screen.getByText("Nova conversa em Proj").elements()).toHaveLength(0);
   });
 
   it("collapses the tool rows of one turn into a summary that expands on click", async () => {

@@ -22,6 +22,7 @@ function view(id: string, title: string, agentTitles: string[]): ProjectView {
       lastRunAt: null,
       latestActivityAt: "2026-12-09T10:00:00.000Z",
       model: "m",
+      planProgress: null,
     })),
     segments: { shown: agentTitles.map(() => "working" as const), more: 0 },
   };

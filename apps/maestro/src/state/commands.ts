@@ -22,7 +22,7 @@ import {
 } from "@t3tools/client-runtime/state/vcs";
 import { truncate } from "@t3tools/shared/String";
 
-import { DEFAULT_BRANCH_NEEDS_CONFIRMATION } from "./gitCopy";
+import { DEFAULT_BRANCH_NEEDS_CONFIRMATION, type GitActionName } from "./gitCopy";
 import { environmentThreadShells, threadEnvironment, vcsActionManager } from "./atoms";
 import { appAtomRegistry } from "./registry";
 
@@ -153,6 +153,13 @@ export async function respondToUserInput(
   return result.ok ? { ok: true, value: undefined } : result;
 }
 
+/** Pushing or opening a PR from the default branch asks first, unless it goes to a new feature branch. */
+export const needsDefaultBranchConfirmation = (
+  action: GitActionName,
+  isDefaultBranch: boolean,
+  featureBranch?: boolean,
+): boolean => requiresDefaultBranchConfirmation(action, isDefaultBranch && featureBranch !== true);
+
 /**
  * Commit, push or open a PR in a checkout. Pushing the default branch needs the user's
  * confirmation first (`confirmedDefaultBranch`), unless it goes to a new feature branch.
@@ -167,10 +174,7 @@ export async function runGitAction(
   const { isDefaultBranch, confirmedDefaultBranch, ...action } = input;
   if (
     confirmedDefaultBranch !== true &&
-    requiresDefaultBranchConfirmation(
-      action.action,
-      isDefaultBranch && action.featureBranch !== true,
-    )
+    needsDefaultBranchConfirmation(action.action, isDefaultBranch, action.featureBranch)
   ) {
     return { ok: false, error: DEFAULT_BRANCH_NEEDS_CONFIRMATION };
   }

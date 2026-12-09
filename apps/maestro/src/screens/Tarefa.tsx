@@ -30,15 +30,14 @@ export function Tarefa(props: {
   threadId: ThreadId | null;
   /** The "Nova conversa" state of this route. */
   newThread: boolean;
+  /** Opens "Nova conversa" on this route, like the sidebar's "+". */
+  onNewThread: () => void;
   onThreadCreated: (ref: ThreadRef) => void;
   onCancelNewThread: () => void;
 }) {
-  const { environmentId, projectId, tab, threadId } = props;
+  const { environmentId, projectId, tab, threadId, newThread } = props;
   const view = useProject({ environmentId, projectId });
   const sidebar = useSidebar();
-  // The "+" chip opens the same state the sidebar's "+" does, without a change to the route.
-  const [creating, setCreating] = useState(false);
-  const newThread = props.newThread || creating;
   const agents = view?.agents ?? [];
   const go = (next: ThreadId | null, options?: { replace?: boolean }) =>
     navigate({ name: "project", environmentId, projectId, tab, threadId: next }, options);
@@ -55,12 +54,8 @@ export function Tarefa(props: {
 
   const projectTitle = view?.project.title ?? "…";
   const created = (ref: ThreadRef) => {
-    setCreating(false);
-    props.onThreadCreated(ref);
-  };
-  const cancelled = () => {
-    setCreating(false);
     props.onCancelNewThread();
+    props.onThreadCreated(ref);
   };
 
   let body;
@@ -71,7 +66,7 @@ export function Tarefa(props: {
         projectId={projectId}
         projectTitle={projectTitle}
         onCreated={created}
-        onCancel={cancelled}
+        onCancel={props.onCancelNewThread}
       />
     );
   } else if (tab === "plano") {
@@ -88,7 +83,7 @@ export function Tarefa(props: {
     body = (
       <div className="mx-auto flex w-full max-w-[720px] flex-col items-start gap-4 p-6">
         <p className="m-0 text-fg">Nenhum agente em andamento</p>
-        <Button variant="primary" onClick={() => setCreating(true)}>
+        <Button variant="primary" onClick={() => props.onNewThread()}>
           Nova conversa
         </Button>
         {recent.length > 0 && (
@@ -123,7 +118,7 @@ export function Tarefa(props: {
             aria-current={!newThread && agent.id === threadId ? "true" : undefined}
             className={cn(chip, !newThread && agent.id === threadId && "bg-selected text-fg")}
             onClick={() => {
-              setCreating(false);
+              props.onCancelNewThread();
               go(agent.id);
             }}
           >
@@ -135,7 +130,7 @@ export function Tarefa(props: {
           <MoreAgents
             agents={agents.slice(MAX_SEGMENTS)}
             onPick={(id) => {
-              setCreating(false);
+              props.onCancelNewThread();
               go(id);
             }}
           />
@@ -144,7 +139,7 @@ export function Tarefa(props: {
           type="button"
           aria-label="Nova conversa"
           className={cn(chip, "w-7 justify-center px-0")}
-          onClick={() => setCreating(true)}
+          onClick={() => props.onNewThread()}
         >
           <Plus className="size-4" aria-hidden />
         </button>
@@ -157,7 +152,7 @@ export function Tarefa(props: {
             role="tab"
             aria-selected={tab === t}
             onClick={() => {
-              setCreating(false);
+              props.onCancelNewThread();
               navigate({ name: "project", environmentId, projectId, tab: t, threadId });
             }}
             className={cn(

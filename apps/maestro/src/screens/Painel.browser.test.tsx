@@ -31,6 +31,7 @@ function view(id: string, title: string, status: ProjectView["status"], agents: 
       lastRunAt: null,
       latestActivityAt: "2026-12-09T10:00:00.000Z",
       model: "m",
+      planProgress: null,
     })),
     segments: { shown: agents.map(() => status), more: 0 },
   } satisfies ProjectView;

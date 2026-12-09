@@ -59,7 +59,9 @@ const conversaHref = (entry: InboxEntry) =>
     threadId: entry.threadId,
   });
 
-function Card({ entry, onAnswer }: { entry: InboxEntry; onAnswer: () => void }) {
+type Track = <R extends { readonly ok: boolean }>(answer: Promise<R>) => Promise<R>;
+
+function Card({ entry, track }: { entry: InboxEntry; track: Track }) {
   const ref = { environmentId: entry.environmentId, threadId: entry.threadId };
   const { request } = entry;
   if (request.kind === "approval") {
@@ -67,10 +69,9 @@ function Card({ entry, onAnswer }: { entry: InboxEntry; onAnswer: () => void }) 
       <ApprovalCard
         variant="page"
         approval={request.approval}
-        onRespond={(decision) => {
-          onAnswer();
-          return respondToApproval(ref, request.approval.requestId, decision);
-        }}
+        onRespond={(decision) =>
+          track(respondToApproval(ref, request.approval.requestId, decision))
+        }
       />
     );
   }
@@ -97,10 +98,7 @@ function Card({ entry, onAnswer }: { entry: InboxEntry; onAnswer: () => void }) 
       <QuestionCard
         variant="page"
         request={input}
-        onSubmit={(answers) => {
-          onAnswer();
-          return respondToUserInput(ref, input.requestId, answers);
-        }}
+        onSubmit={(answers) => track(respondToUserInput(ref, input.requestId, answers))}
       />
     </fieldset>
   );
@@ -112,11 +110,11 @@ export function Caixa({ selected }: { selected: ThreadRef | null }) {
   const entries = [...inbox.filter((e) => !isDead(e)), ...inbox.filter(isDead)];
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
   const [resolvedElsewhere, setResolvedElsewhere] = useState(false);
-  const previousKeys = useRef<string[]>([]);
+  const previous = useRef<InboxEntry[]>([]);
   // Requests answered here, so their disappearance is not reported as "elsewhere".
   const answeredHere = useRef(new Set<string>());
 
-  const forThread = (ref: ThreadRef) =>
+  const forThread = (ref: Pick<InboxEntry, "environmentId" | "threadId">) =>
     entries.find((e) => e.environmentId === ref.environmentId && e.threadId === ref.threadId);
   const current =
     entries.find((e) => e.key === selectedKey) ?? (selected && forThread(selected)) ?? entries[0];
@@ -135,8 +133,22 @@ export function Caixa({ selected }: { selected: ThreadRef | null }) {
   useEffect(() => {
     const keys = entries.map((e) => e.key);
     if (lastKey.current !== null && !keys.includes(lastKey.current)) {
+      const gone = previous.current.find((e) => e.key === lastKey.current);
+      const sameThread = gone && forThread(gone);
+      if (sameThread) {
+        // The thread's placeholder became its real request: keep it selected, say nothing.
+        setSelectedKey(sameThread.key);
+        lastKey.current = sameThread.key;
+        previous.current = entries;
+        return;
+      }
       const next =
-        entries[Math.min(previousKeys.current.indexOf(lastKey.current), entries.length - 1)];
+        entries[
+          Math.min(
+            previous.current.findIndex((e) => e.key === lastKey.current),
+            entries.length - 1,
+          )
+        ];
       setSelectedKey(next?.key ?? null);
       setResolvedElsewhere(!answeredHere.current.delete(lastKey.current));
       navigate(
@@ -150,7 +162,7 @@ export function Caixa({ selected }: { selected: ThreadRef | null }) {
     } else {
       lastKey.current = current?.key ?? null;
     }
-    previousKeys.current = keys;
+    previous.current = entries;
   });
 
   function move(step: number) {
@@ -258,7 +270,13 @@ export function Caixa({ selected }: { selected: ThreadRef | null }) {
             <Card
               key={current.key}
               entry={current}
-              onAnswer={() => answeredHere.current.add(current.key)}
+              track={async (answer) => {
+                const { key } = current;
+                answeredHere.current.add(key);
+                const result = await answer;
+                if (!result.ok) answeredHere.current.delete(key);
+                return result;
+              }}
             />
           </div>
         )}

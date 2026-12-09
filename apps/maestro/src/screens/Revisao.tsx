@@ -7,8 +7,8 @@ import { DiffView, diffFiles } from "~/components/DiffView";
 import { DiffStat } from "~/components/parts";
 import { Button } from "~/components/ui/button";
 import { cn } from "~/lib/utils";
-import { runGitAction } from "~/state/commands";
-import { defaultBranchConfirmCopy, type GitActionName } from "~/state/gitCopy";
+import { needsDefaultBranchConfirmation, runGitAction } from "~/state/commands";
+import { defaultBranchConfirmCopy, gitDisabledReason, type GitActionName } from "~/state/gitCopy";
 import {
   buildReviewActions,
   useCheckouts,
@@ -121,6 +121,7 @@ function ActionBar(props: {
   const { environmentId, group, status } = props;
   const scope = { environmentId, cwd: group.cwd };
   const busy = useGitBusy(scope);
+  const blocked = busy || group.anyAgentRunning;
   const actions = buildReviewActions({ status, busy, agentRunning: group.anyAgentRunning });
   const [message, setMessage] = useState("");
   const [menu, setMenu] = useState(false);
@@ -128,7 +129,22 @@ function ActionBar(props: {
   const [feedback, setFeedback] = useState<{ ok: boolean; text: string } | null>(null);
 
   const run = async (action: GitActionName, confirmed = false) => {
-    if (action !== "commit" && actions.isDefaultBranch && !confirmed) {
+    if (blocked) {
+      // The confirm dialog can outlive the moment the buttons were enabled.
+      setConfirm(null);
+      setMenu(false);
+      setFeedback({
+        ok: false,
+        text: gitDisabledReason("quick", {
+          status,
+          busy,
+          agentRunning: group.anyAgentRunning,
+          hasOriginRemote: status.hasPrimaryRemote,
+        }),
+      });
+      return;
+    }
+    if (!confirmed && needsDefaultBranchConfirmation(action, actions.isDefaultBranch)) {
       setConfirm(action);
       return;
     }
@@ -224,6 +240,7 @@ function ActionBar(props: {
               <Button
                 variant="primary"
                 className="h-8 px-3"
+                disabled={blocked}
                 onClick={() => confirm && void run(confirm, true)}
               >
                 {copy?.continueLabel}

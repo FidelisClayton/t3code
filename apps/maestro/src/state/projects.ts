@@ -85,6 +85,8 @@ export interface AgentView {
   readonly lastRunAt: string | null;
   readonly latestActivityAt: string;
   readonly model: string;
+  /** The agent's todo-list progress; null when it has no list. */
+  readonly planProgress: AgentShell["planProgress"] | null;
 }
 
 export interface ProjectView {
@@ -122,6 +124,7 @@ const projectsAtom = Atom.make((get): ProjectsState => {
       lastRunAt: shell.latestRun?.completedAt ?? null,
       latestActivityAt: latestActivityAt(shell),
       model: shell.modelSelection.model,
+      planProgress: shell.planProgress ?? null,
     };
     const list = agentsByProject.get(key);
     if (list === undefined) agentsByProject.set(key, [view]);

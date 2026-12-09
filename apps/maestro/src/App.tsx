@@ -113,6 +113,7 @@ export function App() {
                 tab={route.tab}
                 threadId={route.threadId}
                 newThread={newThreadAt === hash}
+                onNewThread={() => setNewThreadAt(hash)}
                 onThreadCreated={(ref) =>
                   navigate({
                     name: "project",
