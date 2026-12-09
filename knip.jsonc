@@ -118,12 +118,8 @@
       "ignore": ["src/components/ui/*.tsx", "src/lib/utils.ts", "test/render.tsx"],
       "ignoreDependencies": [
         "@base-ui/react",
-        "@effect/atom-react",
         "@effect/vitest",
-        "@t3tools/client-runtime",
-        "@t3tools/contracts",
         "class-variance-authority",
-        "effect",
         "lucide-react",
         "tailwind-merge",
       ],
