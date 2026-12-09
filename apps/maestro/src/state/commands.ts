@@ -16,9 +16,14 @@ import {
   ThreadId,
 } from "@t3tools/contracts";
 
+import {
+  requiresDefaultBranchConfirmation,
+  type RunVcsStackedActionInput,
+} from "@t3tools/client-runtime/state/vcs";
 import { truncate } from "@t3tools/shared/String";
 
-import { environmentThreadShells, threadEnvironment } from "./atoms";
+import { DEFAULT_BRANCH_NEEDS_CONFIRMATION } from "./gitCopy";
+import { environmentThreadShells, threadEnvironment, vcsActionManager } from "./atoms";
 import { appAtomRegistry } from "./registry";
 
 /** What a command settles to. Callers show `error` and decide what to keep or re-enable. */
@@ -144,6 +149,34 @@ export async function respondToUserInput(
   const result = await run(threadEnvironment.respondToUserInput, {
     environmentId: ref.environmentId,
     input: { threadId: ref.threadId, requestId, answers },
+  });
+  return result.ok ? { ok: true, value: undefined } : result;
+}
+
+/**
+ * Commit, push or open a PR in a checkout. Pushing the default branch needs the user's
+ * confirmation first (`confirmedDefaultBranch`), unless it goes to a new feature branch.
+ */
+export async function runGitAction(
+  scope: { readonly environmentId: EnvironmentId; readonly cwd: string },
+  input: Omit<RunVcsStackedActionInput, "actionId" | "onProgress"> & {
+    readonly isDefaultBranch: boolean;
+    readonly confirmedDefaultBranch?: boolean;
+  },
+): Promise<CommandResult> {
+  const { isDefaultBranch, confirmedDefaultBranch, ...action } = input;
+  if (
+    confirmedDefaultBranch !== true &&
+    requiresDefaultBranchConfirmation(
+      action.action,
+      isDefaultBranch && action.featureBranch !== true,
+    )
+  ) {
+    return { ok: false, error: DEFAULT_BRANCH_NEEDS_CONFIRMATION };
+  }
+  const result = await run(vcsActionManager.runStackedAction(scope), {
+    ...action,
+    actionId: crypto.randomUUID(),
   });
   return result.ok ? { ok: true, value: undefined } : result;
 }

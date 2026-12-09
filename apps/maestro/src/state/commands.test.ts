@@ -1,8 +1,11 @@
 // @effect-diagnostics anyUnknownInErrorContext:off - The fake registry runs whatever effect it is given.
 import { EnvironmentId, ProjectId, ThreadId } from "@t3tools/contracts";
+import * as Effect from "effect/Effect";
+import * as Schema from "effect/Schema";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { sendMessage, startThread } from "./commands";
+import { vcsActionManager } from "./atoms";
+import { runGitAction, sendMessage, startThread } from "./commands";
 
 const launches = vi.hoisted(() => [] as Array<Record<string, unknown>>);
 const rpc = vi.hoisted(() => ({ failing: false }));
@@ -115,5 +118,39 @@ describe("sendMessage", () => {
       "oi",
     );
     expect(result).toEqual({ ok: false, error: "Esta conversa não está mais disponível." });
+  });
+});
+
+class RemoteRejected extends Schema.TaggedError<RemoteRejected>()("RemoteRejected", {
+  message: Schema.String,
+}) {}
+
+describe("runGitAction", () => {
+  const scope = { environmentId: EnvironmentId.make("env-1"), cwd: "/repo" };
+  const stub = (run: () => Effect.Effect<unknown, unknown>) =>
+    vi.spyOn(vcsActionManager, "runStackedAction").mockReturnValue({ label: "test", run } as never);
+
+  it("returns the server message when the action fails", async () => {
+    stub(() => Effect.fail(new RemoteRejected({ message: "remote rejected" })));
+    const result = await runGitAction(scope, { action: "commit", isDefaultBranch: false });
+    expect(result).toEqual({ ok: false, error: "remote rejected" });
+  });
+
+  it("asks for confirmation before pushing the default branch", async () => {
+    const spy = stub(() => Effect.succeed({}));
+    const result = await runGitAction(scope, { action: "push", isDefaultBranch: true });
+    expect(result.ok).toBe(false);
+    expect(!result.ok && result.error).toContain("confirmação");
+    expect(spy).not.toHaveBeenCalled();
+  });
+
+  it("pushes the default branch once confirmed", async () => {
+    stub(() => Effect.succeed({}));
+    const result = await runGitAction(scope, {
+      action: "push",
+      isDefaultBranch: true,
+      confirmedDefaultBranch: true,
+    });
+    expect(result.ok).toBe(true);
   });
 });
