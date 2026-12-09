@@ -1,6 +1,6 @@
 import { useAtomValue } from "@effect/atom-react";
 import { enabledEnvironmentIds } from "@t3tools/client-runtime/state/connections";
-import { parseThreadKey, threadKey } from "@t3tools/client-runtime/state/entities";
+import { parseThreadKey } from "@t3tools/client-runtime/state/entities";
 import {
   threadRuntimeIsActive,
   type EnvironmentThreadShell,
@@ -108,8 +108,6 @@ const sidebarAtom = Atom.make((get): SidebarState => {
 /** Projects with their threads, live. Backs the sidebar. */
 export const useSidebar = (): SidebarState => useAtomValue(sidebarAtom);
 
-const NO_THREAD_ATOM = Atom.make<ThreadSummary | null>(null);
-
 export const threadSummaryAtom = Atom.family((key: string) => {
   const ref = parseThreadKey(key);
   return Atom.make((get): ThreadSummary | null => {
@@ -117,10 +115,3 @@ export const threadSummaryAtom = Atom.family((key: string) => {
     return shell === null ? null : toThreadSummary(shell);
   });
 });
-
-/** One thread's summary, or null while unknown or when the thread does not exist. */
-export function useThreadSummary(
-  ref: { readonly environmentId: EnvironmentId; readonly threadId: ThreadId } | null,
-): ThreadSummary | null {
-  return useAtomValue(ref === null ? NO_THREAD_ATOM : threadSummaryAtom(threadKey(ref)));
-}

@@ -17,7 +17,6 @@ import { threadSummaryAtom, type ThreadSummary } from "./shell";
 
 // What the approval and question cards build on.
 export {
-  fullAccessOverrideExplanation,
   pushHooksApprovalRows,
   type ApprovalDetailRow,
   type PendingThreadRequests,

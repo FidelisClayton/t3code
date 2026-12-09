@@ -7,7 +7,7 @@ import { navigate } from "~/router";
 import type { ProjectWithThreads } from "~/state/shell";
 import type { ThreadRef } from "~/state/thread";
 
-export const ADD_PROJECT_COMMAND =
+const ADD_PROJECT_COMMAND =
   "node apps/server/src/bin.ts project add <caminho> --base-dir ~/.t3/worktrees/t3code/maestro/.t3";
 
 export function Sidebar(props: {

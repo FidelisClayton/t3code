@@ -7,7 +7,7 @@ declare global {
 }
 
 // act() warns only while the flag is on; real-browser updates come from userEvent and timers.
-export async function act<T>(callback: () => T | Promise<T>): Promise<T> {
+async function act<T>(callback: () => T | Promise<T>): Promise<T> {
   const previous = globalThis.IS_REACT_ACT_ENVIRONMENT;
   globalThis.IS_REACT_ACT_ENVIRONMENT = true;
   try {

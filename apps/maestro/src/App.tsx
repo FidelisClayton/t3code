@@ -1,8 +1,13 @@
 import { useState } from "react";
 
+import { Composer } from "~/components/Composer";
 import { Sidebar } from "~/components/Sidebar";
 import { buildHash, navigate, useRoute } from "~/router";
+import { Conversa } from "~/screens/Conversa";
+import { NewThread } from "~/screens/NewThread";
+import { sendMessage } from "~/state/commands";
 import { useSidebar, type ProjectWithThreads } from "~/state/shell";
+import { useThread, type ThreadRef } from "~/state/thread";
 
 type NewThreadTarget = {
   environmentId: ProjectWithThreads["project"]["environmentId"];
@@ -20,7 +25,7 @@ export function App() {
   const [lastHash, setLastHash] = useState(hash);
   if (hash !== lastHash) {
     setLastHash(hash);
-    if (newThreadFor) setNewThreadFor(null);
+    if (newThreadFor && route.name === "thread") setNewThreadFor(null);
   }
 
   const project = newThreadFor
@@ -30,8 +35,6 @@ export function App() {
           p.project.id === newThreadFor.projectId,
       )?.project
     : undefined;
-  const thread =
-    selected && projects.flatMap((p) => p.threads).find((t) => t.id === selected.threadId);
 
   return (
     <div className="flex h-full">
@@ -44,21 +47,39 @@ export function App() {
           if (route.name !== "home") navigate({ name: "home" });
         }}
       />
-      <main className="min-w-0 flex-1 bg-surface p-6 text-fg-2">
+      <main className="flex min-h-0 min-w-0 flex-1 flex-col bg-surface text-fg-2">
         {selected ? (
-          <>
-            {/* U7: <Conversa threadRef onGoHome composer/> */}
-            <h1 className="text-base text-fg">{thread ? thread.title : selected.threadId}</h1>
-          </>
+          <ThreadScreen key={buildHash(route)} threadRef={selected} />
         ) : newThreadFor ? (
-          <>
-            {/* U7: <NewThread environmentId projectId projectTitle onCreated onCancel/> */}
-            <h1 className="text-base text-fg">Nova conversa em {project?.title ?? "…"}</h1>
-          </>
+          <NewThread
+            environmentId={newThreadFor.environmentId}
+            projectId={newThreadFor.projectId}
+            projectTitle={project?.title ?? "…"}
+            onCreated={(ref) => navigate({ name: "thread", ref })}
+            onCancel={() => setNewThreadFor(null)}
+          />
         ) : (
-          <p>Escolha uma conversa na barra lateral ou comece uma nova.</p>
+          <p className="p-6">Escolha uma conversa na barra lateral ou comece uma nova.</p>
         )}
       </main>
     </div>
+  );
+}
+
+function ThreadScreen({ threadRef }: { threadRef: ThreadRef }) {
+  const { pending } = useThread(threadRef);
+  const blocked = pending.approvals.length > 0 || pending.userInputs.length > 0;
+  return (
+    <Conversa
+      threadRef={threadRef}
+      onGoHome={() => navigate({ name: "home" })}
+      composer={
+        <Composer
+          onSubmit={(text) => sendMessage(threadRef, text)}
+          blockedReason={blocked ? "Responda o cartão acima primeiro." : null}
+          autoFocus
+        />
+      }
+    />
   );
 }
