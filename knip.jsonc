@@ -113,6 +113,21 @@
       // reports an entire component module when nothing imports it.
       "ignoreIssues": { "src/components/ui/*.tsx": ["exports", "nsExports", "duplicates"] },
     },
+    "apps/maestro": {
+      // The scaffold ships the shared pieces before the screens that use them.
+      "ignore": ["src/components/ui/*.tsx", "src/lib/utils.ts", "test/render.tsx"],
+      "ignoreDependencies": [
+        "@base-ui/react",
+        "@effect/atom-react",
+        "@effect/vitest",
+        "@t3tools/client-runtime",
+        "@t3tools/contracts",
+        "class-variance-authority",
+        "effect",
+        "lucide-react",
+        "tailwind-merge",
+      ],
+    },
     "apps/docs": {
       // The blume CLI loads its config by file name.
       "entry": ["blume.config.ts!"],

@@ -1,0 +1,39 @@
+{
+  "name": "@t3tools/maestro",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node scripts/dev.ts",
+    "dev:web": "vp dev",
+    "build": "vp build",
+    "test": "vp test run --passWithNoTests --project unit --project browser"
+  },
+  "dependencies": {
+    "@base-ui/react": "^1.9.0",
+    "@effect/atom-react": "catalog:",
+    "@fontsource-variable/inter": "^5.3.0",
+    "@t3tools/client-runtime": "workspace:*",
+    "@t3tools/contracts": "workspace:*",
+    "@t3tools/shared": "workspace:*",
+    "class-variance-authority": "^0.7.1",
+    "effect": "catalog:",
+    "lucide-react": "^0.564.0",
+    "react": "catalog:",
+    "react-dom": "catalog:",
+    "tailwind-merge": "^3.4.0"
+  },
+  "devDependencies": {
+    "@effect/vitest": "catalog:",
+    "@tailwindcss/vite": "^4.0.0",
+    "@types/node": "catalog:",
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
+    "@vitejs/plugin-react": "^6.1.2",
+    "@vitest/browser-playwright": "5.1.2",
+    "playwright": "1.64.1",
+    "tailwindcss": "^4.0.0",
+    "vite": "catalog:",
+    "vite-plus": "catalog:"
+  }
+}

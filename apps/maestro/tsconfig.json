@@ -1,0 +1,25 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "composite": true,
+    "module": "Preserve",
+    "moduleResolution": "Bundler",
+    "erasableSyntaxOnly": false,
+    "verbatimModuleSyntax": false,
+    "jsx": "react-jsx",
+    "lib": ["ES2023", "ES2024.Promise", "ESNext.Disposable", "DOM", "DOM.Iterable"],
+    "paths": { "~/*": ["./src/*"] },
+    "plugins": [
+      {
+        "name": "@effect/language-service",
+        // The dev script is plain Node, not Effect code.
+        "diagnosticSeverity": {
+          "nodeBuiltinImport": "off",
+          "globalConsole": "off",
+          "globalTimers": "off"
+        }
+      }
+    ]
+  },
+  "include": ["src", "test", "scripts", "vite.config.ts"]
+}

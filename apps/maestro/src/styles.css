@@ -1,0 +1,274 @@
+@import "tailwindcss";
+@import "@fontsource-variable/inter";
+
+@custom-variant dark (&:is(.dark *));
+
+/* Light theme */
+:root {
+  --window: oklch(0.955 0.006 255);
+  --surface: oklch(0.992 0.002 255);
+  --sidebar: oklch(0.925 0.009 255);
+  --popover: oklch(0.99 0.003 255);
+  --hover: oklch(0.2 0.02 255 / 0.06);
+  --selected: oklch(0.2 0.02 255 / 0.1);
+  --line: oklch(0.2 0.02 255 / 0.1);
+  --line-strong: oklch(0.2 0.02 255 / 0.18);
+  --fg: oklch(0.22 0.012 255);
+  --fg-2: oklch(0.42 0.012 255);
+  --fg-3: oklch(0.52 0.012 255);
+  --working: oklch(0.55 0.14 150);
+  --stopped: oklch(0.62 0.01 255);
+  --del: oklch(0.52 0.15 25);
+  --amber: oklch(0.7 0.15 75);
+  --amber-ink: oklch(0.48 0.11 65);
+  --amber-wash: oklch(0.7 0.15 75 / 0.1);
+  --accent: oklch(0.55 0.19 258);
+  --accent-ink: oklch(0.47 0.19 258);
+  --accent-wash: oklch(0.55 0.19 258 / 0.09);
+  --on-accent: oklch(0.99 0 0);
+  --ring: oklch(0.55 0.19 258);
+  /* Chart palette: one hue per series, amber/green/red stay with status. */
+  --c1: oklch(0.56 0.18 258);
+  --c2: oklch(0.6 0.11 195);
+  --c3: oklch(0.55 0.17 305);
+  --c4: oklch(0.6 0.18 350);
+  --c5: oklch(0.58 0.02 255);
+  --shadow-pop: 0 10px 28px -12px oklch(0.2 0.03 255 / 0.22);
+  --shadow-tip: 0 4px 14px -6px oklch(0.2 0.03 255 / 0.2);
+  --shadow-dialog: 0 20px 56px -20px oklch(0.2 0.03 255 / 0.3);
+  /* Code syntax */
+  --sh-keyword: oklch(0.5 0.19 305);
+  --sh-string: oklch(0.5 0.12 150);
+  --sh-comment: oklch(0.58 0.012 255);
+  --sh-class: oklch(0.5 0.14 215);
+  --sh-property: oklch(0.47 0.17 258);
+  --sh-entity: oklch(0.5 0.17 258);
+  --sh-jsxliterals: oklch(0.5 0.14 215);
+  --sh-identifier: var(--fg);
+  --sh-sign: var(--fg-2);
+  --sh-space: var(--fg);
+}
+
+/* Dark theme (default) */
+.dark {
+  --window: oklch(0.19 0.009 255);
+  --surface: oklch(0.225 0.009 255);
+  --sidebar: oklch(0.16 0.011 255);
+  --popover: oklch(0.26 0.01 255);
+  --hover: oklch(1 0 0 / 0.06);
+  --selected: oklch(1 0 0 / 0.1);
+  --line: oklch(1 0 0 / 0.08);
+  --line-strong: oklch(1 0 0 / 0.15);
+  --fg: oklch(0.96 0.004 255);
+  --fg-2: oklch(0.76 0.01 255);
+  --fg-3: oklch(0.64 0.012 255);
+  --working: oklch(0.76 0.15 150);
+  --stopped: oklch(0.6 0.01 255);
+  --del: oklch(0.72 0.12 25);
+  --amber: oklch(0.82 0.15 80);
+  --amber-ink: oklch(0.84 0.13 82);
+  --amber-wash: oklch(0.82 0.15 80 / 0.09);
+  --accent: oklch(0.57 0.19 258);
+  --accent-ink: oklch(0.79 0.12 255);
+  --accent-wash: oklch(0.6 0.18 258 / 0.16);
+  --on-accent: oklch(0.99 0 0);
+  --ring: oklch(0.74 0.14 256);
+  --c1: oklch(0.72 0.14 255);
+  --c2: oklch(0.76 0.11 195);
+  --c3: oklch(0.72 0.14 305);
+  --c4: oklch(0.74 0.13 350);
+  --c5: oklch(0.7 0.02 255);
+  --shadow-pop: 0 12px 32px -8px oklch(0 0 0 / 0.55);
+  --shadow-tip: 0 6px 20px -6px oklch(0 0 0 / 0.5);
+  --shadow-dialog: 0 24px 64px -16px oklch(0 0 0 / 0.6);
+  --sh-keyword: oklch(0.76 0.13 305);
+  --sh-string: oklch(0.8 0.11 150);
+  --sh-comment: oklch(0.62 0.012 255);
+  --sh-class: oklch(0.8 0.1 215);
+  --sh-property: oklch(0.8 0.1 255);
+  --sh-entity: oklch(0.8 0.12 255);
+  --sh-jsxliterals: oklch(0.8 0.1 215);
+}
+
+/* Below this width the shell switches to drawer, tab bar and bottom sheet. */
+@theme {
+  --breakpoint-shell: 52rem;
+}
+
+@theme inline {
+  --font-sans:
+    "SF Pro Text", -apple-system, BlinkMacSystemFont, "Inter Variable", system-ui, sans-serif;
+  --color-window: var(--window);
+  --color-surface: var(--surface);
+  --color-sidebar: var(--sidebar);
+  --color-popover: var(--popover);
+  --color-hover: var(--hover);
+  --color-selected: var(--selected);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-fg: var(--fg);
+  --color-fg-2: var(--fg-2);
+  --color-fg-3: var(--fg-3);
+  --color-working: var(--working);
+  --color-stopped: var(--stopped);
+  --color-del: var(--del);
+  --color-amber: var(--amber);
+  --color-amber-ink: var(--amber-ink);
+  --color-amber-wash: var(--amber-wash);
+  --color-ring: var(--ring);
+  --color-accent: var(--accent);
+  --color-accent-ink: var(--accent-ink);
+  --color-accent-wash: var(--accent-wash);
+  --color-on-accent: var(--on-accent);
+  --color-c1: var(--c1);
+  --color-c2: var(--c2);
+  --color-c3: var(--c3);
+  --color-c4: var(--c4);
+  --color-c5: var(--c5);
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+@layer base {
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+    min-width: 0;
+  }
+  :root {
+    color-scheme: light;
+    font-synthesis: none;
+    -webkit-font-smoothing: antialiased;
+    text-wrap: pretty;
+    overflow-wrap: break-word;
+    -webkit-tap-highlight-color: transparent;
+    scrollbar-width: thin;
+    scrollbar-color: var(--line-strong) transparent;
+    accent-color: var(--accent);
+  }
+  :root.dark {
+    color-scheme: dark;
+  }
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+  body {
+    margin: 0;
+    overflow: clip;
+    background: var(--window);
+    color: var(--fg);
+    font: 13px/1.45 var(--font-sans);
+    font-variant-numeric: tabular-nums;
+  }
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+    margin: 0;
+  }
+  button,
+  [role="button"] {
+    touch-action: manipulation;
+    user-select: none;
+    font: inherit;
+    color: inherit;
+  }
+  button:focus-visible,
+  input:focus-visible,
+  [tabindex]:focus-visible,
+  a:focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+  ::selection {
+    background: color-mix(in oklch, var(--accent) 30%, transparent);
+  }
+  input,
+  textarea {
+    caret-color: var(--accent);
+    font: inherit;
+  }
+  input::placeholder {
+    color: var(--fg-3);
+  }
+  svg {
+    display: block;
+  }
+  kbd {
+    font: 500 11px/1 var(--font-sans);
+    display: inline-grid;
+    place-items: center;
+    min-inline-size: 20px;
+    block-size: 18px;
+    padding-inline: 5px;
+    border-radius: 5px;
+    color: var(--fg-2);
+    background: var(--hover);
+    box-shadow: inset 0 0 0 1px var(--line-strong);
+  }
+}
+
+/* Sidebar and inspector collapse: width only, content keeps its size. */
+.panel {
+  overflow: clip;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .panel {
+    transition: width 200ms cubic-bezier(0.23, 1, 0.32, 1);
+  }
+}
+
+/* Touch: 44px targets, no zoom-on-focus text size, no keyboard hints (nobody has a keyboard). */
+@media (pointer: coarse) {
+  button,
+  select,
+  summary,
+  [role="tab"] {
+    min-height: 44px;
+  }
+  input,
+  textarea,
+  select {
+    font-size: 1rem;
+  }
+}
+@media (hover: none) {
+  kbd,
+  .kbd-hint {
+    display: none;
+  }
+}
+
+/* Bottom sheets and drawers: slide with the exponential ease-out, instant for reduced motion. */
+.sheet {
+  visibility: hidden;
+  transition: visibility 0s linear 240ms;
+}
+.sheet[data-open="true"] {
+  visibility: visible;
+  transition-delay: 0s;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .sheet-y,
+  .sheet-x {
+    transition: transform 240ms cubic-bezier(0.23, 1, 0.32, 1);
+  }
+  .scrim {
+    transition: opacity 200ms cubic-bezier(0.23, 1, 0.32, 1);
+  }
+}
+
+/* Next planning question slides in after the previous one is decided. */
+@media (prefers-reduced-motion: no-preference) {
+  .q-in {
+    animation: q-in 220ms var(--ease-out) both;
+  }
+  @keyframes q-in {
+    from {
+      opacity: 0;
+      transform: translateX(16px);
+    }
+  }
+}
