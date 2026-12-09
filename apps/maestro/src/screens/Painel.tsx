@@ -1,4 +1,226 @@
-// Placeholder until U4 builds Painel.
+import * as DateTime from "effect/DateTime";
+import { Bookmark } from "lucide-react";
+
+import { Keys, EventMark, Segments, StatusGlyph } from "~/components/parts";
+import { STATUS_LABEL } from "~/components/StatusIcon";
+import { Button } from "~/components/ui/button";
+import { cn } from "~/lib/utils";
+import { navigate, parseHash, type Route } from "~/router";
+import { useProjects, type ProjectView } from "~/state/projects";
+import { useResume, type SinceEntry } from "~/state/resume";
+
+const SINCE_LABEL: Record<SinceEntry["change"], string> = {
+  waiting: "espera você",
+  failed: "falhou",
+  finished: "terminou",
+};
+
+const conversa = (view: ProjectView, threadId = view.agents[0]?.id ?? null): Route => ({
+  name: "project",
+  environmentId: view.project.environmentId,
+  projectId: view.project.id,
+  tab: "conversa",
+  threadId,
+});
+
+const CLOCK = new Intl.DateTimeFormat("pt-BR", { hour: "2-digit", minute: "2-digit" });
+
+function minutesSince(iso: string): string {
+  const min = Math.max(
+    0,
+    Math.round((DateTime.toEpochMillis(DateTime.nowUnsafe()) - Date.parse(iso)) / 60_000),
+  );
+  if (min < 60) return `${min} min`;
+  return min < 1440 ? `${Math.floor(min / 60)} h` : `${Math.floor(min / 1440)} d`;
+}
+
+function Resume({ projects }: { projects: ReadonlyArray<ProjectView> }) {
+  const { target } = useResume();
+  const route = target === null ? null : parseHash(target.route);
+  let names: string[] = [];
+  if (route?.name === "project") {
+    const view = projects.find(
+      (p) => p.project.environmentId === route.environmentId && p.project.id === route.projectId,
+    );
+    const agent = view?.agents.find((a) => a.id === route.threadId);
+    names = [view?.project.title, agent?.title].filter((n): n is string => n !== undefined);
+  } else if (route?.name === "caixa") names = ["Caixa de decisões"];
+  const away = target !== null;
+  const heading = away ? "Você parou aqui" : "Você está aqui";
+  return (
+    <section
+      aria-label={heading}
+      className={cn(
+        "flex items-center gap-3 rounded-xl px-4 py-3 ring-1",
+        away ? "bg-amber-wash ring-amber/35" : "ring-line-strong",
+      )}
+    >
+      {away ? (
+        <Bookmark className="size-4 shrink-0 fill-amber text-amber" aria-hidden />
+      ) : (
+        <StatusGlyph status="working" />
+      )}
+      <p className="min-w-0 flex-1 truncate">
+        <span className={cn("font-semibold", away && "text-amber-ink")}>{heading}</span>
+        {names.map((name) => (
+          <span key={name}>
+            <span className="text-fg-3"> · </span>
+            <span className="font-medium">{name}</span>
+          </span>
+        ))}
+      </p>
+      {route !== null && (
+        <Button variant="outline" className="gap-2" onClick={() => navigate(route)}>
+          Retomar <Keys />
+        </Button>
+      )}
+    </section>
+  );
+}
+
+function Row({ view }: { view: ProjectView }) {
+  const waiting = view.status === "waiting";
+  const go = () => navigate(conversa(view));
+  return (
+    <tr
+      onClick={go}
+      className="cursor-default border-b border-line [@media(hover:hover)_and_(pointer:fine)]:hover:bg-hover"
+    >
+      <td className="py-3 pr-4 whitespace-nowrap">
+        <button
+          className="rounded font-medium"
+          onClick={(e) => {
+            e.stopPropagation();
+            go();
+          }}
+        >
+          {view.project.title}
+        </button>
+      </td>
+      <td className="py-3 pr-4">
+        {view.agents.length === 0 ? (
+          <span className="text-fg-3">Nenhum</span>
+        ) : (
+          <Segments statuses={view.segments.shown} more={view.segments.more} />
+        )}
+      </td>
+      <td className="max-w-44 truncate py-3 pr-4 text-fg-2">{view.agents[0]?.now ?? "–"}</td>
+      <td className="py-3 pr-4 text-right whitespace-nowrap text-fg-2">
+        {view.agents[0] ? minutesSince(view.agents[0].latestActivityAt) : "–"}
+      </td>
+      <td className="py-3">
+        <button
+          className={cn(
+            "inline-flex items-center gap-2 whitespace-nowrap",
+            waiting &&
+              "rounded-full bg-amber-wash px-2 py-0.5 text-amber-ink ring-1 ring-amber/40 ring-inset",
+          )}
+          onClick={(e) => {
+            e.stopPropagation();
+            if (waiting) navigate({ name: "caixa", ref: null });
+            else go();
+          }}
+        >
+          <span aria-hidden>
+            <StatusGlyph status={view.status} />
+          </span>
+          {STATUS_LABEL[view.status]}
+        </button>
+      </td>
+    </tr>
+  );
+}
+
 export function Painel() {
-  return <p className="p-6">Painel</p>;
+  const { ready, projects } = useProjects();
+  const { since } = useResume();
+  const inProgress = projects.filter((view) => view.agents.length > 0);
+  if (ready && projects.length === 0) {
+    return (
+      <div className="mx-auto w-full max-w-[1000px] space-y-3">
+        <h2 className="text-sm font-semibold">Nenhuma tarefa ainda</h2>
+        <p className="text-fg-2">
+          Adicione um projeto pelo terminal, a partir da raiz do repositório:
+        </p>
+        <pre className="rounded-lg bg-hover p-3">
+          node apps/server/src/bin.ts project add {"<caminho>"} --base-dir $B
+        </pre>
+        <p className="text-fg-3">
+          O `$B` e o resto do passo a passo estão em apps/maestro/README.md.
+        </p>
+      </div>
+    );
+  }
+  return (
+    <div className="mx-auto w-full max-w-[1000px] space-y-8">
+      <Resume projects={projects} />
+      <section aria-labelledby="tarefas">
+        <h2 id="tarefas" className="mb-2 text-sm font-semibold">
+          Tarefas em andamento
+        </h2>
+        <table className="w-full border-collapse text-left">
+          <thead>
+            <tr className="border-b border-line text-xs text-fg-3">
+              {["Tarefa", "Agentes", "Agora", "Tempo", "Status"].map((h) => (
+                <th
+                  key={h}
+                  scope="col"
+                  className={cn("py-2 pr-4 font-medium", h === "Tempo" && "text-right")}
+                >
+                  {h}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {inProgress.map((view) => (
+              <Row key={`${view.project.environmentId}/${view.project.id}`} view={view} />
+            ))}
+            {inProgress.length === 0 && (
+              <tr>
+                <td colSpan={5} className="py-3 text-sm text-fg-3">
+                  Nenhuma tarefa em andamento.
+                </td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+      </section>
+      {since.length > 0 && (
+        <section aria-labelledby="desde">
+          <h2 id="desde" className="mb-2 text-sm font-semibold">
+            Desde que você saiu
+          </h2>
+          <ul className="divide-y divide-line border-y border-line">
+            {since.map((entry) => (
+              <li key={`${entry.environmentId}/${entry.threadId}`}>
+                <button
+                  className="flex w-full items-center gap-3 py-2.5 text-left"
+                  onClick={() =>
+                    navigate({
+                      name: "project",
+                      environmentId: entry.environmentId,
+                      projectId: entry.projectId,
+                      tab: "conversa",
+                      threadId: entry.threadId,
+                    })
+                  }
+                >
+                  <span className="w-24 shrink-0 text-fg-3">
+                    {CLOCK.format(Date.parse(entry.at))}
+                  </span>
+                  <span className="grid w-3 shrink-0 place-items-center">
+                    <EventMark kind={entry.change} />
+                  </span>
+                  <span>
+                    <span className="font-medium">{entry.title}</span> {SINCE_LABEL[entry.change]}
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+    </div>
+  );
 }
