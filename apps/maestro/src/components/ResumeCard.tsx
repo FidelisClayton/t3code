@@ -1,18 +1,169 @@
-import { Button } from "~/components/ui/button";
+import { Dialog } from "@base-ui/react/dialog";
+import { useState, type KeyboardEvent } from "react";
 
-// Placeholder until U9 builds "Onde eu estava?".
-export function ResumeCard({ open, onClose }: { open: boolean; onClose: () => void }) {
-  if (!open) return null;
+import { EventMark } from "~/components/parts";
+import { Button } from "~/components/ui/button";
+import { cn } from "~/lib/utils";
+import { navigate, parseHash } from "~/router";
+import { useInboxCount } from "~/state/inbox";
+import { useProjects } from "~/state/projects";
+import { readAnchor, useResume, type SinceEntry } from "~/state/resume";
+
+const CHANGES: ReadonlyArray<{ kind: SinceEntry["change"]; one: string; many: string }> = [
+  { kind: "waiting", one: "esperando você", many: "esperando você" },
+  { kind: "failed", one: "com erro", many: "com erro" },
+  { kind: "finished", one: "concluído", many: "concluídos" },
+];
+
+const CLOCK = new Intl.DateTimeFormat("pt-BR", { hour: "2-digit", minute: "2-digit" });
+const hhmm = (iso: string) => CLOCK.format(Date.parse(iso));
+
+function Card({ onClose }: { onClose: () => void }) {
+  const { since, target, minutes } = useResume();
+  const { projects } = useProjects();
+  const inboxCount = useInboxCount();
+  const [filter, setFilter] = useState<string | null>(null);
+
+  const route = target ? parseHash(target.route) : null;
+  const tarefa =
+    route?.name === "project"
+      ? projects.find(
+          (p) =>
+            p.project.id === route.projectId && p.project.environmentId === route.environmentId,
+        )
+      : undefined;
+  const agent =
+    route?.name === "project" ? tarefa?.agents.find((a) => a.id === route.threadId) : undefined;
+  const leftAt = readAnchor().leftAt;
+  const tarefaTitle = (entry: SinceEntry) =>
+    projects.find(
+      (p) => p.project.id === entry.projectId && p.project.environmentId === entry.environmentId,
+    )?.project.title ?? "Tarefa";
+
+  const chips = [...new Map(since.map((e) => [e.projectId, tarefaTitle(e)]))];
+  const shown = filter === null ? since : since.filter((e) => e.projectId === filter);
+
+  const resume = () => {
+    if (route) navigate(route);
+    onClose();
+  };
+  // Enter resumes, except on a button, where Enter already clicks it.
+  const onKeyDown = (event: KeyboardEvent) => {
+    if (event.key === "Enter" && !(event.target as HTMLElement).closest("button")) resume();
+  };
+
   return (
-    <div
-      role="dialog"
-      aria-label="Onde eu estava?"
-      className="fixed top-16 right-4 z-50 rounded-lg bg-popover p-4 shadow-[var(--shadow-pop)] ring-1 ring-line-strong"
-    >
-      <p className="mb-3">Onde eu estava?</p>
-      <Button variant="outline" onClick={onClose}>
-        Fechar
-      </Button>
+    <div onKeyDown={onKeyDown} className="flex flex-col gap-4">
+      <header>
+        <Dialog.Title className="text-sm font-semibold">
+          {target ? "Você parou aqui" : "Você está aqui"}
+        </Dialog.Title>
+        {target && (
+          <Dialog.Description className="mt-0.5 text-fg-2">
+            {[agent?.title, tarefa?.project.title].filter(Boolean).join(" · ") || "Tarefa"}
+            {leftAt && <span className="text-fg-3"> · {hhmm(leftAt)}</span>}
+          </Dialog.Description>
+        )}
+      </header>
+
+      {target && (
+        <section aria-labelledby="rc-desde" className="flex flex-col gap-2">
+          <h3 id="rc-desde" className="text-sm font-semibold">
+            Desde que você saiu · {minutes} min
+          </h3>
+          {since.length === 0 ? (
+            <p className="text-fg-2">Nada mudou.</p>
+          ) : (
+            <>
+              <ul className="flex flex-wrap gap-x-4 gap-y-1 text-fg-2">
+                {CHANGES.map(({ kind, one, many }) => {
+                  const n = shown.filter((e) => e.change === kind).length;
+                  return (
+                    n > 0 && (
+                      <li key={kind} className="flex items-center gap-1.5">
+                        <EventMark kind={kind} />
+                        {n} {n === 1 ? one : many}
+                      </li>
+                    )
+                  );
+                })}
+              </ul>
+              <div role="group" aria-label="Filtrar por tarefa" className="flex flex-wrap gap-1.5">
+                {[[null, "Todas"] as const, ...chips].map(([id, label]) => (
+                  <button
+                    key={id ?? "all"}
+                    type="button"
+                    aria-pressed={filter === id}
+                    onClick={() => setFilter(id)}
+                    className={cn(
+                      "cursor-default rounded-md px-2 py-0.5 text-xs ring-1",
+                      filter === id
+                        ? "bg-accent-wash text-accent-ink ring-accent/40"
+                        : "text-fg-2 ring-line",
+                    )}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+              <ul className="divide-y divide-line border-y border-line">
+                {shown.map((entry) => (
+                  <li
+                    key={`${entry.environmentId}/${entry.threadId}`}
+                    className="flex items-center gap-2 py-1.5"
+                  >
+                    <EventMark kind={entry.change} />
+                    <span className="min-w-0 flex-1 truncate">
+                      {entry.title}
+                      <span className="text-fg-3"> · {tarefaTitle(entry)}</span>
+                    </span>
+                    <span className="shrink-0 text-fg-3">{hhmm(entry.at)}</span>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+        </section>
+      )}
+
+      <footer className="flex flex-wrap items-center gap-2 border-t border-line pt-3">
+        {target && (
+          <Button variant="primary" className="h-8 gap-2 px-3" onClick={resume}>
+            Retomar <kbd>↵</kbd>
+          </Button>
+        )}
+        {inboxCount > 0 && (
+          <Button
+            variant="outline"
+            className="h-8 px-3"
+            onClick={() => {
+              navigate({ name: "caixa", ref: null });
+              onClose();
+            }}
+          >
+            Ver Caixa de decisões ({inboxCount})
+          </Button>
+        )}
+        <Button className="ml-auto h-8 gap-2 px-3" onClick={onClose}>
+          Fechar <kbd>Esc</kbd>
+        </Button>
+      </footer>
     </div>
+  );
+}
+
+export function ResumeCard({ open, onClose }: { open: boolean; onClose: () => void }) {
+  return (
+    <Dialog.Root open={open} onOpenChange={(next) => !next && onClose()}>
+      <Dialog.Portal>
+        <Dialog.Backdrop className="fixed inset-0 z-40" />
+        <Dialog.Popup
+          aria-modal="true"
+          className="fixed top-16 right-4 z-50 max-h-[calc(100dvh-5rem)] w-[28rem] overflow-y-auto max-w-[calc(100vw-2rem)] rounded-lg bg-popover p-4 shadow-[var(--shadow-pop)] ring-1 ring-line-strong"
+        >
+          <Card onClose={onClose} />
+        </Dialog.Popup>
+      </Dialog.Portal>
+    </Dialog.Root>
   );
 }
