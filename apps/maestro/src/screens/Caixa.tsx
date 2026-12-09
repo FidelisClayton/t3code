@@ -59,7 +59,7 @@ const conversaHref = (entry: InboxEntry) =>
     threadId: entry.threadId,
   });
 
-function Card({ entry }: { entry: InboxEntry }) {
+function Card({ entry, onAnswer }: { entry: InboxEntry; onAnswer: () => void }) {
   const ref = { environmentId: entry.environmentId, threadId: entry.threadId };
   const { request } = entry;
   if (request.kind === "approval") {
@@ -67,7 +67,10 @@ function Card({ entry }: { entry: InboxEntry }) {
       <ApprovalCard
         variant="page"
         approval={request.approval}
-        onRespond={(decision) => respondToApproval(ref, request.approval.requestId, decision)}
+        onRespond={(decision) => {
+          onAnswer();
+          return respondToApproval(ref, request.approval.requestId, decision);
+        }}
       />
     );
   }
@@ -94,7 +97,10 @@ function Card({ entry }: { entry: InboxEntry }) {
       <QuestionCard
         variant="page"
         request={input}
-        onSubmit={(answers) => respondToUserInput(ref, input.requestId, answers)}
+        onSubmit={(answers) => {
+          onAnswer();
+          return respondToUserInput(ref, input.requestId, answers);
+        }}
       />
     </fieldset>
   );
@@ -107,6 +113,8 @@ export function Caixa({ selected }: { selected: ThreadRef | null }) {
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
   const [resolvedElsewhere, setResolvedElsewhere] = useState(false);
   const previousKeys = useRef<string[]>([]);
+  // Requests answered here, so their disappearance is not reported as "elsewhere".
+  const answeredHere = useRef(new Set<string>());
 
   const forThread = (ref: ThreadRef) =>
     entries.find((e) => e.environmentId === ref.environmentId && e.threadId === ref.threadId);
@@ -130,7 +138,7 @@ export function Caixa({ selected }: { selected: ThreadRef | null }) {
       const next =
         entries[Math.min(previousKeys.current.indexOf(lastKey.current), entries.length - 1)];
       setSelectedKey(next?.key ?? null);
-      setResolvedElsewhere(true);
+      setResolvedElsewhere(!answeredHere.current.delete(lastKey.current));
       navigate(
         {
           name: "caixa",
@@ -247,7 +255,11 @@ export function Caixa({ selected }: { selected: ThreadRef | null }) {
             <p className="m-0 text-xs text-fg-3">
               {current.projectTitle} · {current.model}
             </p>
-            <Card key={current.key} entry={current} />
+            <Card
+              key={current.key}
+              entry={current}
+              onAnswer={() => answeredHere.current.add(current.key)}
+            />
           </div>
         )}
       </div>

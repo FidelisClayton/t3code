@@ -147,6 +147,21 @@ it("selects the next request and says so when the selected one disappears", asyn
   );
 });
 
+it("does not say \"elsewhere\" when the request left because it was answered here", async () => {
+  mocks.respondToApproval.mockResolvedValue({ ok: true });
+  mocks.entries = [approvalEntry("r1", "t1", "ls"), approvalEntry("r2", "t2", "pwd")];
+  await using screen = await render(<Caixa selected={null} />);
+
+  await userEvent.keyboard("1");
+  await userEvent.keyboard("{Enter}");
+  await expect.poll(() => mocks.respondToApproval.mock.calls.length).toBeGreaterThan(0);
+  mocks.entries = [approvalEntry("r2", "t2", "pwd")];
+  await screen.rerender(<Caixa selected={null} />);
+
+  await expect.element(screen.getByRole("option").first()).toHaveAttribute("aria-selected", "true");
+  await expect.element(screen.getByText("Respondido em outro lugar")).not.toBeInTheDocument();
+});
+
 it("selects the routed agent's request", async () => {
   mocks.entries = [approvalEntry("r1", "t1", "ls"), approvalEntry("r2", "t2", "pwd")];
   await using screen = await render(

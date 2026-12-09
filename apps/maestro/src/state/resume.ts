@@ -124,7 +124,8 @@ export function minutesAway(anchor: ResumeAnchor): number {
   );
 }
 
-const anchorAtom = Atom.make<ResumeAnchor>(readAnchor());
+// keepAlive: the card subscribes only while open; without it, writes made while closed are dropped.
+const anchorAtom = Atom.keepAlive(Atom.make<ResumeAnchor>(readAnchor()));
 
 const syncAnchor = () => appAtomRegistry.set(anchorAtom, readAnchor());
 
