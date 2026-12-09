@@ -1,6 +1,7 @@
 import { useState } from "react";
 
 import { Button } from "~/components/ui/button";
+import { useShortcuts } from "~/lib/keys";
 import { cn } from "~/lib/utils";
 import type { CommandResult } from "~/state/commands";
 import {
@@ -16,9 +17,12 @@ import {
 export function QuestionCard({
   request,
   onSubmit,
+  variant = "inline",
 }: {
   request: ThreadPendingUserInput;
   onSubmit: (answers: Record<string, PendingUserInputAnswer>) => Promise<CommandResult>;
+  /** `page` (the Caixa) adds digit and Enter shortcuts for a single single-choice question. */
+  variant?: "inline" | "page";
 }) {
   const [index, setIndex] = useState(0);
   const [drafts, setDrafts] = useState<Record<string, PendingUserInputDraftAnswer>>({});
@@ -27,11 +31,10 @@ export function QuestionCard({
 
   const total = request.questions.length;
   const question = request.questions[index];
-  if (!question) return null;
-  const draft = drafts[question.id];
+  const draft = question ? drafts[question.id] : undefined;
   const isLast = index === total - 1;
   // Whether this question alone has a valid answer (an optional one may stay empty).
-  const answered = buildPendingUserInputAnswers([question], drafts) !== null;
+  const answered = question ? buildPendingUserInputAnswers([question], drafts) !== null : false;
   const optionValue = (option: { label: string; value?: string | undefined }) =>
     option.value ?? option.label;
 
@@ -48,6 +51,32 @@ export function QuestionCard({
     }
   }
 
+  // Digits only for one single-choice question; a stepper or checkboxes need the pointer.
+  const keyed =
+    variant === "page" &&
+    request.responseCapability !== "not_resumable" &&
+    total === 1 &&
+    !question?.multiSelect &&
+    !submitting;
+  useShortcuts((event) => {
+    if (!keyed || !question || event.ctrlKey || event.metaKey || event.altKey) return;
+    const option = /^[1-9]$/.test(event.key) ? question.options[Number(event.key) - 1] : undefined;
+    if (option) {
+      setDrafts((current) => ({
+        ...current,
+        [question.id]: togglePendingUserInputOptionSelection(
+          question,
+          current[question.id],
+          optionValue(option),
+        ),
+      }));
+    } else if (event.key === "Enter" && answered) {
+      event.preventDefault();
+      void submit();
+    }
+  });
+
+  if (!question) return null;
   const update = (next: PendingUserInputDraftAnswer) =>
     setDrafts((current) => ({ ...current, [question.id]: next }));
 
@@ -70,7 +99,7 @@ export function QuestionCard({
         <p className="m-0 text-xs text-fg-3">Escolha pelo menos {question.minSelections}.</p>
       )}
       <ul className="m-0 flex list-none flex-col gap-2 p-0">
-        {question.options.map((option) => {
+        {question.options.map((option, optionIndex) => {
           const value = optionValue(option);
           const selected = isPendingUserInputOptionSelected(question, draft, value);
           return (
@@ -89,7 +118,10 @@ export function QuestionCard({
                   selected ? "bg-accent-wash ring-accent/50" : "ring-line",
                 )}
               >
-                <span className="font-medium">{option.label}</span>
+                <span className="flex items-center gap-2 font-medium">
+                  {keyed && <kbd>{optionIndex + 1}</kbd>}
+                  {option.label}
+                </span>
                 <span className="text-xs text-fg-3">{option.description}</span>
               </button>
             </li>

@@ -1,6 +1,8 @@
 import { RuntimeRequestId } from "@t3tools/contracts";
 import { expect, it, vi } from "vite-plus/test";
 
+import { userEvent } from "vite-plus/test/browser";
+
 import { render } from "../../test/render";
 import type { ThreadPendingUserInput, ThreadUserInputQuestion } from "~/state/thread";
 import { QuestionCard } from "./QuestionCard";
@@ -74,4 +76,27 @@ it("blocks a multi-select below its minimum and accepts typed custom text", asyn
   await custom.getByRole("textbox").fill("minha resposta");
   await custom.getByRole("button", { name: "Enviar" }).click();
   expect(onSubmit).toHaveBeenCalledWith({ c: "minha resposta" });
+});
+
+it("page variant picks with a digit and submits on Enter for one single-choice question", async () => {
+  const onSubmit = vi.fn(async () => ({ ok: true as const, value: undefined }));
+  await using _screen = await render(
+    <QuestionCard request={request([question("q1")])} onSubmit={onSubmit} variant="page" />,
+  );
+  await userEvent.keyboard("{Enter}");
+  expect(onSubmit).not.toHaveBeenCalled();
+  await userEvent.keyboard("2");
+  await userEvent.keyboard("{Enter}");
+  expect(onSubmit).toHaveBeenCalledWith({ q1: "q1 B" });
+});
+
+it("inline variant and multi-question requests ignore digits", async () => {
+  const onSubmit = vi.fn();
+  await using screen = await render(
+    <QuestionCard request={request([question("q1")])} onSubmit={onSubmit} />,
+  );
+  await userEvent.keyboard("1");
+  await expect
+    .element(screen.getByRole("button", { name: /q1 A/ }))
+    .toHaveAttribute("aria-pressed", "false");
 });

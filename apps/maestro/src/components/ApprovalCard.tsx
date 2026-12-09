@@ -3,6 +3,8 @@ import { ShieldQuestion, TriangleAlert } from "lucide-react";
 import { useState } from "react";
 
 import { Button } from "~/components/ui/button";
+import { useShortcuts } from "~/lib/keys";
+import { cn } from "~/lib/utils";
 import type { CommandResult } from "~/state/commands";
 import { pushHooksApprovalRows, type ThreadPendingApproval } from "~/state/thread";
 
@@ -25,14 +27,19 @@ const FULL_ACCESS_TEXT = {
 export function ApprovalCard({
   approval,
   onRespond,
+  variant = "inline",
 }: {
   approval: ThreadPendingApproval;
   onRespond: (decision: Decision) => Promise<CommandResult>;
+  /** `page` (the Caixa) picks with digits and confirms with Enter; `inline` answers on click. */
+  variant?: "inline" | "page";
 }) {
   const [responding, setResponding] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const options = approval.options ?? FALLBACK_OPTIONS;
   const canRespond = approval.responseCapability === "live";
+  const page = variant === "page";
+  const [picked, setPicked] = useState<Decision | null>(null);
 
   async function respond(decision: Decision) {
     setResponding(true);
@@ -44,6 +51,17 @@ export function ApprovalCard({
       setResponding(false);
     }
   }
+
+  useShortcuts((event) => {
+    if (!page || !canRespond || responding || event.ctrlKey || event.metaKey || event.altKey)
+      return;
+    const option = /^[1-9]$/.test(event.key) ? options[Number(event.key) - 1] : undefined;
+    if (option) setPicked(option.decision);
+    else if (event.key === "Enter" && picked) {
+      event.preventDefault();
+      void respond(picked);
+    }
+  });
 
   return (
     <section
@@ -82,14 +100,16 @@ export function ApprovalCard({
         </p>
       )}
       <ul className="m-0 flex list-none flex-col gap-2 p-0">
-        {options.map((option) => (
+        {options.map((option, index) => (
           <li key={option.decision} className="flex flex-col gap-1">
             <Button
-              variant={option.decision === "accept" ? "primary" : "outline"}
-              className="h-9 justify-start px-3"
+              variant={option.decision === (page ? picked : "accept") ? "primary" : "outline"}
+              className={cn("h-9 justify-start px-3", page && "gap-3")}
+              aria-pressed={page ? picked === option.decision : undefined}
               disabled={responding || !canRespond}
-              onClick={() => void respond(option.decision)}
+              onClick={() => (page ? setPicked(option.decision) : void respond(option.decision))}
             >
+              {page && <kbd>{index + 1}</kbd>}
               {option.label}
             </Button>
             {option.warning && (
@@ -101,6 +121,17 @@ export function ApprovalCard({
           </li>
         ))}
       </ul>
+      {page && (
+        <Button
+          variant="primary"
+          className="h-8 gap-2 self-start px-3"
+          disabled={!picked || responding || !canRespond}
+          onClick={() => picked && void respond(picked)}
+        >
+          {picked ? "Confirmar" : "Escolha uma opção"}
+          {picked && <kbd>Enter</kbd>}
+        </Button>
+      )}
       {error && (
         <p role="alert" className="m-0 text-xs text-del">
           {error}
