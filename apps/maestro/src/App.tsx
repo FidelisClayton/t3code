@@ -1,85 +1,123 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
-import { Composer } from "~/components/Composer";
+import { ConnectionBanner } from "~/components/ConnectionBanner";
+import { Inspector } from "~/components/Inspector";
+import { ResumeCard } from "~/components/ResumeCard";
 import { Sidebar } from "~/components/Sidebar";
-import { buildHash, navigate, useRoute } from "~/router";
-import { Conversa } from "~/screens/Conversa";
-import { NewThread } from "~/screens/NewThread";
-import { sendMessage } from "~/state/commands";
-import { useSidebar, type ProjectWithThreads } from "~/state/shell";
-import { useThread, type ThreadRef } from "~/state/thread";
+import { Toolbar } from "~/components/Toolbar";
+import { useShortcuts } from "~/lib/keys";
+import { buildHash, navigate, resolveThreadRoute, useRoute, type Route } from "~/router";
+import { Caixa } from "~/screens/Caixa";
+import { Painel } from "~/screens/Painel";
+import { Tarefa } from "~/screens/Tarefa";
+import { useConnection } from "~/state/connection";
+import { useInboxCount } from "~/state/inbox";
+import { useProjects } from "~/state/projects";
+import { saveLastRoute, trackResume } from "~/state/resume";
+import { useSidebar } from "~/state/shell";
 
-type NewThreadTarget = {
-  environmentId: ProjectWithThreads["project"]["environmentId"];
-  projectId: ProjectWithThreads["project"]["id"];
-};
+function titleOf(route: Route, projects: ReturnType<typeof useProjects>["projects"]): string {
+  switch (route.name) {
+    case "caixa":
+      return "Caixa de decisões";
+    case "project":
+      return (
+        projects.find(
+          (p) =>
+            p.project.environmentId === route.environmentId && p.project.id === route.projectId,
+        )?.project.title ?? "Tarefa"
+      );
+    default:
+      return "Painel";
+  }
+}
 
 export function App() {
-  const { ready, projects } = useSidebar();
   const route = useRoute();
-  const [newThreadFor, setNewThreadFor] = useState<NewThreadTarget | null>(null);
-  const selected = route.name === "thread" ? route.ref : null;
-
-  // Selecting a thread (route change) leaves the new-thread state: it belongs to `#/` only.
+  const { ready, projects } = useProjects();
+  const sidebar = useSidebar();
+  const inboxCount = useInboxCount();
+  const connection = useConnection();
+  const [inspectorOpen, setInspectorOpen] = useState(true);
+  const [resumeOpen, setResumeOpen] = useState(false);
+  // "Nova conversa" is a state of the Tarefa route, tied to the hash it was opened on.
+  const [newThreadAt, setNewThreadAt] = useState<string | null>(null);
   const hash = buildHash(route);
-  const [lastHash, setLastHash] = useState(hash);
-  if (hash !== lastHash) {
-    setLastHash(hash);
-    if (newThreadFor && route.name === "thread") setNewThreadFor(null);
-  }
 
-  const project = newThreadFor
-    ? projects.find(
-        (p) =>
-          p.project.environmentId === newThreadFor.environmentId &&
-          p.project.id === newThreadFor.projectId,
-      )?.project
-    : undefined;
+  useEffect(() => trackResume(), []);
+  useEffect(() => {
+    if (route.name === "project") saveLastRoute(hash);
+  }, [route.name, hash]);
+
+  // Old `#/t/` links: wait for the shell snapshot, then replace the hash.
+  const redirect = route.name === "thread" ? resolveThreadRoute(route.ref, sidebar) : null;
+  useEffect(() => {
+    if (redirect) navigate(redirect, { replace: true });
+  }, [redirect]);
+
+  useShortcuts((event) => {
+    if (event.ctrlKey && event.key === "Backspace") {
+      event.preventDefault();
+      setResumeOpen(true);
+    }
+  });
 
   return (
-    <div className="flex h-full">
+    <div className="flex h-full bg-window">
       <Sidebar
         ready={ready}
         projects={projects}
-        selected={selected}
+        route={route}
+        inboxCount={inboxCount}
         onNewThread={(target) => {
-          setNewThreadFor(target);
-          if (route.name !== "home") navigate({ name: "home" });
+          const next: Route = { name: "project", ...target, tab: "conversa", threadId: null };
+          navigate(next);
+          setNewThreadAt(buildHash(next));
         }}
       />
-      <main className="flex min-h-0 min-w-0 flex-1 flex-col bg-surface text-fg-2">
-        {selected ? (
-          <ThreadScreen key={buildHash(route)} threadRef={selected} />
-        ) : newThreadFor ? (
-          <NewThread
-            environmentId={newThreadFor.environmentId}
-            projectId={newThreadFor.projectId}
-            projectTitle={project?.title ?? "…"}
-            onCreated={(ref) => navigate({ name: "thread", ref })}
-            onCancel={() => setNewThreadFor(null)}
-          />
-        ) : (
-          <p className="p-6">Escolha uma conversa na barra lateral ou comece uma nova.</p>
-        )}
-      </main>
-    </div>
-  );
-}
-
-function ThreadScreen({ threadRef }: { threadRef: ThreadRef }) {
-  const { pending } = useThread(threadRef);
-  const blocked = pending.approvals.length > 0 || pending.userInputs.length > 0;
-  return (
-    <Conversa
-      threadRef={threadRef}
-      onGoHome={() => navigate({ name: "home" })}
-      composer={
-        <Composer
-          onSubmit={(text) => sendMessage(threadRef, text)}
-          blockedReason={blocked ? "Responda o cartão acima primeiro." : null}
-          autoFocus
+      <div className="flex min-w-0 flex-1 flex-col">
+        <Toolbar
+          title={titleOf(route, projects)}
+          inspectorOpen={inspectorOpen}
+          onToggleInspector={() => setInspectorOpen((open) => !open)}
+          onResume={() => setResumeOpen(true)}
         />
-      }
-    />
+        <ConnectionBanner state={connection} />
+        <div className="flex min-h-0 flex-1">
+          <main className="flex min-h-0 min-w-0 flex-1 flex-col bg-surface text-fg-2">
+            {route.name === "home" && <Painel />}
+            {route.name === "caixa" && <Caixa selected={route.ref} />}
+            {route.name === "thread" && <p className="p-6">Carregando…</p>}
+            {route.name === "project" && (
+              <Tarefa
+                environmentId={route.environmentId}
+                projectId={route.projectId}
+                tab={route.tab}
+                threadId={route.threadId}
+                newThread={newThreadAt === hash}
+                onThreadCreated={(ref) =>
+                  navigate({
+                    name: "project",
+                    environmentId: route.environmentId,
+                    projectId: route.projectId,
+                    tab: "conversa",
+                    threadId: ref.threadId,
+                  })
+                }
+                onCancelNewThread={() => setNewThreadAt(null)}
+              />
+            )}
+          </main>
+          <div
+            className="panel shrink-0 border-l border-line bg-window"
+            style={{ width: inspectorOpen ? 300 : 0 }}
+            inert={!inspectorOpen}
+          >
+            <Inspector route={route} />
+          </div>
+        </div>
+      </div>
+      <ResumeCard open={resumeOpen} onClose={() => setResumeOpen(false)} />
+    </div>
   );
 }

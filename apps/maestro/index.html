@@ -7,6 +7,14 @@
       content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content"
     />
     <title>Maestro</title>
+    <script>
+      // Before first paint, so a saved light theme never flashes dark. Keep the key in sync with src/lib/theme.ts.
+      try {
+        if (localStorage.getItem("maestro.theme") === "light") {
+          document.documentElement.classList.remove("dark");
+        }
+      } catch {}
+    </script>
   </head>
   <body>
     <div id="root"></div>
