@@ -50,6 +50,16 @@ export interface SidebarState {
   readonly projects: ReadonlyArray<ProjectWithThreads>;
 }
 
+/** ISO time of the newest message or finished run. */
+export function latestActivityAt(
+  shell: Pick<EnvironmentThreadShell, "createdAt" | "latestUserMessageAt" | "latestRun">,
+): string {
+  // ISO strings in one format sort as text; the shell's own updatedAt ticks while a reply streams.
+  return [shell.createdAt, shell.latestUserMessageAt, shell.latestRun?.completedAt]
+    .filter((time): time is string => typeof time === "string")
+    .reduce((latest, time) => (time > latest ? time : latest));
+}
+
 function toThreadSummary(shell: EnvironmentThreadShell): ThreadSummary {
   const status = resolveThreadStatus(shell);
   return {
@@ -60,24 +70,20 @@ function toThreadSummary(shell: EnvironmentThreadShell): ThreadSummary {
     status,
     running: threadRuntimeIsActive(shell.runtime),
     error: status === "error" ? (shell.runtime?.lastError ?? null) : null,
-    // ISO strings in one format sort as text; the shell's own updatedAt ticks while a reply streams.
-    latestActivityAt: [shell.createdAt, shell.latestUserMessageAt, shell.latestRun?.completedAt]
-      .filter((time): time is string => typeof time === "string")
-      .reduce((latest, time) => (time > latest ? time : latest)),
+    latestActivityAt: latestActivityAt(shell),
     providerInstanceId: shell.providerInstanceId,
   };
 }
 
-const sidebarAtom = Atom.make((get): SidebarState => {
-  const threadsByProject = new Map<string, ThreadSummary[]>();
-  for (const shell of get(environmentThreadShells.navigationThreadShellsAtom)) {
-    const key = `${shell.environmentId}\u0000${shell.projectId}`;
-    const summary = toThreadSummary(shell);
-    const list = threadsByProject.get(key);
-    if (list === undefined) threadsByProject.set(key, [summary]);
-    else list.push(summary);
-  }
-  const projects: ProjectWithThreads[] = [];
+export interface ProjectList {
+  /** False until every enabled environment has delivered its first snapshot. */
+  readonly ready: boolean;
+  /** Non-archived projects, sorted by title. */
+  readonly projects: ReadonlyArray<ProjectSummary>;
+}
+
+export const projectListAtom = Atom.make((get): ProjectList => {
+  const projects: ProjectSummary[] = [];
   let ready = true;
   let environmentCount = 0;
   for (const environmentId of enabledEnvironmentIds(get(environmentCatalog.catalogValueAtom))) {
@@ -89,20 +95,37 @@ const sidebarAtom = Atom.make((get): SidebarState => {
     }
     for (const project of snapshot.value.projects) {
       if (project.archivedAt != null) continue;
-      const threads = threadsByProject.get(`${environmentId}\u0000${project.id}`) ?? [];
       projects.push({
-        project: {
-          environmentId,
-          id: project.id,
-          title: project.title,
-          workspaceRoot: project.workspaceRoot,
-        },
-        threads: threads.toSorted((a, b) => b.latestActivityAt.localeCompare(a.latestActivityAt)),
+        environmentId,
+        id: project.id,
+        title: project.title,
+        workspaceRoot: project.workspaceRoot,
       });
     }
   }
-  projects.sort((a, b) => a.project.title.localeCompare(b.project.title));
+  projects.sort((a, b) => a.title.localeCompare(b.title));
   return { ready: ready && environmentCount > 0, projects };
+});
+
+const sidebarAtom = Atom.make((get): SidebarState => {
+  const threadsByProject = new Map<string, ThreadSummary[]>();
+  for (const shell of get(environmentThreadShells.navigationThreadShellsAtom)) {
+    const key = `${shell.environmentId}\u0000${shell.projectId}`;
+    const summary = toThreadSummary(shell);
+    const list = threadsByProject.get(key);
+    if (list === undefined) threadsByProject.set(key, [summary]);
+    else list.push(summary);
+  }
+  const { ready, projects } = get(projectListAtom);
+  return {
+    ready,
+    projects: projects.map((project) => ({
+      project,
+      threads: (threadsByProject.get(`${project.environmentId}\u0000${project.id}`) ?? []).toSorted(
+        (a, b) => b.latestActivityAt.localeCompare(a.latestActivityAt),
+      ),
+    })),
+  };
 });
 
 /** Projects with their threads, live. Backs the sidebar. */

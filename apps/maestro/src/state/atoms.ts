@@ -1,8 +1,14 @@
 import { createEnvironmentCatalogAtoms } from "@t3tools/client-runtime/state/connections";
+import { createOrchestrationEnvironmentAtoms } from "@t3tools/client-runtime/state/orchestration";
 import { createEnvironmentPresentationAtoms } from "@t3tools/client-runtime/state/presentation";
+import { createReviewEnvironmentAtoms } from "@t3tools/client-runtime/state/review";
 import { createServerEnvironmentAtoms } from "@t3tools/client-runtime/state/server";
 import { createEnvironmentSessionAtoms } from "@t3tools/client-runtime/state/session";
 import { createEnvironmentShellAtoms } from "@t3tools/client-runtime/state/shell";
+import {
+  createVcsActionManager,
+  createVcsEnvironmentAtoms,
+} from "@t3tools/client-runtime/state/vcs";
 import {
   createEnvironmentThreadDetailAtoms,
   createEnvironmentThreadShellAtoms,
@@ -50,3 +56,11 @@ export const environmentThreadShells = createEnvironmentThreadShellAtoms({
   hiddenThreadTagsAtom: serverEnvironment.hiddenThreadTagsAtom,
   threadGroupsEnabledAtom: serverEnvironment.threadGroupsEnabledAtom,
 });
+
+// Turn and full-thread diffs, git status with stacked actions, and the diff preview, wired as apps/web/src/state/{orchestration,vcs,review}.ts do.
+export const orchestrationEnvironment = createOrchestrationEnvironmentAtoms(connectionAtomRuntime, {
+  shellState: environmentShell.stateValueAtom,
+});
+export const vcsEnvironment = createVcsEnvironmentAtoms(connectionAtomRuntime);
+export const vcsActionManager = createVcsActionManager(connectionAtomRuntime);
+export const reviewEnvironment = createReviewEnvironmentAtoms(connectionAtomRuntime);

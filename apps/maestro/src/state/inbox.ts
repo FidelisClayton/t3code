@@ -1,0 +1,194 @@
+import { useAtomValue } from "@effect/atom-react";
+import { threadKey } from "@t3tools/client-runtime/state/entities";
+import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
+import type {
+  PendingThreadRequests,
+  ThreadPendingApproval,
+  ThreadPendingUserInput,
+} from "@t3tools/client-runtime/state/thread-requests";
+import {
+  isProviderNativeSubagentThread,
+  type EnvironmentId,
+  type ProjectId,
+  type ScopedThreadRef,
+  type ThreadId,
+} from "@t3tools/contracts";
+import * as Equal from "effect/Equal";
+import { Atom } from "effect/reactivity";
+
+import { environmentThreadDetails, environmentThreadShells } from "./atoms";
+import { projectListAtom } from "./shell";
+
+/** The shell fields the Caixa reads, so tests build fixtures from the real contract types. */
+export type InboxShell = Pick<
+  EnvironmentThreadShell,
+  | "environmentId"
+  | "id"
+  | "projectId"
+  | "title"
+  | "lineage"
+  | "archivedAt"
+  | "hasPendingApprovals"
+  | "hasPendingUserInput"
+  | "pendingSubagentRequest"
+  | "modelSelection"
+  | "source"
+>;
+
+export interface InboxThread {
+  readonly ref: ScopedThreadRef;
+  readonly projectId: ProjectId;
+  readonly title: string;
+  readonly model: string;
+  readonly subagent: boolean;
+  readonly wantsApproval: boolean;
+  readonly wantsInput: boolean;
+}
+
+/**
+ * The threads that wait on the user, from shells only. A subagent contributes what T3 treats as
+ * waiting on the user (its approvals and user-only questions) while its root carries the flag;
+ * the coordinating agent answers its other questions.
+ * Follows `pendingSubagentRequestsByThread` in client-runtime's threadShell.ts.
+ */
+export function inboxThreads(shells: ReadonlyArray<InboxShell>): ReadonlyArray<InboxThread> {
+  const byId = new Map(shells.map((shell) => [`${shell.environmentId}:${shell.id}`, shell]));
+  const threads: InboxThread[] = [];
+  for (const shell of shells) {
+    if (shell.archivedAt !== null) continue;
+    const subagent = shell.lineage.relationshipToParent === "subagent";
+    let wantsApproval = shell.hasPendingApprovals;
+    let wantsInput = shell.hasPendingUserInput;
+    let projectId = shell.projectId;
+    if (subagent) {
+      const root = byId.get(`${shell.environmentId}:${shell.lineage.rootThreadId}`);
+      // Provider-native subagents ask on their parent's card, not as threads of their own.
+      if (
+        root?.pendingSubagentRequest == null ||
+        isProviderNativeSubagentThread({
+          lineage: shell.lineage,
+          creationSource: shell.source.creationSource,
+        })
+      ) {
+        continue;
+      }
+      wantsInput &&= shell.source.pendingRuntimeRequest?.userOnly === true;
+      projectId = root.projectId;
+    }
+    if (!wantsApproval && !wantsInput) continue;
+    threads.push({
+      ref: { environmentId: shell.environmentId, threadId: shell.id },
+      projectId,
+      title: shell.title,
+      model: shell.modelSelection.model,
+      subagent,
+      wantsApproval,
+      wantsInput,
+    });
+  }
+  return threads;
+}
+
+export type InboxRequest =
+  | { readonly kind: "approval"; readonly approval: ThreadPendingApproval }
+  | { readonly kind: "input"; readonly input: ThreadPendingUserInput }
+  /** The shell says the thread waits, but its request is not in the loaded detail: "abra a conversa". */
+  | { readonly kind: "open" };
+
+export interface InboxEntry {
+  /** Stable per request: the thread key, then `:<requestId>` or `:open`. */
+  readonly key: string;
+  readonly environmentId: EnvironmentId;
+  readonly threadId: ThreadId;
+  readonly projectId: ProjectId;
+  readonly projectTitle: string;
+  readonly threadTitle: string;
+  readonly model: string;
+  readonly subagent: boolean;
+  readonly request: InboxRequest;
+}
+
+/** One entry per pending request, grouped by tarefa; a thread's requests come oldest first. */
+export function buildInboxEntries(
+  threads: ReadonlyArray<InboxThread>,
+  pendingOf: (ref: ScopedThreadRef) => PendingThreadRequests | null,
+  projectTitle: (environmentId: EnvironmentId, projectId: ProjectId) => string,
+): ReadonlyArray<InboxEntry> {
+  const entries: InboxEntry[] = [];
+  for (const thread of threads) {
+    const pending = pendingOf(thread.ref);
+    const requests: Array<{ createdAt: string; id: string; request: InboxRequest }> = [
+      ...(thread.wantsApproval ? (pending?.approvals ?? []) : []).map((approval) => ({
+        createdAt: approval.createdAt,
+        id: approval.requestId,
+        request: { kind: "approval", approval } as const,
+      })),
+      ...(thread.wantsInput ? (pending?.userInputs ?? []) : []).map((input) => ({
+        createdAt: input.createdAt,
+        id: input.requestId,
+        request: { kind: "input", input } as const,
+      })),
+    ].toSorted((a, b) => a.createdAt.localeCompare(b.createdAt));
+    if (requests.length === 0) {
+      requests.push({ createdAt: "", id: "open", request: { kind: "open" } });
+    }
+    for (const { id, request } of requests) {
+      entries.push({
+        key: `${threadKey(thread.ref)}:${id}`,
+        environmentId: thread.ref.environmentId,
+        threadId: thread.ref.threadId,
+        projectId: thread.projectId,
+        projectTitle: projectTitle(thread.ref.environmentId, thread.projectId),
+        threadTitle: thread.title,
+        model: thread.model,
+        subagent: thread.subagent,
+        request,
+      });
+    }
+  }
+  // Stable: threads of one tarefa stay together in shell order.
+  return entries.toSorted((a, b) => a.projectTitle.localeCompare(b.projectTitle));
+}
+
+const waitingThreadsAtom = Atom.make((get) =>
+  inboxThreads(get(environmentThreadShells.threadShellsAtom)),
+);
+
+// Only waiting threads get a detail subscription (KTD1); a thread that stops waiting drops its own.
+const inboxAtom = Atom.make((get) => {
+  const titles = new Map(
+    get(projectListAtom).projects.map((project) => [
+      `${project.environmentId}:${project.id}`,
+      project.title,
+    ]),
+  );
+  return buildInboxEntries(
+    get(waitingThreadsAtom),
+    (ref) => get(environmentThreadDetails.pendingRequestsAtom(ref)),
+    (environmentId, projectId) => titles.get(`${environmentId}:${projectId}`) ?? "",
+  );
+}).pipe(
+  // Shell ticks while an agent streams rebuild the list; keep the old one when nothing changed.
+  Atom.withEquality(
+    (previous: ReadonlyArray<InboxEntry>, next: ReadonlyArray<InboxEntry>) =>
+      previous.length === next.length &&
+      previous.every((entry, index) => {
+        const other = next[index]!;
+        return (
+          entry.key === other.key &&
+          entry.projectTitle === other.projectTitle &&
+          entry.threadTitle === other.threadTitle &&
+          Equal.equals(entry.request, other.request)
+        );
+      }),
+  ),
+);
+
+// Counts waiting threads, not requests: the badge needs no detail subscription.
+const inboxCountAtom = Atom.make((get) => get(waitingThreadsAtom).length);
+
+/** Every pending approval and question across all agents, subagents included, live. */
+export const useInbox = (): ReadonlyArray<InboxEntry> => useAtomValue(inboxAtom);
+
+/** The badge: threads that wait on the user, from shells only. */
+export const useInboxCount = (): number => useAtomValue(inboxCountAtom);
