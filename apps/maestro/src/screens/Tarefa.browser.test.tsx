@@ -34,6 +34,9 @@ vi.mock("~/state/thread", async (original) => ({
   useThread: (ref: { threadId: string }) => mocks.threads.current[ref.threadId],
   useMarkThreadSeen: () => {},
 }));
+vi.mock("~/screens/Revisao", () => ({
+  Revisao: (props: { agentId: string | null }) => <p>Revisão de {props.agentId}</p>,
+}));
 vi.mock("~/state/plans", () => ({
   usePlan: (ref: { threadId: string } | null) =>
     ref ? (mocks.plans.current[ref.threadId] ?? null) : null,
@@ -275,8 +278,8 @@ describe("Tarefa", () => {
     expect(mocks.sendMessage).toHaveBeenCalledWith({ environmentId: env, threadId: "a1" }, "oi");
   });
 
-  it("keeps Revisão as a placeholder", async () => {
+  it("mounts Revisão for the selected agent", async () => {
     await using screen = await render(ui({ threadId: "a1", tab: "revisao" }));
-    await expect.element(screen.getByText("Em breve")).toBeVisible();
+    await expect.element(screen.getByText("Revisão de a1")).toBeVisible();
   });
 });

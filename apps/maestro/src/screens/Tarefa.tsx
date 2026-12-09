@@ -11,6 +11,7 @@ import { navigate, type Tab } from "~/router";
 import { Conversa } from "~/screens/Conversa";
 import { NewThread } from "~/screens/NewThread";
 import { Plano } from "~/screens/Plano";
+import { Revisao } from "~/screens/Revisao";
 import { sendMessage } from "~/state/commands";
 import { MAX_SEGMENTS, useProject, type AgentView } from "~/state/projects";
 import { useSidebar } from "~/state/shell";
@@ -76,7 +77,7 @@ export function Tarefa(props: {
   } else if (tab === "plano") {
     body = <Plano agents={agents} />;
   } else if (tab === "revisao") {
-    body = <p className="p-6">Em breve</p>;
+    body = <Revisao environmentId={environmentId} projectId={projectId} agentId={threadId} />;
   } else if (threadId) {
     body = <ThreadScreen key={threadId} threadRef={{ environmentId, threadId }} />;
   } else if (view !== null && agents.length === 0) {

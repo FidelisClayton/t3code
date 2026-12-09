@@ -22,6 +22,7 @@ import {
   environmentThreadDetails,
   environmentThreadShells,
   orchestrationEnvironment,
+  reviewEnvironment,
   vcsActionManager,
   vcsEnvironment,
 } from "./atoms";
@@ -251,5 +252,36 @@ export function useCheckpointDiff(
     diff: AsyncResult.getOrElse(result, () => null),
     error: result._tag === "Failure" ? "Não foi possível carregar o diff. Tente de novo." : null,
     isPending: result.waiting,
+  };
+}
+
+const NO_PATCH_ATOM = Atom.make<AsyncResult.AsyncResult<{ readonly diff: string }, unknown> | null>(
+  null,
+);
+
+/** The unified patch of the checkout's uncommitted changes; `enabled` false reads nothing. */
+export function useWorkingTreeDiff(
+  environmentId: EnvironmentId,
+  cwd: string | null,
+  enabled: boolean,
+): { readonly patch: string | null; readonly error: string | null } {
+  const result = useAtomValue(
+    enabled && cwd !== null
+      ? Atom.map(
+          reviewEnvironment.diffPreview({
+            environmentId,
+            input: { cwd, sourceKind: "working-tree" },
+          }),
+          (r) =>
+            AsyncResult.map(r, (preview) => ({
+              diff: preview.sources.find((s) => s.kind === "working-tree")?.diff ?? "",
+            })),
+        )
+      : NO_PATCH_ATOM,
+  );
+  if (result === null) return { patch: null, error: null };
+  return {
+    patch: AsyncResult.getOrElse(result, () => null)?.diff ?? null,
+    error: result._tag === "Failure" ? "Não foi possível carregar o diff. Tente de novo." : null,
   };
 }
