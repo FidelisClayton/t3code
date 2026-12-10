@@ -12,8 +12,11 @@
     "plugins": [
       {
         "name": "@effect/language-service",
-        // The dev script is plain Node, not Effect code.
+        // The dev script and the supervisor's HTTP edges are plain Node, not Effect code.
         "diagnosticSeverity": {
+          "globalDate": "off",
+          "globalFetch": "off",
+          "globalFetchInEffect": "off",
           "nodeBuiltinImport": "off",
           "globalConsole": "off",
           "globalTimers": "off"
@@ -21,5 +24,5 @@
       }
     ]
   },
-  "include": ["src", "test", "scripts", "vite.config.ts"]
+  "include": ["src", "test", "scripts", "supervisor", "vite.config.ts"]
 }

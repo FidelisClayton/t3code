@@ -14,7 +14,7 @@ export interface ProviderModel {
 }
 
 /** Weakest to broadest, the order a child's ceiling follows. */
-export const RUNTIME_MODES: ReadonlyArray<RuntimeMode> = [
+const RUNTIME_MODES: ReadonlyArray<RuntimeMode> = [
   "approval-required",
   "auto-accept-edits",
   "auto",

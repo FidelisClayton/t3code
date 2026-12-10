@@ -113,7 +113,10 @@
       // reports an entire component module when nothing imports it.
       "ignoreIssues": { "src/components/ui/*.tsx": ["exports", "nsExports", "duplicates"] },
     },
-    "apps/maestro": {},
+    "apps/maestro": {
+      // dev.ts spawns the supervisor by path, so nothing imports it.
+      "entry": ["supervisor/main.ts!"],
+    },
     "apps/docs": {
       // The blume CLI loads its config by file name.
       "entry": ["blume.config.ts!"],

@@ -14,12 +14,13 @@ const stateDir = NodePath.resolve(import.meta.dirname, "../../.t3");
 // Set by scripts/dev.ts; never T3CODE_PORT, which agent shells inherit from the daily T3.
 const serverPort = Number(process.env.MAESTRO_SERVER_PORT);
 const webPort = Number(process.env.MAESTRO_WEB_PORT ?? 5773);
+const supervisorPort = Number(process.env.MAESTRO_SUPERVISOR_PORT);
 
 const unitProject = {
   extends: true,
   test: {
     name: "unit",
-    include: ["src/**/*.test.{ts,tsx}"],
+    include: ["src/**/*.test.{ts,tsx}", "supervisor/**/*.test.ts"],
     exclude: ["src/**/*.browser.test.{ts,tsx}"],
   },
 } satisfies TestProjectInlineConfiguration;
@@ -58,9 +59,9 @@ export default defineConfig({
     // The dev server state (sessions, secrets) lives in <worktree>/.t3, inside the workspace root.
     // Setting deny replaces Vite's defaults, so they are repeated here.
     fs: { deny: [".env", ".env.*", "*.{crt,pem}", "**/.git/**", `${stateDir}/**`] },
-    ...(Number.isInteger(serverPort) && serverPort > 0
-      ? {
-          proxy: Object.fromEntries(
+    proxy: {
+      ...(Number.isInteger(serverPort) && serverPort > 0
+        ? Object.fromEntries(
             DEV_PROXIED_PATH_PREFIXES.map((prefix) => [
               prefix,
               {
@@ -69,9 +70,18 @@ export default defineConfig({
                 ...(prefix === "/ws" || prefix === "/api" ? { ws: true } : {}),
               },
             ]),
-          ),
-        }
-      : {}),
+          )
+        : {}),
+      // Maestro's own supervisor, which is not part of the shared T3 prefixes.
+      ...(Number.isInteger(supervisorPort) && supervisorPort > 0
+        ? {
+            "/supervisor": {
+              target: `http://127.0.0.1:${supervisorPort}/`,
+              changeOrigin: false,
+            },
+          }
+        : {}),
+    },
   },
   test: {
     projects: [defineProject(unitProject), defineProject(browserProject)],
