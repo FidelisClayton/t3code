@@ -298,6 +298,11 @@ export function Caixa({ selected }: { selected: ThreadRef | null }) {
       }
       return next;
     });
+    // Members that came back as cards of their own are no longer answered here.
+    for (const { member } of returned) {
+      answeredHere.current.delete(member.key);
+      answeredHere.current.delete(`group:${member.key}`);
+    }
     if (returned.length === sendable.length && sendable.length > 0) {
       for (const mark of marks) answeredHere.current.delete(mark);
       const failed = returned[0]!.result;

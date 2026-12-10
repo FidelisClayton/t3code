@@ -53,7 +53,10 @@ export function splitFocus(input: FocusInput): {
   }
   const waiting = (shell: InboxShell) => shell.hasPendingApprovals || shell.hasPendingUserInput;
   const running = (shell: InboxShell) =>
-    shell.archivedAt === null && shell.source.activityRunStatus === "running" && !waiting(shell);
+    shell.archivedAt === null &&
+    shell.source.activityRunStatus === "running" &&
+    shell.source.blockedOnThreadWait !== true &&
+    !waiting(shell);
   const tarefaOf = (shell: InboxShell) => rootOf(shell)?.projectId ?? shell.projectId;
 
   const visibleByRule = (entry: InboxEntry): boolean => {
@@ -72,8 +75,6 @@ export function splitFocus(input: FocusInput): {
       !shells.some(
         (other) =>
           other !== shell &&
-          // An orchestrator waiting on its children is not at work (R14); its sub-agents decide.
-          other.id !== other.lineage.rootThreadId &&
           other.environmentId === shell.environmentId &&
           other.lineage.rootThreadId === shell.lineage.rootThreadId &&
           running(other),

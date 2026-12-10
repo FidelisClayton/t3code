@@ -92,6 +92,8 @@ export const makePipeline = Effect.fn("makePipeline")(function* (options: {
   const lastLineAt = new Map<string, number>();
   const lastMessage = new Map<string, string>();
   const turnEnded = new Set<string>();
+  // Requests already shown as "failed": a retry must not demote them to "not-urgent".
+  const refusedRequests = new Set<string>();
 
   const retryAfter = (result: { status: string; resetAt?: number }, now: number) =>
     result.status === "rate-limited" && result.resetAt ? result.resetAt : now + REFUSED_RETRY;
@@ -168,7 +170,10 @@ export const makePipeline = Effect.fn("makePipeline")(function* (options: {
     const result = yield* budget.run("request", haiku.run(prompt, schema));
     const now = yield* Clock.currentTimeMillis;
     // A refusal is final for now: show the request. A rate limit shows in health, so focus fails open.
-    if (result.status === "refused") yield* failed;
+    if (result.status === "refused") {
+      refusedRequests.add(requestId);
+      yield* failed;
+    }
     if (result.status === "refused" || result.status === "rate-limited")
       return retryAfter(result, now);
     const value =
@@ -185,6 +190,7 @@ export const makePipeline = Effect.fn("makePipeline")(function* (options: {
       fingerprint: requestId,
       updatedAt: now,
     });
+    if (!value.urgent && refusedRequests.has(requestId)) return;
     yield* store.upsertVerdict({
       requestId,
       threadId,

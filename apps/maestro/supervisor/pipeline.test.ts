@@ -165,6 +165,37 @@ it.effect("a refused request job stores a failed verdict so a focus block shows 
   ),
 );
 
+const refusedThenRetry = (urgent: boolean) =>
+  withSetup((s) =>
+    Effect.gen(function* () {
+      for (let i = 0; i < 60; i++)
+        yield* s.budget.run("request", Effect.succeed<HaikuResult>({ status: "invalid-output" }));
+      yield* s.feed(waiting("t1", "q1"));
+      yield* s.pipeline.runDue;
+      s.control.reply = () => ({ status: "ok", value: { context: "retry", urgent } });
+      yield* settle(s, HOUR);
+      const snap = yield* s.store.snapshot;
+      assert.deepStrictEqual(s.calls, ["request"]);
+      assert.deepStrictEqual(
+        snap.summaries.map((x) => [x.scope, x.text]),
+        [["request", "retry"]],
+      );
+      return snap.verdicts.map((v) => [v.requestId, v.verdict]);
+    }),
+  );
+
+it.effect("a retry after a refusal stores the summary but keeps the failed verdict", () =>
+  Effect.gen(function* () {
+    assert.deepStrictEqual(yield* refusedThenRetry(false), [["q1", "failed"]]);
+  }),
+);
+
+it.effect("a retry after a refusal may raise the verdict to urgent", () =>
+  Effect.gen(function* () {
+    assert.deepStrictEqual(yield* refusedThenRetry(true), [["q1", "urgent"]]);
+  }),
+);
+
 it.effect("a new run gets its first agent-line job after 30 s of running", () =>
   withSetup((s) =>
     Effect.gen(function* () {

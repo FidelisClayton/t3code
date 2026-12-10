@@ -44,8 +44,12 @@ const child = (id: string, patch: Record<string, unknown> = {}) =>
 const waitingChild = (id: string) => ({
   ...child(id, { hasPendingApprovals: true }),
 });
-const orchestrator = (id = "orq") =>
-  shell(id, {}, { tags: ["maestro-orquestrador"], activityRunStatus: "running" });
+const orchestrator = (id = "orq", blockedOnThreadWait = false) =>
+  shell(
+    id,
+    {},
+    { tags: ["maestro-orquestrador"], activityRunStatus: "running", blockedOnThreadWait },
+  );
 
 const entry = (thread: string, id: string, createdAt = NEW, detail = "ls"): InboxEntry =>
   ({
@@ -114,7 +118,7 @@ describe("splitFocus", () => {
 
   it("shows a sub-agent approval when the orchestrator only waits and no sibling runs", () => {
     const shells = [
-      orchestrator(),
+      orchestrator("orq", true),
       waitingChild("c1"),
       child("c2", { hasPendingApprovals: true }),
       busy,
@@ -123,7 +127,17 @@ describe("splitFocus", () => {
   });
 
   it("holds the same approval while a sibling sub-agent runs", () => {
-    const shells = [orchestrator(), waitingChild("c1"), child("c2"), busy];
+    const shells = [orchestrator("orq", true), waitingChild("c1"), child("c2"), busy];
+    expect(split([entry("c1", "r")], shells).held).toEqual(["env:c1:r"]);
+  });
+
+  it("shows a sub-agent request when the orchestrator is blocked on a thread wait and nothing else runs", () => {
+    const shells = [orchestrator("orq", true), waitingChild("c1")];
+    expect(split([entry("c1", "r")], shells).held).toEqual([]);
+  });
+
+  it("holds a sub-agent request while the orchestrator is actively working", () => {
+    const shells = [orchestrator("orq", false), waitingChild("c1")];
     expect(split([entry("c1", "r")], shells).held).toEqual(["env:c1:r"]);
   });
 
