@@ -5,9 +5,10 @@ import * as Schema from "effect/Schema";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { vcsActionManager } from "./atoms";
-import { runGitAction, sendMessage, startThread } from "./commands";
+import { runGitAction, sendMessage, startOrchestrator, startThread } from "./commands";
 
 const launches = vi.hoisted(() => [] as Array<Record<string, unknown>>);
+const dispatched = vi.hoisted(() => [] as Array<Record<string, unknown>>);
 const rpc = vi.hoisted(() => ({ failing: false }));
 
 // The fake stands in for the server: the RPC session behind a registered environment.
@@ -23,6 +24,12 @@ vi.mock("../connection/runtime", async () => {
   const { Atom } = await import("effect/reactivity");
 
   const client = {
+    [ORCHESTRATION_V2_WS_METHODS.dispatchCommand]: (input: Record<string, unknown>) =>
+      Effect.suspend(() => {
+        if (rpc.failing) return Effect.fail("rpc down" as const);
+        dispatched.push(input);
+        return Effect.succeed({ sequence: 1 });
+      }),
     [ORCHESTRATION_V2_WS_METHODS.launchThread]: (input: Record<string, unknown>) =>
       Effect.suspend(() => {
         if (rpc.failing) return Effect.fail("rpc down" as const);
@@ -91,6 +98,7 @@ describe("startThread", () => {
       initialMessage: { text: "Liste os arquivos" },
     });
     expect(result.ok && result.value.threadId).toBe(launches[0]?.threadId);
+    expect(dispatched).toHaveLength(0);
   });
 
   it("returns a readable error when the RPC fails", async () => {
@@ -107,6 +115,58 @@ describe("startThread", () => {
       expect(!result.ok && result.error).toBeTruthy();
     } finally {
       rpc.failing = false;
+    }
+  });
+});
+
+describe("startOrchestrator", () => {
+  const input = {
+    environmentId: EnvironmentId.make("env-1"),
+    projectId: ProjectId.make("project-1"),
+    instanceId: "claudeAgent",
+    model: "claude-opus-5-5",
+    runtimeMode: "auto" as const,
+    goal: "Migrar o painel\ncom testes",
+  };
+
+  it("launches with the chosen mode and the goal as title, then tags the thread", async () => {
+    launches.length = 0;
+    dispatched.length = 0;
+    const result = await startOrchestrator(input);
+
+    expect(result.ok).toBe(true);
+    expect(launches[0]).toMatchObject({
+      runtimeMode: "auto",
+      title: "Migrar o painel",
+      initialMessage: { text: expect.stringContaining("delegate_task") },
+    });
+    expect(launches[0]).toMatchObject({
+      initialMessage: { text: expect.stringContaining("com testes") },
+    });
+    expect(dispatched).toEqual([
+      expect.objectContaining({
+        type: "thread.tag.set",
+        threadId: launches[0]?.threadId,
+        tag: "maestro-orquestrador",
+        tagged: true,
+      }),
+    ]);
+  });
+
+  it("logs a failed tag write and still resolves ok", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    launches.length = 0;
+    const original = dispatched.push.bind(dispatched);
+    dispatched.push = () => {
+      throw new Error("tag rejected");
+    };
+    try {
+      const result = await startOrchestrator(input);
+      expect(result.ok).toBe(true);
+      expect(warn).toHaveBeenCalled();
+    } finally {
+      dispatched.push = original;
+      warn.mockRestore();
     }
   });
 });

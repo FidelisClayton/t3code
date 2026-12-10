@@ -49,7 +49,8 @@ vi.mock("~/state/commands", () => ({
   respondToUserInput: mocks.respondToUserInput,
   startThread: mocks.startThread,
 }));
-vi.mock("~/state/providers", () => ({
+vi.mock("~/state/providers", async (importActual) => ({
+  ...(await importActual<typeof import("~/state/providers")>()),
   providerDisplayName: (id: string) => (id === "claudeAgent" ? "Claude" : id),
   useProviders: () => [
     {
@@ -58,6 +59,7 @@ vi.mock("~/state/providers", () => ({
       available: true,
       setupHint: null,
       models: [{ slug: "opus", name: "Opus", isDefault: true }],
+      supportedRuntimeModes: [],
     },
   ],
 }));

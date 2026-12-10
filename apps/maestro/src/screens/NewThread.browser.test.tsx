@@ -5,17 +5,25 @@ import { userEvent } from "vite-plus/test/browser";
 import { render } from "../../test/render";
 import { NewThread } from "./NewThread";
 
-const { startThread } = vi.hoisted(() => ({ startThread: vi.fn() }));
+const { startThread, startOrchestrator } = vi.hoisted(() => ({
+  startThread: vi.fn(),
+  startOrchestrator: vi.fn(),
+}));
 
-vi.mock("~/state/commands", () => ({ startThread }));
-vi.mock("~/state/providers", () => ({
+vi.mock("~/state/commands", () => ({ startThread, startOrchestrator }));
+vi.mock("~/state/providers", async (importActual) => ({
+  ...(await importActual<typeof import("~/state/providers")>()),
   useProviders: () => [
     {
       instanceId: "claudeAgent",
       name: "Claude",
       available: true,
       setupHint: null,
-      models: [{ slug: "opus", name: "Opus", isDefault: true }],
+      models: [
+        { slug: "sonnet", name: "Sonnet", isDefault: true },
+        { slug: "opus", name: "Opus", isDefault: false },
+      ],
+      supportedRuntimeModes: ["approval-required", "auto-accept-edits", "auto", "full-access"],
     },
     {
       instanceId: "codex",
@@ -26,6 +34,7 @@ vi.mock("~/state/providers", () => ({
         { slug: "gpt-a", name: "GPT A", isDefault: true },
         { slug: "gpt-b", name: "GPT B", isDefault: false },
       ],
+      supportedRuntimeModes: ["approval-required", "auto-accept-edits", "full-access"],
     },
     {
       instanceId: "other" as never,
@@ -33,6 +42,7 @@ vi.mock("~/state/providers", () => ({
       available: false,
       setupHint: "Instale o CLI",
       models: [],
+      supportedRuntimeModes: [],
     },
   ],
 }));
@@ -41,6 +51,8 @@ const env = "env" as EnvironmentId;
 
 function setup() {
   startThread.mockReset();
+  startOrchestrator.mockReset();
+  startOrchestrator.mockResolvedValue({ ok: true, value: { threadId: "t2" as ThreadId } });
   startThread.mockResolvedValue({ ok: true, value: { threadId: "t1" as ThreadId } });
   const onCreated = vi.fn();
   return {
@@ -72,6 +84,7 @@ describe("NewThread", () => {
       model: "gpt-b",
       text: "faça",
     });
+    expect(startOrchestrator).not.toHaveBeenCalled();
     expect(onCreated).toHaveBeenCalledWith({ environmentId: env, threadId: "t1" });
   });
 
@@ -80,5 +93,49 @@ describe("NewThread", () => {
     await using screen = await render(ui);
     await expect.element(screen.getByRole("button", { name: "Outro" })).toBeDisabled();
     await expect.element(screen.getByText("Instale o CLI")).toBeVisible();
+  });
+
+  it("starts an orchestrator on Opus with auto preselected", async () => {
+    const { ui, onCreated } = setup();
+    await using screen = await render(ui);
+    await userEvent.click(screen.getByRole("button", { name: "Orquestrador" }));
+    await expect.element(screen.getByRole("combobox", { name: "Modelo" })).toHaveValue("opus");
+    const mode = screen.getByRole("combobox", { name: "Modo de execução" });
+    await expect.element(mode).toHaveValue("auto");
+    await userEvent.type(screen.getByRole("textbox"), "migrar{Enter}");
+    await vi.waitFor(() => expect(onCreated).toHaveBeenCalled());
+    expect(startOrchestrator).toHaveBeenCalledWith({
+      environmentId: env,
+      projectId: "p",
+      instanceId: "claudeAgent",
+      model: "opus",
+      runtimeMode: "auto",
+      goal: "migrar",
+    });
+    expect(startThread).not.toHaveBeenCalled();
+  });
+
+  it("preselects auto-accept-edits and hides auto for a provider without it", async () => {
+    const { ui } = setup();
+    await using screen = await render(ui);
+    await userEvent.click(screen.getByRole("button", { name: "Orquestrador" }));
+    await userEvent.click(screen.getByRole("button", { name: "Codex" }));
+    const mode = screen.getByRole("combobox", { name: "Modo de execução" });
+    await expect.element(mode).toHaveValue("auto-accept-edits");
+    await expect
+      .element(screen.getByRole("option", { name: "Automático" }))
+      .not.toBeInTheDocument();
+  });
+
+  it("warns before submit when full access is chosen", async () => {
+    const { ui } = setup();
+    await using screen = await render(ui);
+    await userEvent.click(screen.getByRole("button", { name: "Orquestrador" }));
+    await expect.element(screen.getByRole("alert")).not.toBeInTheDocument();
+    await userEvent.selectOptions(
+      screen.getByRole("combobox", { name: "Modo de execução" }),
+      "full-access",
+    );
+    await expect.element(screen.getByRole("alert")).toBeVisible();
   });
 });

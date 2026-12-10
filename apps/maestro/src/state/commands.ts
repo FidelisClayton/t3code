@@ -6,12 +6,14 @@ import {
   squashAtomCommandFailure,
 } from "@t3tools/client-runtime/state/runtime";
 import {
+  CommandId,
   type EnvironmentId,
   MessageId,
   type ProjectId,
   ProviderInstanceId,
   type ProviderApprovalDecision,
   type ProviderUserInputAnswers,
+  type RuntimeMode,
   type RuntimeRequestId,
   ThreadId,
 } from "@t3tools/contracts";
@@ -23,7 +25,14 @@ import {
 import { truncate } from "@t3tools/shared/String";
 
 import { DEFAULT_BRANCH_NEEDS_CONFIRMATION, type GitActionName } from "./gitCopy";
-import { environmentThreadShells, threadEnvironment, vcsActionManager } from "./atoms";
+import { orchestratorPrompt } from "~/lib/orchestratorPrompt";
+
+import {
+  environmentThreadShells,
+  orchestrationEnvironment,
+  threadEnvironment,
+  vcsActionManager,
+} from "./atoms";
 import { appAtomRegistry } from "./registry";
 
 /** What a command settles to. Callers show `error` and decide what to keep or re-enable. */
@@ -38,7 +47,9 @@ export interface ThreadRef {
 }
 
 // New threads ask before acting: the contracts default is full access, which never asks.
-const NEW_THREAD_RUNTIME_MODE = "approval-required";
+const NEW_THREAD_RUNTIME_MODE: RuntimeMode = "approval-required";
+/** Marks an orchestrator thread for the Orquestração tab. */
+const ORCHESTRATOR_TAG = "maestro-orquestrador";
 const NEW_THREAD_INTERACTION_MODE = "default";
 const TITLE_MAX_LENGTH = 60;
 
@@ -63,7 +74,12 @@ export function startThread(input: {
   readonly instanceId: string;
   readonly model: string;
   readonly text: string;
+  /** Plain agents ask before acting; an orchestrator sets the ceiling for its sub-agents. */
+  readonly runtimeMode?: RuntimeMode;
+  /** Defaults to the first line of `text`. */
+  readonly title?: string;
 }): Promise<CommandResult<{ readonly threadId: ThreadId }>> {
+  const runtimeMode = input.runtimeMode ?? NEW_THREAD_RUNTIME_MODE;
   const threadId = ThreadId.make(crypto.randomUUID());
   return run(threadEnvironment.startTurn, {
     environmentId: input.environmentId,
@@ -75,18 +91,19 @@ export function startThread(input: {
         text: input.text,
         attachments: [],
       },
-      runtimeMode: NEW_THREAD_RUNTIME_MODE,
+      runtimeMode,
       interactionMode: NEW_THREAD_INTERACTION_MODE,
       bootstrap: {
         createThread: {
           projectId: input.projectId,
           title:
-            truncate(input.text.trim().split("\n")[0] ?? "", TITLE_MAX_LENGTH) || "Nova conversa",
+            truncate((input.title ?? input.text).trim().split("\n")[0] ?? "", TITLE_MAX_LENGTH) ||
+            "Nova conversa",
           modelSelection: {
             instanceId: ProviderInstanceId.make(input.instanceId),
             model: input.model,
           },
-          runtimeMode: NEW_THREAD_RUNTIME_MODE,
+          runtimeMode,
           interactionMode: NEW_THREAD_INTERACTION_MODE,
           branch: null,
           worktreePath: null,
@@ -95,6 +112,35 @@ export function startThread(input: {
       },
     },
   }).then((result) => (result.ok ? { ok: true, value: { threadId } } : result));
+}
+
+/**
+ * Starts an orchestrator: a thread whose first message tells the agent to delegate, tagged for
+ * Maestro. A failed tag write is only logged; the thread is also recognized by its children.
+ */
+export async function startOrchestrator(input: {
+  readonly environmentId: EnvironmentId;
+  readonly projectId: ProjectId;
+  readonly instanceId: string;
+  readonly model: string;
+  readonly runtimeMode: RuntimeMode;
+  readonly goal: string;
+}): Promise<CommandResult<{ readonly threadId: ThreadId }>> {
+  const { goal, ...rest } = input;
+  const result = await startThread({ ...rest, text: orchestratorPrompt(goal), title: goal });
+  if (!result.ok) return result;
+  const tagged = await run(orchestrationEnvironment.v2.dispatchCommand, {
+    environmentId: input.environmentId,
+    input: {
+      type: "thread.tag.set",
+      commandId: CommandId.make(crypto.randomUUID()),
+      threadId: result.value.threadId,
+      tag: ORCHESTRATOR_TAG,
+      tagged: true,
+    },
+  });
+  if (!tagged.ok) console.warn("Maestro: could not tag the orchestrator thread:", tagged.error);
+  return result;
 }
 
 /** A follow-up in an existing thread: it keeps the thread's model and modes. */
