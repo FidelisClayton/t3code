@@ -34,9 +34,10 @@ const baseDir = required("MAESTRO_BASE_DIR");
 const dbPath = required("MAESTRO_SUPERVISOR_DB");
 const httpPort = Number(required("MAESTRO_SUPERVISOR_PORT"));
 const repoRoot = NodePath.resolve(import.meta.dirname, "../../..");
+// Before the program: the SQLite layer opens the file before the program body runs.
+NodeFS.mkdirSync(NodePath.dirname(dbPath), { recursive: true });
 
 const program = Effect.gen(function* () {
-  NodeFS.mkdirSync(NodePath.dirname(dbPath), { recursive: true });
   const store = yield* makeStore;
   const transitions = makeTransitions(store);
   const mirror = makeShellMirror();
