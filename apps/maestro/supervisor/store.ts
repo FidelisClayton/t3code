@@ -32,7 +32,6 @@ const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS focus_blocks (
     id INTEGER PRIMARY KEY AUTOINCREMENT, started_at INTEGER NOT NULL, ends_at INTEGER NOT NULL, ended_at INTEGER)`,
   `CREATE TABLE IF NOT EXISTS presence (id INTEGER PRIMARY KEY CHECK (id = 1), last_heartbeat INTEGER NOT NULL)`,
-  `CREATE TABLE IF NOT EXISTS budget (id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT NOT NULL, at INTEGER NOT NULL)`,
 ];
 
 interface SummaryRow {
@@ -199,9 +198,18 @@ export const makeStore = Effect.gen(function* () {
       Effect.map((rows) => rows[0]?.last_heartbeat ?? null),
     ),
 
-    setHealth: (next: Health) =>
+    /** Merges into the current health, so a connection update keeps the pause. */
+    setHealth: (next: Partial<Health>) =>
       Effect.suspend(() => {
-        health = next;
+        health = { ...health, ...next };
+        return emit({ kind: "health", health });
+      }),
+
+    /** `null` resumes Haiku calls. */
+    setHaikuPause: (until: number | null) =>
+      Effect.suspend(() => {
+        const { haikuPausedUntil: _, ...rest } = health;
+        health = until === null ? rest : { ...rest, haikuPausedUntil: until };
         return emit({ kind: "health", health });
       }),
   };

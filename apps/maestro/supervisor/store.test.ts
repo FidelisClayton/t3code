@@ -90,3 +90,19 @@ it.effect("presence keeps the last heartbeat", () =>
     }),
   ),
 );
+
+it.effect("a connection update keeps the Haiku pause and a pause change keeps the connection", () =>
+  run(
+    Effect.gen(function* () {
+      const store = yield* makeStore;
+      yield* store.setHaikuPause(5_000);
+      yield* store.setHealth({ connection: "conectado" });
+      assert.deepStrictEqual((yield* store.snapshot).health, {
+        connection: "conectado",
+        haikuPausedUntil: 5_000,
+      });
+      yield* store.setHaikuPause(null);
+      assert.deepStrictEqual((yield* store.snapshot).health, { connection: "conectado" });
+    }),
+  ),
+);
