@@ -6,7 +6,13 @@ import * as Fiber from "effect/Fiber";
 import * as Stream from "effect/Stream";
 
 import type { Health } from "./contract.ts";
-import { AccessRefused, ConnectError, type makeShellConnector, runConnection } from "./t3Client.ts";
+import {
+  AccessRefused,
+  ConnectError,
+  type makeShellConnector,
+  runConnection,
+  threadText,
+} from "./t3Client.ts";
 
 const item = { kind: "cursor", sequence: 1 } as OrchestrationV2ShellStreamItem;
 
@@ -33,3 +39,24 @@ it.effect("retries an unreachable server and reports it instead of exiting", () 
     yield* Fiber.interrupt(fiber);
   }),
 );
+
+it("threadText takes the latest assistant message and the asked request's detail", () => {
+  const at = (n: number) => ({ epochMilliseconds: n });
+  const text = threadText(
+    {
+      messages: [
+        { role: "assistant", text: "velho", updatedAt: at(1) },
+        { role: "user", text: "oi", updatedAt: at(9) },
+        { role: "assistant", text: "novo", updatedAt: at(5) },
+      ],
+      runtimeRequests: [{ id: "q1", kind: "command_execution_approval" }],
+      turnItems: [{ type: "approval_request", requestId: "q1", prompt: "rm -rf build" }],
+    },
+    "q1",
+  );
+  assert.deepStrictEqual(text, {
+    lastAssistantMessage: "novo",
+    requestKind: "command_execution_approval",
+    requestDetail: "rm -rf build",
+  });
+});

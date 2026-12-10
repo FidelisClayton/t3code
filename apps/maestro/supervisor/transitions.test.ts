@@ -23,7 +23,7 @@ const item = (value: unknown) => value as OrchestrationV2ShellStreamItem;
 const updated = (over?: Record<string, unknown>) =>
   item({ kind: "thread.updated", sequence: 1, location: "active", thread: shell(over) });
 const snapshot = (...threads: ReadonlyArray<ReturnType<typeof shell>>) =>
-  item({ kind: "snapshot", snapshot: { threads } });
+  item({ kind: "snapshot", snapshot: { projects: [], threads } });
 
 const withSetup = <A, E>(
   body: (setup: {

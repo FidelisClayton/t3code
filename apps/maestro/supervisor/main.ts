@@ -5,12 +5,22 @@ import * as NodeHttp from "node:http";
 import * as NodePath from "node:path";
 import * as NodeRuntime from "@effect/platform-node/NodeRuntime";
 import * as NodeSqliteClient from "@t3tools/shared/nodeSqliteClient";
+import * as Clock from "effect/Clock";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 
+import { makeBudget } from "./budget.ts";
+import { makeCliRunner } from "./haiku.ts";
 import { makeHandler, sessionChecker } from "./http.ts";
+import { makePipeline } from "./pipeline.ts";
+import { makeRecap } from "./recap.ts";
 import { makeStore } from "./store.ts";
-import { makeShellConnector, makeShellMirror, runConnection } from "./t3Client.ts";
+import {
+  makeShellConnector,
+  makeShellMirror,
+  makeThreadReader,
+  runConnection,
+} from "./t3Client.ts";
 import { makeTransitions } from "./transitions.ts";
 
 const required = (name: string): string => {
@@ -30,11 +40,39 @@ const program = Effect.gen(function* () {
   const store = yield* makeStore;
   const transitions = makeTransitions(store);
   const mirror = makeShellMirror();
+  const reader = makeThreadReader();
+  const haiku = makeCliRunner({ env: process.env });
+  const budget = yield* makeBudget({ now: Date.now, setPause: store.setHaikuPause });
+  const pipeline = yield* makePipeline({
+    store,
+    budget,
+    haiku,
+    shells: mirror.shells,
+    tarefaName: mirror.projectTitle,
+    readThread: reader.read,
+  });
+  const recap = makeRecap({
+    store,
+    queue: pipeline.queue,
+    budget,
+    haiku,
+    bootedAt: yield* Clock.currentTimeMillis,
+    describe: (id) => mirror.shells().get(id)?.title ?? id,
+  });
+  // shortcut: the queue is checked every second, which is fine for one user's few jobs.
+  yield* Effect.forkScoped(
+    Effect.forever(pipeline.runDue.pipe(Effect.andThen(Effect.sleep("1 second")))),
+  );
 
   yield* Effect.acquireRelease(
     Effect.callback<NodeHttp.Server>((resume) => {
       const server = NodeHttp.createServer(
-        makeHandler({ store, checkSession: sessionChecker(origin), now: Date.now }),
+        makeHandler({
+          store,
+          checkSession: sessionChecker(origin),
+          now: Date.now,
+          onHeartbeat: recap.heartbeat,
+        }),
       );
       server.once("error", (error) => resume(Effect.die(error)));
       server.listen(httpPort, "127.0.0.1", () => resume(Effect.succeed(server)));
@@ -47,8 +85,13 @@ const program = Effect.gen(function* () {
   );
 
   return yield* runConnection({
-    connect: makeShellConnector({ origin, repoRoot, baseDir }),
-    onItem: (item) => Effect.forEach(mirror.apply(item), transitions.handle, { discard: true }),
+    connect: makeShellConnector({ origin, repoRoot, baseDir }, reader),
+    onItem: (item) =>
+      Effect.forEach(
+        mirror.apply(item),
+        (change) => transitions.handle(change).pipe(Effect.andThen(pipeline.onChange(change))),
+        { discard: true },
+      ),
     setHealth: store.setHealth,
     wait: (refused) => Effect.sleep(Duration.seconds(refused ? 60 : 5)),
   });

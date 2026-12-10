@@ -106,3 +106,16 @@ it.effect("a connection update keeps the Haiku pause and a pause change keeps th
     }),
   ),
 );
+
+it.effect("a recap is stored and sent as a delta", () =>
+  run(
+    Effect.gen(function* () {
+      const store = yield* makeStore;
+      const deltas: unknown[] = [];
+      store.subscribe((d) => deltas.push(d));
+      const row = yield* store.addRecap({ leftAt: 1, returnedAt: 2, text: "resumo", hole: true });
+      assert.deepStrictEqual((yield* store.snapshot).recaps, [row]);
+      assert.deepStrictEqual(deltas, [{ kind: "recap", row }]);
+    }),
+  ),
+);

@@ -6,6 +6,7 @@ import {
   ORCHESTRATION_PROTOCOL_VERSION,
   ORCHESTRATION_V2_WS_METHODS,
   type OrchestrationV2ShellStreamItem,
+  type ThreadId,
   WsRpcGroup,
 } from "@t3tools/contracts";
 import * as Effect from "effect/Effect";
@@ -25,6 +26,7 @@ type Thread = Extract<ShellItem, { kind: "thread.updated" }>["thread"];
 /** The shells of every active thread, kept up to date from the shell stream. */
 export const makeShellMirror = () => {
   const shells = new Map<string, Thread>();
+  const projects = new Map<string, string>();
   const upsert = (thread: Thread, live: boolean): ShellChange<Thread> => {
     const prev = shells.get(thread.id);
     shells.set(thread.id, thread);
@@ -32,9 +34,16 @@ export const makeShellMirror = () => {
   };
   return {
     shells: (): ReadonlyMap<string, Thread> => shells,
+    /** The tarefa's name, or its id before the stream names it. */
+    projectTitle: (projectId: string): string => projects.get(projectId) ?? projectId,
     /** The changes one stream item makes, in order. */
     apply: (item: ShellItem): ReadonlyArray<ShellChange<Thread>> => {
-      if (item.kind === "snapshot") return item.snapshot.threads.map((t) => upsert(t, false));
+      if (item.kind === "snapshot") {
+        for (const p of item.snapshot.projects) projects.set(p.id, p.title);
+        return item.snapshot.threads.map((t) => upsert(t, false));
+      }
+      if (item.kind === "project.updated") projects.set(item.project.id, item.project.title);
+      if (item.kind === "project.removed") projects.delete(item.projectId);
       if (item.kind === "thread.updated") {
         // Archived threads leave the mirror's view; T3 reports removal separately.
         return item.location === "active" ? [upsert(item.thread, true)] : [];
@@ -49,6 +58,67 @@ export const makeShellMirror = () => {
 };
 
 export type { ShellChange, ShellLike };
+
+/** What a summary prompt needs from a thread projection. */
+export interface ThreadText {
+  readonly lastAssistantMessage: string;
+  readonly requestKind: string;
+  readonly requestDetail: string;
+}
+
+interface ProjectionLike {
+  readonly messages: ReadonlyArray<{
+    readonly role: string;
+    readonly text: string;
+    readonly updatedAt: { readonly epochMilliseconds: number };
+  }>;
+  readonly runtimeRequests: ReadonlyArray<{ readonly id: string; readonly kind: string }>;
+  readonly turnItems: ReadonlyArray<unknown>;
+}
+
+interface RequestItem {
+  readonly type?: string;
+  readonly requestId?: string;
+  readonly prompt?: string;
+  readonly reason?: string;
+  readonly questions?: ReadonlyArray<{ readonly question: string }>;
+}
+
+/** The latest assistant message, and what the given request asks, from a thread projection. */
+export const threadText = (projection: ProjectionLike, requestId: string | null): ThreadText => {
+  let last: ProjectionLike["messages"][number] | undefined;
+  for (const m of projection.messages) {
+    if (
+      m.role === "assistant" &&
+      (!last || m.updatedAt.epochMilliseconds >= last.updatedAt.epochMilliseconds)
+    )
+      last = m;
+  }
+  const item = requestId
+    ? (projection.turnItems as ReadonlyArray<RequestItem>).find((i) => i.requestId === requestId)
+    : undefined;
+  const detail =
+    item?.type === "user_input_request"
+      ? (item.questions ?? []).map((q) => q.question)
+      : [item?.prompt, item?.reason];
+  return {
+    lastAssistantMessage: last?.text ?? "",
+    requestKind: projection.runtimeRequests.find((r) => r.id === requestId)?.kind ?? "",
+    requestDetail: detail.filter(Boolean).join("\n"),
+  };
+};
+
+/** Reads thread text through whichever connection is open; null while there is none or the read fails. */
+export const makeThreadReader = () => {
+  let impl:
+    | ((threadId: string, requestId: string | null) => Effect.Effect<ThreadText | null>)
+    | null = null;
+  return {
+    use: (next: typeof impl) => void (impl = next),
+    read: (threadId: string, requestId: string | null): Effect.Effect<ThreadText | null> =>
+      impl ? impl(threadId, requestId) : Effect.succeed(null),
+  };
+};
 
 /** T3 turned the token away. */
 export class AccessRefused extends Schema.TaggedError<AccessRefused>()("AccessRefused", {}) {}
@@ -73,7 +143,10 @@ const execFile = (file: string, args: ReadonlyArray<string>, cwd: string) =>
   );
 
 /** Opens one authenticated shell stream. The caller's scope owns the socket. */
-export const makeShellConnector = (config: T3ClientConfig) => {
+export const makeShellConnector = (
+  config: T3ClientConfig,
+  reader?: ReturnType<typeof makeThreadReader>,
+) => {
   let token: string | undefined;
   const issueToken = () =>
     execFile(
@@ -129,6 +202,21 @@ export const makeShellConnector = (config: T3ClientConfig) => {
       ),
     );
     const client = yield* RpcClient.make(WsRpcGroup).pipe(Effect.provideContext(protocol));
+    if (reader) {
+      yield* Effect.acquireRelease(
+        Effect.sync(() =>
+          reader.use((threadId, requestId) =>
+            client[ORCHESTRATION_V2_WS_METHODS.getThreadProjection]({
+              threadId: threadId as ThreadId,
+            }).pipe(
+              Effect.map((projection) => threadText(projection, requestId)),
+              Effect.orElseSucceed(() => null),
+            ),
+          ),
+        ),
+        () => Effect.sync(() => reader.use(null)),
+      );
+    }
     // A fresh snapshot each time: the shell snapshot is small for one user.
     return client[ORCHESTRATION_V2_WS_METHODS.subscribeShell]({}).pipe(
       Stream.mapError((cause) => new ConnectError({ cause })),

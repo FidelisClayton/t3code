@@ -177,6 +177,15 @@ export const makeStore = Effect.gen(function* () {
         )
         .pipe(Effect.andThen(emit({ kind: "removed", threadId }))),
 
+    addRecap: Effect.fn("store.addRecap")(function* (r: Omit<Recap, "id">) {
+      const rows = yield* sql<{ id: number }>`
+          INSERT INTO recaps (left_at, returned_at, text, hole)
+          VALUES (${r.leftAt}, ${r.returnedAt}, ${r.text}, ${r.hole ? 1 : 0}) RETURNING id`;
+      const row: Recap = { ...r, id: rows[0]!.id };
+      yield* emit({ kind: "recap", row });
+      return row;
+    }),
+
     startFocus: Effect.fn("store.startFocus")(function* (minutes: number, now: number) {
       const focus: Focus = { startedAt: now, endsAt: now + minutes * MINUTE, endedAt: null };
       yield* sql`UPDATE focus_blocks SET ended_at = ${now} WHERE ended_at IS NULL`;
