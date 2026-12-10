@@ -1,9 +1,9 @@
-import { afterEach, describe, expect, it, vi } from "vite-plus/test";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 
 import { render } from "../../test/render";
 import { AppAtomRegistryProvider, appAtomRegistry } from "~/state/registry";
-import type { Health } from "../../supervisor/contract.ts";
+import type { Focus, Health } from "../../supervisor/contract.ts";
 import { fromSnapshot, OFFLINE, supervisorAtom } from "~/state/supervisor";
 import { Toolbar } from "./Toolbar";
 
@@ -76,5 +76,74 @@ describe("Toolbar supervisor indicator", () => {
     withHealth({ connection: "conectado" });
     await using screen = await shown();
     await expect.element(screen.getByText("Supervisor fora do ar")).not.toBeInTheDocument();
+  });
+});
+
+describe("FocusControl", () => {
+  const T0 = Date.parse("2026-12-09T10:00:00.000Z");
+  const fetchMock = vi.fn();
+  const shown = () => render(<AppAtomRegistryProvider>{ui}</AppAtomRegistryProvider>);
+  const withFocus = (focus: Focus | null, health: Health = { connection: "conectado" }) =>
+    appAtomRegistry.set(
+      supervisorAtom,
+      fromSnapshot({ summaries: [], verdicts: [], transitions: [], recaps: [], focus, health }),
+    );
+  beforeEach(() => {
+    fetchMock.mockReset().mockResolvedValue({ ok: true });
+    vi.stubGlobal("fetch", fetchMock);
+    vi.setSystemTime(T0);
+    withFocus(null);
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+    appAtomRegistry.set(supervisorAtom, OFFLINE);
+  });
+
+  it("starts a block of the chosen length", async () => {
+    await using screen = await shown();
+    await userEvent.click(screen.getByRole("button", { name: "Foco" }));
+    await userEvent.click(screen.getByRole("button", { name: "50 min" }));
+    expect(fetchMock).toHaveBeenCalledWith(
+      "/supervisor/focus",
+      expect.objectContaining({ method: "POST", body: JSON.stringify({ minutes: 50 }) }),
+    );
+  });
+
+  it("shows the minutes left and ends the block on request", async () => {
+    withFocus({ startedAt: T0, endsAt: T0 + 25 * 60_000, endedAt: null });
+    await using screen = await shown();
+    await expect.element(screen.getByText("Foco · 25 min")).toBeVisible();
+    await userEvent.click(screen.getByRole("button", { name: "Encerrar" }));
+    expect(fetchMock).toHaveBeenCalledWith(
+      "/supervisor/focus",
+      expect.objectContaining({ method: "DELETE" }),
+    );
+  });
+
+  it("says 'Foco sem triagem' while triage is unavailable", async () => {
+    withFocus(
+      { startedAt: T0, endsAt: T0 + 25 * 60_000, endedAt: null },
+      { connection: "conectado", haikuPausedUntil: T0 + 60_000 },
+    );
+    await using screen = await shown();
+    await expect.element(screen.getByText(/Foco sem triagem/)).toBeVisible();
+  });
+
+  it("goes back to 'Foco' when the block reaches its end, without a reload", async () => {
+    withFocus({ startedAt: T0, endsAt: T0 + 400, endedAt: null });
+    await using screen = await shown();
+    await expect.element(screen.getByRole("button", { name: "Encerrar" })).toBeVisible();
+    await expect.element(screen.getByRole("button", { name: "Foco" })).toBeVisible();
+  });
+
+  it("tells the user when the supervisor refuses the request", async () => {
+    fetchMock.mockResolvedValue({ ok: false });
+    await using screen = await shown();
+    await userEvent.click(screen.getByRole("button", { name: "Foco" }));
+    await userEvent.click(screen.getByRole("button", { name: "25 min" }));
+    await expect
+      .element(screen.getByRole("alert"))
+      .toHaveTextContent("Não foi possível alterar o foco");
   });
 });

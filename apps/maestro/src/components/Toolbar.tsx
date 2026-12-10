@@ -1,6 +1,7 @@
 import { Tooltip } from "@base-ui/react/tooltip";
 import { Moon, PanelRight, Sun, Undo2 } from "lucide-react";
 
+import { FocusControl } from "~/components/FocusControl";
 import { Keys } from "~/components/parts";
 import { Button } from "~/components/ui/button";
 import { useTheme } from "~/lib/theme";
@@ -35,6 +36,7 @@ export function Toolbar(props: {
             </Tooltip.Portal>
           </Tooltip.Root>
         )}
+        <FocusControl />
         <Button
           variant="outline"
           className="gap-2"

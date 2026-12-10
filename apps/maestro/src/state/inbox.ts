@@ -16,9 +16,10 @@ import {
 import * as Equal from "effect/Equal";
 import { Atom } from "effect/reactivity";
 
+import { activeFocusAtom, splitFocus } from "./focus";
 import { environmentThreadDetails, environmentThreadShells } from "./atoms";
 import { projectListAtom } from "./shell";
-import { freshRow, supervisorAtom } from "./supervisor";
+import { freshRow, supervisorAtom, unavailableReason } from "./supervisor";
 
 /** The shell fields the Caixa reads, so tests build fixtures from the real contract types. */
 export type InboxShell = Pick<
@@ -248,11 +249,34 @@ const inboxAtom = Atom.make((get) => {
   ),
 );
 
-// Counts waiting threads, not requests: the badge needs no detail subscription.
-const inboxCountAtom = Atom.make((get) => get(waitingThreadsAtom).length);
+// KTD11: holding runs before grouping. The block's end re-runs it through `activeFocusAtom`.
+const focusSplitAtom = Atom.make((get) => {
+  const supervisor = get(supervisorAtom);
+  return splitFocus({
+    entries: get(inboxAtom),
+    shells: get(environmentThreadShells.threadShellsAtom),
+    focus: get(activeFocusAtom),
+    verdicts: supervisor.verdicts,
+    triageAvailable: unavailableReason(supervisor) === null,
+    now: Date.now(),
+  });
+});
+
+// R18: visible cards, a group once, held requests out.
+const inboxCountAtom = Atom.make((get) => groupInbox(get(focusSplitAtom).visible).length);
+
+const heldKeysAtom = Atom.make((get) => new Set(get(focusSplitAtom).held.map((e) => e.key))).pipe(
+  Atom.withEquality(
+    (a: ReadonlySet<string>, b: ReadonlySet<string>) =>
+      a.size === b.size && [...a].every((k) => b.has(k)),
+  ),
+);
 
 /** Every pending approval and question across all agents, subagents included, live. */
 export const useInbox = (): ReadonlyArray<InboxEntry> => useAtomValue(inboxAtom);
 
-/** The badge: threads that wait on the user, from shells only. */
+/** Keys of the requests the focus block holds; empty outside a block. */
+export const useHeldKeys = (): ReadonlySet<string> => useAtomValue(heldKeysAtom);
+
+/** The badge: visible cards, a group counted once, held requests excluded. */
 export const useInboxCount = (): number => useAtomValue(inboxCountAtom);

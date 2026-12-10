@@ -8,7 +8,7 @@ import { StatusGlyph } from "~/components/parts";
 import { useShortcuts } from "~/lib/keys";
 import { cn } from "~/lib/utils";
 import { respondToApproval, respondToUserInput, type CommandResult } from "~/state/commands";
-import { groupInbox, useInbox, type InboxEntry, type InboxItem } from "~/state/inbox";
+import { groupInbox, useHeldKeys, useInbox, type InboxEntry, type InboxItem } from "~/state/inbox";
 import { buildHash, navigate } from "~/router";
 import type { ThreadRef } from "~/state/thread";
 
@@ -175,12 +175,28 @@ function GroupCard({
 }
 
 export function Caixa({ selected }: { selected: ThreadRef | null }) {
-  const inbox = useInbox();
+  const all = useInbox();
+  const heldKeys = useHeldKeys();
+  // KTD11: held requests leave the list and the groups; "N guardados" opens them on demand.
+  const inbox = all.filter((entry) => !heldKeys.has(entry.key));
+  const held = all.filter((entry) => heldKeys.has(entry.key));
+  const heldItems: InboxItem[] = held.map((entry) => ({ key: entry.key, members: [entry] }));
+  const [heldToggled, setHeldToggled] = useState(false);
   // Group members already sent, so a later identical request stays a card of its own.
   const [outcomes, setOutcomes] = useState<Record<string, Outcome>>({});
   const grouped = groupInbox(inbox, new Set(Object.keys(outcomes)));
+  const onThread = (ref: Pick<InboxEntry, "environmentId" | "threadId">) => (item: InboxItem) =>
+    item.members.some((e) => e.environmentId === ref.environmentId && e.threadId === ref.threadId);
+  // A route naming a held request (and no visible one) opens "N guardados" on it.
+  const heldOpen =
+    heldToggled ||
+    (selected !== null && !grouped.some(onThread(selected)) && heldItems.some(onThread(selected)));
   // Live requests first, the dead ones in their own group; j/k walk the list as shown.
-  const entries = [...grouped.filter((e) => !isDeadItem(e)), ...grouped.filter(isDeadItem)];
+  const entries = [
+    ...grouped.filter((e) => !isDeadItem(e)),
+    ...grouped.filter(isDeadItem),
+    ...(heldOpen ? heldItems : []),
+  ];
   // The pending requests at the moment a send reports back (KTD12 reads results from them).
   const latest = useRef(inbox);
   useEffect(() => {
@@ -193,11 +209,7 @@ export function Caixa({ selected }: { selected: ThreadRef | null }) {
   const answeredHere = useRef(new Set<string>());
 
   const forThread = (ref: Pick<InboxEntry, "environmentId" | "threadId">) =>
-    entries.find((item) =>
-      item.members.some(
-        (e) => e.environmentId === ref.environmentId && e.threadId === ref.threadId,
-      ),
-    );
+    entries.find(onThread(ref));
   const current =
     entries.find((e) => e.key === selectedKey) ?? (selected && forThread(selected)) ?? entries[0];
 
@@ -307,6 +319,17 @@ export function Caixa({ selected }: { selected: ThreadRef | null }) {
     event.preventDefault();
   });
 
+  const heldToggle = held.length > 0 && (
+    <button
+      type="button"
+      aria-expanded={heldOpen}
+      onClick={() => setHeldToggled(!heldOpen)}
+      className="cursor-default px-4 py-3 text-left text-xs font-medium text-fg-3 hover:text-fg"
+    >
+      {held.length} {held.length === 1 ? "guardado" : "guardados"}
+    </button>
+  );
+
   if (entries.length === 0) {
     return (
       <div className="grid h-full place-items-center px-8">
@@ -317,6 +340,7 @@ export function Caixa({ selected }: { selected: ThreadRef | null }) {
             {resolvedElsewhere ? "Respondido em outro lugar. " : ""}
             Os agentes avisam aqui quando precisarem de você.
           </p>
+          {heldToggle}
         </div>
       </div>
     );
@@ -332,8 +356,8 @@ export function Caixa({ selected }: { selected: ThreadRef | null }) {
       title: list.find((item) => projectOf(item) === id)!.members[0]!.projectTitle,
       items: list.filter((item) => projectOf(item) === id),
     }));
-  const live = entries.filter((e) => !isDeadItem(e));
-  const dead = entries.filter(isDeadItem);
+  const live = entries.filter((e) => !isDeadItem(e) && !heldKeys.has(e.members[0]!.key));
+  const dead = entries.filter((e) => isDeadItem(e) && !heldKeys.has(e.members[0]!.key));
   const optionId = (item: InboxItem) => `caixa-${item.key}`;
 
   const renderGroup = (id: string, title: string, items: InboxItem[]) => (
@@ -365,7 +389,9 @@ export function Caixa({ selected }: { selected: ThreadRef | null }) {
             <span className="min-w-0 flex-1">
               <span className="block truncate font-medium">{text}</span>
               <span className="mt-0.5 block text-xs text-fg-3">
-                {kind} · {item.members.map((member) => member.threadTitle).join(", ")}
+                {kind}
+                {heldKeys.has(entry.key) && " · guardado"} ·{" "}
+                {item.members.map((member) => member.threadTitle).join(", ")}
                 {age(createdAt(entry)) && ` · ${age(createdAt(entry))}`}
               </span>
             </span>
@@ -387,7 +413,9 @@ export function Caixa({ selected }: { selected: ThreadRef | null }) {
         >
           {groups(live).map((g) => renderGroup(g.id, g.title, g.items))}
           {dead.length > 0 && renderGroup("dead", NOT_RESUMABLE, dead)}
+          {heldOpen && renderGroup("held", "Guardados", heldItems)}
         </div>
+        {heldToggle}
       </div>
       <div className="min-w-0 flex-1 overflow-y-auto p-6 scrollbar-gutter-both">
         <p role="status" aria-live="polite" className="m-0 mb-3 text-xs text-fg-3">
@@ -403,6 +431,7 @@ export function Caixa({ selected }: { selected: ThreadRef | null }) {
             <p className="m-0 text-xs text-fg-3">
               {current.members[0]!.projectTitle}
               {current.members.length === 1 && ` · ${current.members[0]!.model}`}
+              {heldKeys.has(current.key) && " · guardado"}
             </p>
             {current.members.length > 1 ? (
               <GroupCard

@@ -7,6 +7,7 @@ import type { InboxEntry } from "~/state/inbox";
 
 const mocks = vi.hoisted(() => ({
   entries: [] as ReadonlyArray<unknown>,
+  held: new Set<string>(),
   respondToApproval: vi.fn(),
   respondToUserInput: vi.fn(),
   navigate: vi.fn(),
@@ -14,6 +15,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock("~/state/inbox", async (original) => ({
   ...(await original<typeof import("~/state/inbox")>()),
   useInbox: () => mocks.entries,
+  useHeldKeys: () => mocks.held,
 }));
 vi.mock("~/state/commands", () => ({
   respondToApproval: mocks.respondToApproval,
@@ -85,6 +87,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   mocks.respondToApproval.mockResolvedValue({ ok: true, value: undefined });
   mocks.entries = [];
+  mocks.held = new Set();
 });
 
 it("shows the supervisor's context below the request, and nothing without one", async () => {
@@ -360,5 +363,58 @@ describe("group card", () => {
 
     await expect.poll(() => screen.getByRole("option").elements().length).toBe(2);
     expect(mocks.respondToApproval).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("focus block", () => {
+  const holdOne = () => {
+    const held = approvalEntry("r2", "t2", "pwd");
+    mocks.entries = [approvalEntry("r1", "t1", "ls"), held];
+    mocks.held = new Set([held.key]);
+  };
+
+  it("keeps held requests out of the list until 'N guardados' opens them", async () => {
+    holdOne();
+    await using screen = await render(<Caixa selected={null} />);
+    await expect.poll(() => screen.getByRole("option").elements().length).toBe(1);
+
+    await userEvent.click(screen.getByRole("button", { name: "1 guardado" }));
+    await expect.poll(() => screen.getByRole("option").elements().length).toBe(2);
+    await expect
+      .poll(() => screen.getByRole("option").nth(1).element().textContent)
+      .toContain("guardado");
+  });
+
+  it("explains an inbox with only held requests", async () => {
+    const held = approvalEntry("r2", "t2", "pwd");
+    mocks.entries = [held];
+    mocks.held = new Set([held.key]);
+    await using screen = await render(<Caixa selected={null} />);
+    await expect.element(screen.getByText("Nada esperando por você")).toBeVisible();
+    await expect.element(screen.getByRole("button", { name: "1 guardado" })).toBeVisible();
+  });
+
+  it("opens the held section on a route that names a held request and selects it", async () => {
+    holdOne();
+    await using screen = await render(
+      <Caixa selected={{ environmentId: env, threadId: ThreadId.make("t2") }} />,
+    );
+    await expect
+      .element(screen.getByRole("button", { name: "1 guardado" }))
+      .toHaveAttribute("aria-expanded", "true");
+    const option = screen.getByRole("option").nth(1);
+    await expect.element(option).toHaveAttribute("aria-selected", "true");
+    await expect.poll(() => option.element().textContent).toContain("guardado");
+  });
+
+  it("lists the held requests when the block ends", async () => {
+    holdOne();
+    await using screen = await render(<Caixa selected={null} />);
+    await expect.poll(() => screen.getByRole("option").elements().length).toBe(1);
+
+    mocks.held = new Set();
+    await screen.rerender(<Caixa selected={null} />);
+    await expect.poll(() => screen.getByRole("option").elements().length).toBe(2);
+    await expect.element(screen.getByRole("button", { name: /guardado/ })).not.toBeInTheDocument();
   });
 });
