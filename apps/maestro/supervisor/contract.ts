@@ -63,6 +63,8 @@ export const FocusRequest = Schema.Struct({ minutes: Schema.Literals(FOCUS_MINUT
 
 export const Health = Schema.Struct({
   connection: Schema.Literals(["conectado", "desconectado", "sem acesso"]),
+  /** Haiku calls are paused until this time (budget or repeated failures). Absent when running. */
+  haikuPausedUntil: Schema.optional(Schema.Number),
 });
 export type Health = typeof Health.Type;
 
