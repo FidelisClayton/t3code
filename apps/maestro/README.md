@@ -8,7 +8,17 @@ Cliente web novo para o servidor do T3 Code (o servidor não muda). Roda ao lado
 cd apps/maestro && vp run dev   # ou: node scripts/dev.ts
 ```
 
-Sobe o servidor T3 em `127.0.0.1:13813` e o Maestro em `127.0.0.1:5773`. O Vite faz proxy de `/api`, `/ws`, `/oauth`, `/.well-known` e `/mcp` para o servidor, então o app usa uma origem só. Se uma das portas estiver ocupada, o script falha em vez de trocar de porta.
+Sobe o servidor T3 em `127.0.0.1:13813`, o supervisor em `127.0.0.1:13913` e o Maestro em `127.0.0.1:5773`. O Vite faz proxy de `/api`, `/ws`, `/oauth`, `/.well-known` e `/mcp` para o servidor e de `/supervisor` para o supervisor, então o app usa uma origem só. Se uma das portas estiver ocupada, o script falha em vez de trocar de porta.
+
+## Supervisor
+
+Um processo separado (`supervisor/main.ts`) que observa o servidor T3 como cliente só de leitura e escreve os textos que não dá para calcular: a linha "agora" de cada agente rodando, a linha de cada tarefa, o resumo de cada pedido na Caixa e o resumo "Desde que você saiu". Continua rodando com o navegador fechado. Se ele cair, `scripts/dev.ts` reinicia só ele; o servidor T3 e o Vite continuam.
+
+- **Dados:** `<worktree>/.t3/maestro/supervisor.sqlite`.
+- **O que vai para a Anthropic:** o supervisor chama o Haiku pelo `claude -p` com o seu login do Claude Code. Cada chamada leva o título do agente e da tarefa, o status, o passo do plano, o fim da última mensagem do agente (até 1.500 caracteres) e, num pedido, o comando ou a pergunta (até 500 caracteres), com segredos óbvios mascarados. Nenhum outro provedor recebe texto.
+- **Limite:** 60 chamadas por hora, no máximo 40 delas para linhas de agente. Ao bater no limite de uso, as chamadas pausam e o Maestro mostra os textos calculados.
+- **Nunca responde:** o supervisor não aprova nem responde nada. Ele só resume e marca pedidos urgentes.
+- **Fora do ar:** o Maestro mostra as linhas calculadas e "Supervisor fora do ar" na barra de cima. Uma linha do supervisor só aparece enquanto ainda corresponde ao estado do agente.
 
 ## Adicionar projeto e parear
 
@@ -32,7 +42,11 @@ Abra a URL de pareamento trocando a origem pela URL do launchpad, mantendo `/pai
 
 - **Painel** (`#/`): tarefas em andamento, o que cada agente está fazendo, "Você parou aqui" e "Desde que você saiu".
 - **Caixa de decisões** (`#/caixa`, ou `#/caixa/<ambiente>/<thread>` para um agente): todas as aprovações e perguntas pendentes, agrupadas por tarefa.
-- **Tarefa** (`#/p/<ambiente>/<projeto>/<aba>[/<thread>]`): chips dos agentes e as abas Conversa, Plano (só leitura) e Revisão (diff, commit, push e PR).
+- **Tarefa** (`#/p/<ambiente>/<projeto>/<aba>[/<thread>]`): chips dos agentes e as abas Conversa, Plano (só leitura), Revisão (diff, commit, push e PR) e Orquestração.
+- **Orquestração** (aba da tarefa, só quando ela tem um orquestrador): a árvore de sub-agentes do orquestrador, com pan e zoom, e a lista de eventos. Um nó abre a conversa do sub-agente, ou a Caixa quando ele espera. Sub-agentes aparecem aqui, não na barra lateral.
+- **Novo orquestrador**: em "Nova conversa", escolha "Orquestrador" e escreva o objetivo. O agente divide o objetivo e delega cada parte com `delegate_task`. O modo `auto` vem pré-selecionado quando o provedor oferece; um sub-agente nunca tem mais permissão que o orquestrador.
+- **Bloco de foco** (barra de cima): 25, 50 ou 90 minutos. Pedidos novos e não urgentes ficam em "N guardados" na Caixa até o bloco acabar. Pedidos de um orquestrador, de uma tarefa toda parada ou marcados como urgentes pelo supervisor aparecem na hora. Sem o supervisor, nada fica guardado ("Foco sem triagem").
+- **Pedidos iguais**: aprovações idênticas de agentes da mesma tarefa viram um cartão só, que responde a todos.
 - **Ao vivo**: o painel da direita, com agentes trabalhando e os detalhes da tarefa aberta.
 - **Onde eu estava?**: o cartão para retomar de onde você parou.
 
