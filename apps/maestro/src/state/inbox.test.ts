@@ -1,7 +1,13 @@
 import type { PendingThreadRequests } from "@t3tools/client-runtime/state/thread-requests";
 import { describe, expect, it } from "vite-plus/test";
 
-import { buildInboxEntries, inboxThreads, type InboxShell } from "./inbox";
+import {
+  buildInboxEntries,
+  groupInbox,
+  inboxThreads,
+  type InboxEntry,
+  type InboxShell,
+} from "./inbox";
 
 // A top-level thread that waits on nothing; each test overrides what it exercises.
 const shell = (id: string, patch: Record<string, unknown> = {}): InboxShell =>
@@ -133,5 +139,80 @@ describe("buildInboxEntries", () => {
       a: { approvals: [late, early], userInputs: [] },
     });
     expect(entries.map((entry) => entry.key)).toEqual(["env-1\u0000a:early", "env-1\u0000a:late"]);
+  });
+});
+
+describe("groupInbox", () => {
+  const entry = (
+    id: string,
+    patch: {
+      project?: string;
+      detail?: string | undefined;
+      approval?: Record<string, unknown>;
+    } = {},
+  ): InboxEntry =>
+    ({
+      key: `env-1:${id}:r`,
+      environmentId: "env-1",
+      threadId: id,
+      projectId: patch.project ?? "p1",
+      request: {
+        kind: "approval",
+        approval: {
+          requestId: `r-${id}`,
+          requestKind: "command",
+          detail: "detail" in patch ? patch.detail : "rm -rf dist",
+          options: [{ decision: "decline" }, { decision: "accept" }],
+          ...patch.approval,
+        },
+      },
+    }) as unknown as InboxEntry;
+  const sizes = (entries: ReadonlyArray<InboxEntry>, settled?: Set<string>) =>
+    groupInbox(entries, settled).map((item) => item.members.length);
+
+  it("groups identical approvals of one tarefa and keeps singles apart", () => {
+    expect(sizes([entry("a"), entry("b"), entry("c", { detail: "ls" })])).toEqual([2, 1]);
+  });
+
+  it("does not group across tarefas", () => {
+    expect(sizes([entry("a"), entry("b", { project: "p2" })])).toEqual([1, 1]);
+  });
+
+  it("treats rm -rf dist and rm -rf ../dist as different", () => {
+    expect(sizes([entry("a"), entry("b", { detail: "rm -rf ../dist" })])).toEqual([1, 1]);
+  });
+
+  it("ignores only leading and trailing whitespace", () => {
+    expect(sizes([entry("a"), entry("b", { detail: "  rm -rf dist\n" })])).toEqual([2]);
+    expect(
+      sizes([
+        entry("a", { detail: "echo ok\nrm -rf ~" }),
+        entry("b", { detail: "echo ok rm -rf ~" }),
+      ]),
+    ).toEqual([1, 1]);
+  });
+
+  it("keeps different pushHooks, fullAccessOverride, reason or offered decisions apart", () => {
+    expect(sizes([entry("a"), entry("b", { approval: { pushHooks: { hooks: [] } } })])).toEqual([
+      1, 1,
+    ]);
+    expect(
+      sizes([entry("a"), entry("b", { approval: { fullAccessOverride: "ask_rule" } })]),
+    ).toEqual([1, 1]);
+    expect(sizes([entry("a"), entry("b", { approval: { reason: "why" } })])).toEqual([1, 1]);
+    expect(
+      sizes([entry("a"), entry("b", { approval: { options: [{ decision: "accept" }] } })]),
+    ).toEqual([1, 1]);
+  });
+
+  it("never groups approvals without detail", () => {
+    expect(sizes([entry("a", { detail: undefined }), entry("b", { detail: undefined })])).toEqual([
+      1, 1,
+    ]);
+  });
+
+  it("splits members already answered from a later identical request", () => {
+    const entries = [entry("a"), entry("b"), entry("c")];
+    expect(sizes(entries, new Set([entries[0]!.key, entries[1]!.key]))).toEqual([2, 1]);
   });
 });

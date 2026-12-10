@@ -1,6 +1,6 @@
 import type { ProviderApprovalOption } from "@t3tools/contracts";
 import { ShieldQuestion, TriangleAlert } from "lucide-react";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 
 import { Button } from "~/components/ui/button";
 import { useShortcuts } from "~/lib/keys";
@@ -28,11 +28,14 @@ export function ApprovalCard({
   approval,
   onRespond,
   variant = "inline",
+  agents,
 }: {
   approval: ThreadPendingApproval;
   onRespond: (decision: Decision) => Promise<CommandResult>;
   /** `page` (the Caixa) picks with digits and confirms with Enter; `inline` answers on click. */
   variant?: "inline" | "page";
+  /** On a group card: the agents the answer reaches, with their results. */
+  agents?: ReactNode;
 }) {
   const [responding, setResponding] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -77,6 +80,7 @@ export function ApprovalCard({
           {approval.detail}
         </pre>
       )}
+      {agents}
       {approval.reason && <p className="m-0 text-[13px] text-fg-2">{approval.reason}</p>}
       {approval.pushHooks && (
         <dl className="m-0 space-y-0.5 text-xs">

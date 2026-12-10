@@ -1,5 +1,5 @@
 import { EnvironmentId, ProjectId, RuntimeRequestId, ThreadId } from "@t3tools/contracts";
-import { beforeEach, expect, it, vi } from "vite-plus/test";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 
 import { render } from "../../test/render";
@@ -11,7 +11,10 @@ const mocks = vi.hoisted(() => ({
   respondToUserInput: vi.fn(),
   navigate: vi.fn(),
 }));
-vi.mock("~/state/inbox", () => ({ useInbox: () => mocks.entries }));
+vi.mock("~/state/inbox", async (original) => ({
+  ...(await original<typeof import("~/state/inbox")>()),
+  useInbox: () => mocks.entries,
+}));
 vi.mock("~/state/commands", () => ({
   respondToApproval: mocks.respondToApproval,
   respondToUserInput: mocks.respondToUserInput,
@@ -24,7 +27,12 @@ vi.mock("~/router", async (original) => ({
 import { Caixa } from "./Caixa";
 
 const env = EnvironmentId.make("env");
-const approvalEntry = (id: string, thread: string, detail: string): InboxEntry => ({
+const approvalEntry = (
+  id: string,
+  thread: string,
+  detail: string,
+  approval: Record<string, unknown> = {},
+): InboxEntry => ({
   key: `env:${thread}:${id}`,
   environmentId: env,
   threadId: ThreadId.make(thread),
@@ -45,6 +53,7 @@ const approvalEntry = (id: string, thread: string, detail: string): InboxEntry =
         { decision: "decline", label: "Recusar" },
         { decision: "accept", label: "Aprovar" },
       ],
+      ...approval,
     },
   },
 });
@@ -225,4 +234,119 @@ it("links an open entry to the conversa", async () => {
   await expect
     .element(screen.getByRole("link", { name: "Abrir a conversa" }))
     .toHaveAttribute("href", "#/p/env/p1/conversa/t1");
+});
+
+describe("group card", () => {
+  const same = (id: string, thread: string, approval: Record<string, unknown> = {}) =>
+    approvalEntry(id, thread, "rm -rf dist", {
+      options: [
+        { decision: "decline", label: "Recusar" },
+        { decision: "acceptForSession", label: "Aprovar nesta sessão" },
+        { decision: "accept", label: "Aprovar" },
+      ],
+      ...approval,
+    });
+  const members = (screen: Awaited<ReturnType<typeof render>>) =>
+    screen.getByRole("list", { name: "Agentes do grupo" });
+
+  it("shows two identical approvals as one card that offers only Aprovar and Recusar", async () => {
+    mocks.entries = [same("r1", "t1"), same("r2", "t2"), approvalEntry("r3", "t3", "ls")];
+    await using screen = await render(<Caixa selected={null} />);
+
+    await expect.element(screen.getByRole("option")).toHaveLength(2);
+    await expect.element(members(screen).getByText("Agente t1")).toBeVisible();
+    await expect.element(members(screen).getByText("Agente t2")).toBeVisible();
+    await expect.element(screen.getByRole("button", { name: /Recusar/ })).toBeVisible();
+    await expect.element(screen.getByRole("button", { name: /Aprovar$/ })).toBeVisible();
+    await expect
+      .element(screen.getByRole("button", { name: /Aprovar nesta sessão/ }))
+      .not.toBeInTheDocument();
+  });
+
+  it("sends the digit's decision once per member on Enter", async () => {
+    mocks.entries = [same("r1", "t1"), same("r2", "t2")];
+    await using _screen = await render(<Caixa selected={null} />);
+
+    await userEvent.keyboard("2");
+    await userEvent.keyboard("{Enter}");
+
+    await expect.poll(() => mocks.respondToApproval.mock.calls.length).toBe(2);
+    expect(mocks.respondToApproval).toHaveBeenCalledWith(
+      { environmentId: env, threadId: "t1" },
+      "r1",
+      "accept",
+    );
+    expect(mocks.respondToApproval).toHaveBeenCalledWith(
+      { environmentId: env, threadId: "t2" },
+      "r2",
+      "accept",
+    );
+  });
+
+  it("counts a failed send as done when the request is no longer pending", async () => {
+    let fail!: (result: unknown) => void;
+    mocks.respondToApproval
+      .mockResolvedValueOnce({ ok: true, value: undefined })
+      .mockReturnValueOnce(new Promise((resolve) => (fail = resolve)));
+    mocks.entries = [same("r1", "t1"), same("r2", "t2")];
+    await using screen = await render(<Caixa selected={null} />);
+
+    await userEvent.keyboard("2");
+    await userEvent.keyboard("{Enter}");
+    await expect.poll(() => mocks.respondToApproval.mock.calls.length).toBe(2);
+    // The second request left the inbox before its send reported the failure.
+    mocks.entries = [same("r1", "t1")];
+    await screen.rerender(<Caixa selected={null} />);
+    fail({ ok: false, error: "Já respondido" });
+
+    // r2 does not come back as a card, and its failure is not shown as an error.
+    await expect.element(screen.getByRole("option")).toHaveLength(1);
+    await expect.element(screen.getByText("Já respondido")).not.toBeInTheDocument();
+  });
+
+  it("returns a failed member that is still pending as its own card", async () => {
+    mocks.respondToApproval
+      .mockResolvedValueOnce({ ok: true, value: undefined })
+      .mockResolvedValueOnce({ ok: false, error: "Servidor fora do ar" });
+    mocks.entries = [same("r1", "t1"), same("r2", "t2")];
+    await using screen = await render(<Caixa selected={null} />);
+
+    await userEvent.keyboard("2");
+    await userEvent.keyboard("{Enter}");
+
+    await expect.poll(() => screen.getByRole("option").elements().length).toBe(2);
+  });
+
+  it("does not send a not_resumable member and links it to the conversa", async () => {
+    mocks.entries = [same("r1", "t1"), same("r2", "t2", { responseCapability: "not_resumable" })];
+    await using screen = await render(<Caixa selected={null} />);
+
+    await userEvent.keyboard("2");
+    await userEvent.keyboard("{Enter}");
+
+    await expect.poll(() => mocks.respondToApproval.mock.calls.length).toBe(1);
+    expect(mocks.respondToApproval).toHaveBeenCalledWith(
+      { environmentId: env, threadId: "t1" },
+      "r1",
+      "accept",
+    );
+    await expect
+      .element(members(screen).getByRole("link", { name: "abrir conversa" }))
+      .toHaveAttribute("href", "#/p/env/p1/conversa/t2");
+    await expect.element(members(screen).getByText("Respondido")).toHaveLength(1);
+  });
+
+  it("answers a third identical request that arrives after confirm only when asked", async () => {
+    mocks.entries = [same("r1", "t1"), same("r2", "t2")];
+    await using screen = await render(<Caixa selected={null} />);
+    await userEvent.keyboard("2");
+    await userEvent.keyboard("{Enter}");
+    await expect.poll(() => mocks.respondToApproval.mock.calls.length).toBe(2);
+
+    mocks.entries = [same("r1", "t1"), same("r2", "t2"), same("r3", "t3")];
+    await screen.rerender(<Caixa selected={null} />);
+
+    await expect.poll(() => screen.getByRole("option").elements().length).toBe(2);
+    expect(mocks.respondToApproval).toHaveBeenCalledTimes(2);
+  });
 });

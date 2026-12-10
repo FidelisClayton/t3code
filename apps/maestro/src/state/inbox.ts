@@ -150,6 +150,61 @@ export function buildInboxEntries(
   return entries.toSorted((a, b) => a.projectTitle.localeCompare(b.projectTitle));
 }
 
+/** One card: a single request, or two or more identical approvals answered together (KTD12). */
+export interface InboxItem {
+  /** A single entry's key, or `group:` plus the first member's key. */
+  readonly key: string;
+  readonly members: ReadonlyArray<InboxEntry>;
+}
+
+/**
+ * Same tarefa, kind, offered decisions, `detail`, `reason`, `pushHooks` and `fullAccessOverride`.
+ * Only the ends of `detail` and `reason` are trimmed: an inner newline separates shell commands.
+ * `settled` members (already answered) group apart from requests that arrive later.
+ */
+function groupKey(entry: InboxEntry, settled: ReadonlySet<string>): string | null {
+  if (entry.request.kind !== "approval") return null;
+  const { approval } = entry.request;
+  const detail = approval.detail?.trim();
+  if (!detail) return null;
+  return JSON.stringify([
+    entry.environmentId,
+    entry.projectId,
+    approval.requestKind,
+    approval.options?.map((option) => option.decision).toSorted() ?? null,
+    detail,
+    approval.reason?.trim() ?? null,
+    approval.pushHooks ?? null,
+    approval.fullAccessOverride ?? null,
+    settled.has(entry.key),
+  ]);
+}
+
+/** Run on the visible entries; a group sits where its first member sits. */
+export function groupInbox(
+  entries: ReadonlyArray<InboxEntry>,
+  settled: ReadonlySet<string> = new Set(),
+): ReadonlyArray<InboxItem> {
+  const byKey = new Map<string, InboxEntry[]>();
+  for (const entry of entries) {
+    const key = groupKey(entry, settled);
+    if (key !== null) byKey.set(key, [...(byKey.get(key) ?? []), entry]);
+  }
+  const items: InboxItem[] = [];
+  const emitted = new Set<string>();
+  for (const entry of entries) {
+    const key = groupKey(entry, settled);
+    const members = key === null ? undefined : byKey.get(key);
+    if (!members || members.length < 2) {
+      items.push({ key: entry.key, members: [entry] });
+    } else if (!emitted.has(key!)) {
+      emitted.add(key!);
+      items.push({ key: `group:${entry.key}`, members });
+    }
+  }
+  return items;
+}
+
 const waitingThreadsAtom = Atom.make((get) =>
   inboxThreads(get(environmentThreadShells.threadShellsAtom)),
 );

@@ -1,3 +1,4 @@
+import type { ProviderApprovalDecision } from "@t3tools/contracts";
 import * as DateTime from "effect/DateTime";
 import { useEffect, useRef, useState } from "react";
 
@@ -6,8 +7,8 @@ import { QuestionCard } from "~/components/QuestionCard";
 import { StatusGlyph } from "~/components/parts";
 import { useShortcuts } from "~/lib/keys";
 import { cn } from "~/lib/utils";
-import { respondToApproval, respondToUserInput } from "~/state/commands";
-import { useInbox, type InboxEntry } from "~/state/inbox";
+import { respondToApproval, respondToUserInput, type CommandResult } from "~/state/commands";
+import { groupInbox, useInbox, type InboxEntry, type InboxItem } from "~/state/inbox";
 import { buildHash, navigate } from "~/router";
 import type { ThreadRef } from "~/state/thread";
 
@@ -17,6 +18,8 @@ const isDead = (entry: InboxEntry) =>
   entry.request.kind === "approval"
     ? entry.request.approval.responseCapability === "not_resumable"
     : entry.request.kind === "input" && entry.request.input.responseCapability === "not_resumable";
+
+const isDeadItem = (item: InboxItem) => item.members.every(isDead);
 
 const createdAt = (entry: InboxEntry) =>
   entry.request.kind === "approval"
@@ -35,6 +38,13 @@ function summary(entry: InboxEntry): { text: string; kind: string } {
     return { text: request.input.questions[0]?.question ?? "Pergunta", kind: "Pergunta" };
   }
   return { text: "Esperando você", kind: "Abrir conversa" };
+}
+
+function itemSummary(item: InboxItem) {
+  const base = summary(item.members[0]!);
+  return item.members.length > 1
+    ? { text: base.text, kind: `${base.kind} · ${item.members.length} agentes` }
+    : base;
 }
 
 function age(iso: string | null): string {
@@ -104,18 +114,90 @@ function Card({ entry, track }: { entry: InboxEntry; track: Track }) {
   );
 }
 
+type Outcome = "sending" | "done" | "notSent";
+
+const OUTCOME_TEXT: Record<Outcome, string> = {
+  sending: "Enviando…",
+  done: "Respondido",
+  notSent: "Não enviado",
+};
+
+/** A group offers only the plain answers; session-wide ones stay on single cards. */
+const GROUP_DECISIONS = new Set(["accept", "decline"]);
+
+function GroupCard({
+  item,
+  outcomes,
+  respond,
+}: {
+  item: InboxItem;
+  outcomes: Record<string, Outcome>;
+  respond: (item: InboxItem, decision: ProviderApprovalDecision) => Promise<CommandResult>;
+}) {
+  const approvals = item.members.map((member) =>
+    member.request.kind === "approval" ? member.request.approval : null,
+  );
+  const head = approvals[0]!;
+  return (
+    <ApprovalCard
+      variant="page"
+      approval={{
+        ...head!,
+        options: (head!.options ?? []).filter((option) => GROUP_DECISIONS.has(option.decision)),
+        responseCapability: item.members.some((member) => !isDead(member))
+          ? "live"
+          : "not_resumable",
+      }}
+      onRespond={(decision) => respond(item, decision)}
+      agents={
+        <ul aria-label="Agentes do grupo" className="m-0 flex list-none flex-col gap-1 p-0 text-xs">
+          {item.members.map((member) => {
+            const outcome = outcomes[member.key];
+            return (
+              <li key={member.key} className="flex flex-wrap items-center gap-x-2">
+                <span className="font-medium">{member.threadTitle}</span>
+                <span className="text-fg-3">{member.projectTitle}</span>
+                {(outcome ? OUTCOME_TEXT[outcome] : null) && (
+                  <span className="text-fg-3">{OUTCOME_TEXT[outcome!]}</span>
+                )}
+                {(outcome === "notSent" || (!outcome && isDead(member))) && (
+                  <a href={conversaHref(member)} className="text-accent-ink underline">
+                    abrir conversa
+                  </a>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      }
+    />
+  );
+}
+
 export function Caixa({ selected }: { selected: ThreadRef | null }) {
   const inbox = useInbox();
+  // Group members already sent, so a later identical request stays a card of its own.
+  const [outcomes, setOutcomes] = useState<Record<string, Outcome>>({});
+  const grouped = groupInbox(inbox, new Set(Object.keys(outcomes)));
   // Live requests first, the dead ones in their own group; j/k walk the list as shown.
-  const entries = [...inbox.filter((e) => !isDead(e)), ...inbox.filter(isDead)];
+  const entries = [...grouped.filter((e) => !isDeadItem(e)), ...grouped.filter(isDeadItem)];
+  // The pending requests at the moment a send reports back (KTD12 reads results from them).
+  const latest = useRef(inbox);
+  useEffect(() => {
+    latest.current = inbox;
+  });
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
   const [resolvedElsewhere, setResolvedElsewhere] = useState(false);
-  const previous = useRef<InboxEntry[]>([]);
+  const previous = useRef<InboxItem[]>([]);
   // Requests answered here, so their disappearance is not reported as "elsewhere".
   const answeredHere = useRef(new Set<string>());
 
   const forThread = (ref: Pick<InboxEntry, "environmentId" | "threadId">) =>
-    entries.find((e) => e.environmentId === ref.environmentId && e.threadId === ref.threadId);
+    entries.find((item) =>
+      item.members.some(
+        (e) => e.environmentId === ref.environmentId && e.threadId === ref.threadId,
+      ),
+    );
   const current =
     entries.find((e) => e.key === selectedKey) ?? (selected && forThread(selected)) ?? entries[0];
 
@@ -125,7 +207,7 @@ export function Caixa({ selected }: { selected: ThreadRef | null }) {
   if (seenRoute !== routeId) {
     setSeenRoute(routeId);
     const target = selected && forThread(selected);
-    if (target && current?.threadId !== target.threadId) setSelectedKey(target.key);
+    if (target && target !== current) setSelectedKey(target.key);
   }
 
   // R14: the selected request left the inbox; move to the next one and say so.
@@ -134,7 +216,8 @@ export function Caixa({ selected }: { selected: ThreadRef | null }) {
     const keys = entries.map((e) => e.key);
     if (lastKey.current !== null && !keys.includes(lastKey.current)) {
       const gone = previous.current.find((e) => e.key === lastKey.current);
-      const sameThread = gone?.request.kind === "open" ? forThread(gone) : undefined;
+      const sameThread =
+        gone?.members[0]!.request.kind === "open" ? forThread(gone.members[0]!) : undefined;
       if (sameThread) {
         // The thread's placeholder became its real request: keep it selected, say nothing.
         setSelectedKey(sameThread.key);
@@ -154,7 +237,9 @@ export function Caixa({ selected }: { selected: ThreadRef | null }) {
       navigate(
         {
           name: "caixa",
-          ref: next ? { environmentId: next.environmentId, threadId: next.threadId } : null,
+          ref: next
+            ? { environmentId: next.members[0]!.environmentId, threadId: next.members[0]!.threadId }
+            : null,
         },
         { replace: true },
       );
@@ -164,6 +249,48 @@ export function Caixa({ selected }: { selected: ThreadRef | null }) {
     }
     previous.current = entries;
   });
+
+  /** One `respondToApproval` per member shown now; each result is read from the live requests. */
+  async function answerGroup(
+    item: InboxItem,
+    decision: ProviderApprovalDecision,
+  ): Promise<CommandResult> {
+    const sendable = item.members.filter((member) => !isDead(member));
+    answeredHere.current.add(item.key);
+    setOutcomes((all) => ({
+      ...all,
+      ...Object.fromEntries(
+        item.members.map((m) => [m.key, isDead(m) ? "notSent" : "sending"] as const),
+      ),
+    }));
+    const sent = await Promise.all(
+      sendable.map(async (member) => {
+        const approval = member.request.kind === "approval" ? member.request.approval : null;
+        const ref = { environmentId: member.environmentId, threadId: member.threadId };
+        return { member, result: await respondToApproval(ref, approval!.requestId, decision) };
+      }),
+    );
+    const stillPending = new Set(latest.current.map((entry) => entry.key));
+    // A failed member that is no longer pending was answered elsewhere: done. Otherwise it
+    // leaves the group and shows as a card of its own.
+    const returned = sent.filter(
+      ({ result, member }) => !result.ok && stillPending.has(member.key),
+    );
+    setOutcomes((all) => {
+      const next = { ...all };
+      for (const { member, result } of sent) {
+        if (!result.ok && stillPending.has(member.key)) delete next[member.key];
+        else next[member.key] = "done";
+      }
+      return next;
+    });
+    if (returned.length === sendable.length && sendable.length > 0) {
+      answeredHere.current.delete(item.key);
+      const failed = returned[0]!.result;
+      return failed.ok ? failed : { ok: false, error: failed.error };
+    }
+    return { ok: true, value: undefined };
+  }
 
   function move(step: number) {
     if (entries.length === 0) return;
@@ -195,36 +322,41 @@ export function Caixa({ selected }: { selected: ThreadRef | null }) {
     );
   }
 
-  const groups = (list: InboxEntry[]) =>
-    [...new Set(list.map((e) => `${e.environmentId}:${e.projectId}`))].map((id) => ({
+  const projectOf = (item: InboxItem) => {
+    const { environmentId, projectId } = item.members[0]!;
+    return `${environmentId}:${projectId}`;
+  };
+  const groups = (list: InboxItem[]) =>
+    [...new Set(list.map(projectOf))].map((id) => ({
       id,
-      title: list.find((e) => `${e.environmentId}:${e.projectId}` === id)!.projectTitle,
-      items: list.filter((e) => `${e.environmentId}:${e.projectId}` === id),
+      title: list.find((item) => projectOf(item) === id)!.members[0]!.projectTitle,
+      items: list.filter((item) => projectOf(item) === id),
     }));
-  const live = entries.filter((e) => !isDead(e));
-  const dead = entries.filter(isDead);
-  const optionId = (entry: InboxEntry) => `caixa-${entry.key}`;
+  const live = entries.filter((e) => !isDeadItem(e));
+  const dead = entries.filter(isDeadItem);
+  const optionId = (item: InboxItem) => `caixa-${item.key}`;
 
-  const renderGroup = (id: string, title: string, items: InboxEntry[]) => (
+  const renderGroup = (id: string, title: string, items: InboxItem[]) => (
     <div key={id} role="group" aria-labelledby={`caixa-g-${id}`}>
       <h2 id={`caixa-g-${id}`} className="m-0 px-4 pt-4 pb-1 text-xs font-medium text-fg-3">
         {title}
       </h2>
-      {items.map((entry) => {
-        const { text, kind } = summary(entry);
+      {items.map((item) => {
+        const { text, kind } = itemSummary(item);
+        const entry = item.members[0]!;
         return (
           <div
-            key={entry.key}
-            id={optionId(entry)}
+            key={item.key}
+            id={optionId(item)}
             role="option"
-            aria-selected={entry === current}
+            aria-selected={item === current}
             onClick={() => {
-              setSelectedKey(entry.key);
+              setSelectedKey(item.key);
               setResolvedElsewhere(false);
             }}
             className={cn(
               "flex cursor-default items-start gap-2.5 border-y border-line px-4 py-2.5",
-              entry === current ? "bg-accent-wash" : "hover:bg-hover",
+              item === current ? "bg-accent-wash" : "hover:bg-hover",
             )}
           >
             <span className="mt-1">
@@ -233,7 +365,7 @@ export function Caixa({ selected }: { selected: ThreadRef | null }) {
             <span className="min-w-0 flex-1">
               <span className="block truncate font-medium">{text}</span>
               <span className="mt-0.5 block text-xs text-fg-3">
-                {kind} · {entry.threadTitle}
+                {kind} · {item.members.map((member) => member.threadTitle).join(", ")}
                 {age(createdAt(entry)) && ` · ${age(createdAt(entry))}`}
               </span>
             </span>
@@ -263,21 +395,35 @@ export function Caixa({ selected }: { selected: ThreadRef | null }) {
         </p>
         {current && (
           <div className="mx-auto flex max-w-[640px] flex-col gap-3">
-            <h2 className="m-0 text-[15px] font-semibold">{current.threadTitle}</h2>
+            <h2 className="m-0 text-[15px] font-semibold">
+              {current.members.length > 1
+                ? `${current.members.length} agentes pedem a mesma ação`
+                : current.members[0]!.threadTitle}
+            </h2>
             <p className="m-0 text-xs text-fg-3">
-              {current.projectTitle} · {current.model}
+              {current.members[0]!.projectTitle}
+              {current.members.length === 1 && ` · ${current.members[0]!.model}`}
             </p>
-            <Card
-              key={current.key}
-              entry={current}
-              track={async (answer) => {
-                const { key } = current;
-                answeredHere.current.add(key);
-                const result = await answer;
-                if (!result.ok) answeredHere.current.delete(key);
-                return result;
-              }}
-            />
+            {current.members.length > 1 ? (
+              <GroupCard
+                key={current.key}
+                item={current}
+                outcomes={outcomes}
+                respond={answerGroup}
+              />
+            ) : (
+              <Card
+                key={current.key}
+                entry={current.members[0]!}
+                track={async (answer) => {
+                  const { key } = current;
+                  answeredHere.current.add(key);
+                  const result = await answer;
+                  if (!result.ok) answeredHere.current.delete(key);
+                  return result;
+                }}
+              />
+            )}
           </div>
         )}
       </div>
