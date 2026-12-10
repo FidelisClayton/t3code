@@ -351,6 +351,24 @@ describe("group card", () => {
     await expect.element(members(screen).getByText("Respondido")).toHaveLength(1);
   });
 
+  it("does not say 'elsewhere' while an answered group's members leave one by one", async () => {
+    mocks.respondToApproval.mockResolvedValue({ ok: true, value: undefined });
+    mocks.entries = [same("r1", "t1"), same("r2", "t2")];
+    await using screen = await render(<Caixa selected={null} />);
+    await userEvent.keyboard("2");
+    await userEvent.keyboard("{Enter}");
+    await expect.poll(() => mocks.respondToApproval.mock.calls.length).toBe(2);
+
+    mocks.entries = [same("r2", "t2")];
+    await screen.rerender(<Caixa selected={null} />);
+    await expect.element(screen.getByRole("option")).toHaveLength(1);
+    mocks.entries = [];
+    await screen.rerender(<Caixa selected={null} />);
+
+    await expect.element(screen.getByText("Nada esperando por você")).toBeVisible();
+    await expect.element(screen.getByText(/Respondido em outro lugar/)).not.toBeInTheDocument();
+  });
+
   it("answers a third identical request that arrives after confirm only when asked", async () => {
     mocks.entries = [same("r1", "t1"), same("r2", "t2")];
     await using screen = await render(<Caixa selected={null} />);

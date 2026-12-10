@@ -72,9 +72,13 @@ export function applyDelta(state: SupervisorState, delta: StreamDelta): Supervis
     case "verdict":
       return { ...state, verdicts: { ...state.verdicts, [delta.row.requestId]: delta.row } };
     case "transition":
-      return { ...state, transitions: [...state.transitions, delta.row] };
+      return state.transitions.some((row) => row.id === delta.row.id)
+        ? state
+        : { ...state, transitions: [...state.transitions, delta.row] };
     case "recap":
-      return { ...state, recaps: [...state.recaps, delta.row] };
+      return state.recaps.some((row) => row.id === delta.row.id)
+        ? state
+        : { ...state, recaps: [...state.recaps, delta.row] };
     case "focus":
       return { ...state, focus: delta.focus };
     case "health":
@@ -116,6 +120,12 @@ export function unavailableReason(state: SupervisorState): string | null {
     return `Chamadas ao Haiku pausadas até ${clock.format(state.health.haikuPausedUntil)}`;
   }
   return null;
+}
+
+/** Why the event list cannot be trusted: it needs the stream, not Haiku. */
+export function historyUnavailableReason(state: SupervisorState): string | null {
+  const { haikuPausedUntil: _paused, ...health } = state.health;
+  return unavailableReason({ ...state, health });
 }
 
 /** "há 3 min" for a supervisor line written at `at` (epoch ms). */

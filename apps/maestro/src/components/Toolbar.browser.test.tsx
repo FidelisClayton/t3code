@@ -137,6 +137,13 @@ describe("FocusControl", () => {
     await expect.element(screen.getByRole("button", { name: "Foco" })).toBeVisible();
   });
 
+  it("counts a block that starts later from the current clock", async () => {
+    await using screen = await shown();
+    vi.setSystemTime(T0 + 10 * 60_000);
+    withFocus({ startedAt: T0 + 10 * 60_000, endsAt: T0 + 35 * 60_000, endedAt: null });
+    await expect.element(screen.getByText("Foco · 25 min")).toBeVisible();
+  });
+
   it("tells the user when the supervisor refuses the request", async () => {
     fetchMock.mockResolvedValue({ ok: false });
     await using screen = await shown();

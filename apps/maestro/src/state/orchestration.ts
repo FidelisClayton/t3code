@@ -12,7 +12,7 @@ import { environmentThreadDetails, environmentThreadShells, threadFamilies } fro
 import { agentLine, rollupStatus, type AgentShell } from "./projects";
 import { appAtomRegistry } from "./registry";
 import { resolveThreadStatus, type ThreadStatus } from "./status";
-import { unavailableReason, useSupervisor, type SupervisorState } from "./supervisor";
+import { historyUnavailableReason, useSupervisor, type SupervisorState } from "./supervisor";
 
 /** Set by `startThread` in commands.ts when Clayton starts an orchestrator (KTD9). */
 export const ORCHESTRATOR_TAG = "maestro-orquestrador";
@@ -455,7 +455,7 @@ export function useOrchestration(
         titles,
         transitions: supervisor.transitions,
       }),
-      historyUnavailable: unavailableReason(supervisor),
+      historyUnavailable: historyUnavailableReason(supervisor),
     };
   }, [all, environmentId, orchestratorId, projection, supervisor, now]);
 }

@@ -166,6 +166,32 @@ describe("splitFocus", () => {
     expect(split([open], [at(OLD) as InboxShell, busy]).held).toEqual([]);
   });
 
+  it("releases an open request whose shell's pending id has an urgent or failed verdict", () => {
+    const open = () =>
+      ({ ...entry("a", "open"), request: { kind: "open" } }) as unknown as InboxEntry;
+    const at = (id: string) =>
+      ({
+        ...waiting("a"),
+        source: {
+          activityRunStatus: "running",
+          pendingRuntimeRequest: { id, createdAt: DateTime.makeUnsafe(NEW) },
+        },
+      }) as unknown as InboxShell;
+    const verdicts = (requestId: string, verdict: Verdict["verdict"]) => ({
+      [requestId]: { requestId, threadId: "a", verdict, updatedAt: 0 } as Verdict,
+    });
+    for (const verdict of ["urgent", "failed"] as const) {
+      expect(split([open()], [at("p"), busy], { verdicts: verdicts("p", verdict) }).held).toEqual(
+        [],
+      );
+    }
+    expect(split([open()], [at("p"), busy]).held).toEqual(["env:a:open"]);
+  });
+
+  it("holds a plain agent's request while the tarefa's orchestrator is working", () => {
+    expect(split([entry("a", "r")], [waiting("a"), orchestrator()]).held).toEqual(["env:a:r"]);
+  });
+
   it("never groups a held approval with a visible identical one", () => {
     const { visible, held } = splitFocus({
       entries: [entry("a", "old", OLD, "rm x"), entry("b", "new", NEW, "rm x")],

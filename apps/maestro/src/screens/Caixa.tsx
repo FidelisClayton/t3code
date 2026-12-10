@@ -268,7 +268,9 @@ export function Caixa({ selected }: { selected: ThreadRef | null }) {
     decision: ProviderApprovalDecision,
   ): Promise<CommandResult> {
     const sendable = item.members.filter((member) => !isDead(member));
-    answeredHere.current.add(item.key);
+    // Members leave one at a time, so each key a card may carry on the way counts as answered here.
+    const marks = [item.key, ...sendable.flatMap((m) => [m.key, `group:${m.key}`])];
+    for (const mark of marks) answeredHere.current.add(mark);
     setOutcomes((all) => ({
       ...all,
       ...Object.fromEntries(
@@ -297,7 +299,7 @@ export function Caixa({ selected }: { selected: ThreadRef | null }) {
       return next;
     });
     if (returned.length === sendable.length && sendable.length > 0) {
-      answeredHere.current.delete(item.key);
+      for (const mark of marks) answeredHere.current.delete(mark);
       const failed = returned[0]!.result;
       return failed.ok ? failed : { ok: false, error: failed.error };
     }

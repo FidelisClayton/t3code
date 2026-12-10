@@ -18,8 +18,14 @@ export function FocusControl() {
   const [now, setNow] = useState(Date.now);
   useEffect(() => {
     if (focus === null) return;
-    const timer = setInterval(() => setNow(Date.now()), 15_000);
-    return () => clearInterval(timer);
+    // A block that starts later must count from the current clock, not from the last tick.
+    const tick = () => setNow(Date.now());
+    const first = setTimeout(tick, 0);
+    const timer = setInterval(tick, 15_000);
+    return () => {
+      clearTimeout(first);
+      clearInterval(timer);
+    };
   }, [focus]);
 
   async function run(request: Promise<boolean>) {

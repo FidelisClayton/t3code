@@ -33,6 +33,7 @@ import {
   threadEnvironment,
   vcsActionManager,
 } from "./atoms";
+import { ORCHESTRATOR_TAG } from "./orchestration";
 import { appAtomRegistry } from "./registry";
 
 /** What a command settles to. Callers show `error` and decide what to keep or re-enable. */
@@ -48,8 +49,6 @@ export interface ThreadRef {
 
 // New threads ask before acting: the contracts default is full access, which never asks.
 const NEW_THREAD_RUNTIME_MODE: RuntimeMode = "approval-required";
-/** Marks an orchestrator thread for the Orquestração tab. */
-const ORCHESTRATOR_TAG = "maestro-orquestrador";
 const NEW_THREAD_INTERACTION_MODE = "default";
 const TITLE_MAX_LENGTH = 60;
 

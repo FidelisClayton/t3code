@@ -9,6 +9,7 @@ import {
   OFFLINE,
   sessionRecap,
   startSupervisor,
+  historyUnavailableReason,
   unavailableReason,
   type SupervisorState,
 } from "./supervisor";
@@ -64,6 +65,22 @@ describe("applyDelta", () => {
     });
     const removed = applyDelta(tarefa, { kind: "removed", threadId: "t1" });
     expect(Object.keys(removed.summaries)).toEqual(["tarefa:p1"]);
+  });
+  it("drops a transition or recap row the stream already delivered", () => {
+    const transition = {
+      id: 1,
+      threadId: "t1",
+      projectId: "p1",
+      from: "running",
+      to: "done",
+      at: 1,
+    } as unknown as SupervisorState["transitions"][number];
+    let next = applyDelta(live, { kind: "transition", row: transition });
+    next = applyDelta(next, { kind: "transition", row: transition });
+    next = applyDelta(next, { kind: "recap", row: recap(1, 5) });
+    next = applyDelta(next, { kind: "recap", row: recap(1, 5) });
+    expect(next.transitions).toHaveLength(1);
+    expect(next.recaps).toHaveLength(1);
   });
   it("appends recaps and updates health", () => {
     const next = applyDelta(live, { kind: "recap", row: recap(1, 5) });
@@ -199,5 +216,16 @@ describe("startSupervisor", () => {
     vi.advanceTimersByTime(60_000);
     expect(FakeSource.all[0]!.closed).toBe(true);
     expect(post).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("historyUnavailableReason", () => {
+  it("ignores a Haiku pause but reports a lost stream or T3 connection", () => {
+    const paused = { ...live, health: { connection: "conectado", haikuPausedUntil: 5 } } as const;
+    expect(historyUnavailableReason(paused)).toBeNull();
+    expect(historyUnavailableReason({ ...live, connected: false })).not.toBeNull();
+    expect(
+      historyUnavailableReason({ ...live, health: { connection: "sem acesso" } }),
+    ).not.toBeNull();
   });
 });

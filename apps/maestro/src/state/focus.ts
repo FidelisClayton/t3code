@@ -5,9 +5,8 @@ import { Atom } from "effect/reactivity";
 
 import type { Focus, Verdict } from "../../supervisor/contract.ts";
 import type { InboxEntry, InboxShell } from "./inbox";
+import { ORCHESTRATOR_TAG } from "./orchestration";
 import { supervisorAtom } from "./supervisor";
-
-const ORCHESTRATOR_TAG = "maestro-orquestrador";
 
 export interface FocusInput {
   readonly entries: ReadonlyArray<InboxEntry>;
@@ -53,12 +52,8 @@ export function splitFocus(input: FocusInput): {
     }
   }
   const waiting = (shell: InboxShell) => shell.hasPendingApprovals || shell.hasPendingUserInput;
-  // An orchestrator only waiting on its children is not at work; its sub-agents decide.
   const running = (shell: InboxShell) =>
-    shell.archivedAt === null &&
-    shell.source.activityRunStatus === "running" &&
-    !waiting(shell) &&
-    !orchestrators.has(key(shell.environmentId, shell.id));
+    shell.archivedAt === null && shell.source.activityRunStatus === "running" && !waiting(shell);
   const tarefaOf = (shell: InboxShell) => rootOf(shell)?.projectId ?? shell.projectId;
 
   const visibleByRule = (entry: InboxEntry): boolean => {
@@ -77,6 +72,8 @@ export function splitFocus(input: FocusInput): {
       !shells.some(
         (other) =>
           other !== shell &&
+          // An orchestrator waiting on its children is not at work (R14); its sub-agents decide.
+          other.id !== other.lineage.rootThreadId &&
           other.environmentId === shell.environmentId &&
           other.lineage.rootThreadId === shell.lineage.rootThreadId &&
           running(other),
@@ -102,7 +99,8 @@ export function splitFocus(input: FocusInput): {
         ? entry.request.approval.requestId
         : entry.request.kind === "input"
           ? entry.request.input.requestId
-          : null;
+          : (byId.get(key(entry.environmentId, entry.threadId))?.source.pendingRuntimeRequest?.id ??
+            null);
     const verdict = requestId === null ? undefined : verdicts[requestId]?.verdict;
     const old = at === null || Number.isNaN(at) || at < focus.startedAt;
     (old || verdict === "urgent" || verdict === "failed" || visibleByRule(entry)
