@@ -20,11 +20,22 @@ const mocks = vi.hoisted(() => ({
   respondToApproval: vi.fn(),
   respondToUserInput: vi.fn(),
   startThread: vi.fn(),
+  orchestrators: { current: [] as Array<{ id: string; title: string }> },
+  subagentTitle: { current: null as string | null },
 }));
 
 vi.mock("~/state/projects", async (original) => ({
   ...(await original<typeof import("~/state/projects")>()),
   useProject: () => mocks.project.current,
+}));
+vi.mock("~/state/orchestration", () => ({
+  useOrchestrators: () => mocks.orchestrators.current,
+  useSubagentTitle: () => mocks.subagentTitle.current,
+}));
+vi.mock("~/screens/Orquestracao", () => ({
+  Orquestracao: (props: { orchestratorId: string | null }) => (
+    <p>Orquestração de {props.orchestratorId}</p>
+  ),
 }));
 vi.mock("~/state/shell", async (original) => ({
   ...(await original<typeof import("~/state/shell")>()),
@@ -131,7 +142,9 @@ function thread(overrides: Partial<ThreadView> = {}): ThreadView {
   };
 }
 
-const ui = (props: { threadId?: string | null; tab?: "conversa" | "plano" | "revisao" } = {}) => (
+const ui = (
+  props: { threadId?: string | null; tab?: "conversa" | "plano" | "revisao" | "orquestracao" } = {},
+) => (
   <Tarefa
     environmentId={env}
     projectId={projectId}
@@ -163,6 +176,8 @@ function Harness({ threadId }: { threadId: string }) {
 
 beforeEach(() => {
   window.location.hash = "";
+  mocks.orchestrators.current = [];
+  mocks.subagentTitle.current = null;
   for (const fn of [
     mocks.sendMessage,
     mocks.interruptThread,
@@ -178,6 +193,36 @@ beforeEach(() => {
   };
   mocks.plans.current = { a1: { proposedPlan: null, steps: [], progress: null } };
   setProject([agent("a1", "Agente um"), agent("a2", "Agente dois", "waiting")]);
+});
+
+describe("Tarefa orchestration", () => {
+  it("has no Orquestração tab without an orchestrator", async () => {
+    await using screen = await render(ui({ threadId: "a1" }));
+    await expect.element(screen.getByRole("tab", { name: "Revisão" })).toBeVisible();
+    expect(screen.getByRole("tab", { name: "Orquestração" }).elements()).toHaveLength(0);
+  });
+
+  it("shows the tab for a tarefa with an orchestrator and opens it by route", async () => {
+    mocks.orchestrators.current = [{ id: "a1", title: "Agente um" }];
+    await using screen = await render(ui({ threadId: "a1" }));
+    await screen.getByRole("tab", { name: "Orquestração" }).click();
+    expect(window.location.hash).toBe("#/p/env/p/orquestracao/a1");
+    await screen.rerender(ui({ threadId: "a1", tab: "orquestracao" }));
+    await expect.element(screen.getByText("Orquestração de a1")).toBeVisible();
+  });
+
+  it("shows a temporary chip for an open sub-agent conversation", async () => {
+    mocks.subagentTitle.current = "Tabela de vendas";
+    mocks.threads.current = { child: thread() };
+    await using screen = await render(ui({ threadId: "child" }));
+    await expect.element(screen.getByText("Sub-agente: Tabela de vendas")).toBeVisible();
+  });
+
+  it("shows no sub-agent chip for a listed agent", async () => {
+    mocks.subagentTitle.current = "Tabela de vendas";
+    await using screen = await render(ui({ threadId: "a1" }));
+    expect(screen.getByText("Sub-agente: Tabela de vendas").elements()).toHaveLength(0);
+  });
 });
 
 describe("Tarefa", () => {

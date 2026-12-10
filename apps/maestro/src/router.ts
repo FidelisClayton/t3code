@@ -2,7 +2,8 @@ import { EnvironmentId, ProjectId, ThreadId } from "@t3tools/contracts";
 import { useSyncExternalStore } from "react";
 import type { ThreadRef } from "~/state/thread";
 
-const TABS = ["conversa", "plano", "revisao"] as const;
+// On "orquestracao" the optional thread id names the orchestrator shown.
+const TABS = ["conversa", "plano", "revisao", "orquestracao"] as const;
 export type Tab = (typeof TABS)[number];
 
 export type Route =

@@ -26,7 +26,10 @@ vi.mock("~/state/resume", () => ({
 vi.mock("~/state/projects", () => ({
   useProjects: () => ({ ready: true, projects: state.projects }),
 }));
-vi.mock("~/state/inbox", () => ({ useInboxCount: () => state.inbox }));
+vi.mock("~/state/inbox", () => ({
+  useInboxCount: () => state.inbox,
+  useHeldKeys: () => new Set<string>(),
+}));
 
 function view(id: string, title: string, agents: string[]): ProjectView {
   return {

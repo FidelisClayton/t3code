@@ -9,15 +9,22 @@ import { Button } from "~/components/ui/button";
 import { cn } from "~/lib/utils";
 import { navigate, type Tab } from "~/router";
 import { Conversa } from "~/screens/Conversa";
+import { Orquestracao } from "~/screens/Orquestracao";
 import { NewThread } from "~/screens/NewThread";
 import { Plano } from "~/screens/Plano";
 import { Revisao } from "~/screens/Revisao";
 import { sendMessage } from "~/state/commands";
+import { useOrchestrators, useSubagentTitle } from "~/state/orchestration";
 import { MAX_SEGMENTS, useProject, type AgentView } from "~/state/projects";
 import { useSidebar } from "~/state/shell";
 import { useThread, type ThreadRef } from "~/state/thread";
 
-const TAB_LABEL: Record<Tab, string> = { conversa: "Conversa", plano: "Plano", revisao: "Revisão" };
+const TAB_LABEL: Record<Tab, string> = {
+  conversa: "Conversa",
+  plano: "Plano",
+  revisao: "Revisão",
+  orquestracao: "Orquestração",
+};
 const RECENT_AGENTS = 5;
 
 const chip =
@@ -39,6 +46,7 @@ export function Tarefa(props: {
   const view = useProject({ environmentId, projectId });
   const sidebar = useSidebar();
   const agents = view?.agents ?? [];
+  const hasOrchestrator = useOrchestrators({ environmentId, projectId }).length > 0;
   const go = (next: ThreadId | null, options?: { replace?: boolean }) =>
     navigate({ name: "project", environmentId, projectId, tab, threadId: next }, options);
 
@@ -71,6 +79,10 @@ export function Tarefa(props: {
     );
   } else if (tab === "plano") {
     body = <Plano agents={agents} />;
+  } else if (tab === "orquestracao") {
+    body = (
+      <Orquestracao environmentId={environmentId} projectId={projectId} orchestratorId={threadId} />
+    );
   } else if (tab === "revisao") {
     body = <Revisao environmentId={environmentId} projectId={projectId} agentId={threadId} />;
   } else if (threadId) {
@@ -135,6 +147,9 @@ export function Tarefa(props: {
             }}
           />
         )}
+        {tab === "conversa" && !newThread && threadId && !agents.some((a) => a.id === threadId) && (
+          <SubagentChip threadRef={{ environmentId, threadId }} />
+        )}
         <button
           type="button"
           aria-label="Nova conversa"
@@ -145,7 +160,10 @@ export function Tarefa(props: {
         </button>
       </div>
       <div role="tablist" aria-label="Tarefa" className="flex gap-4 border-b border-line px-4">
-        {(["conversa", "plano", "revisao"] as const).map((t) => (
+        {(hasOrchestrator
+          ? (["conversa", "plano", "revisao", "orquestracao"] as const)
+          : (["conversa", "plano", "revisao"] as const)
+        ).map((t) => (
           <button
             key={t}
             type="button"
@@ -166,6 +184,17 @@ export function Tarefa(props: {
       </div>
       <div className="flex min-h-0 flex-1 flex-col">{body}</div>
     </div>
+  );
+}
+
+/** Shown while a sub-agent's conversation is open: sub-agents are in no agent list. */
+function SubagentChip({ threadRef }: { threadRef: ThreadRef }) {
+  const title = useSubagentTitle(threadRef);
+  if (title === null) return null;
+  return (
+    <span aria-current="true" className={cn(chip, "bg-selected text-fg")}>
+      <span className="truncate">Sub-agente: {title}</span>
+    </span>
   );
 }
 

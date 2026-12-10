@@ -15,6 +15,8 @@ const routes: Route[] = [
   { name: "project", environmentId, projectId, tab: "conversa", threadId: null },
   { name: "project", environmentId, projectId, tab: "plano", threadId },
   { name: "project", environmentId, projectId, tab: "revisao", threadId: null },
+  { name: "project", environmentId, projectId, tab: "orquestracao", threadId },
+  { name: "project", environmentId, projectId, tab: "orquestracao", threadId: null },
   { name: "thread", ref },
 ];
 
@@ -25,6 +27,7 @@ describe("router", () => {
     expect(buildHash({ name: "caixa", ref })).toBe("#/caixa/env1/thr1");
     expect(buildHash(routes[4]!)).toBe("#/p/env1/proj1/plano/thr1");
     expect(buildHash(routes[3]!)).toBe("#/p/env1/proj1/conversa");
+    expect(buildHash(routes[6]!)).toBe("#/p/env1/proj1/orquestracao/thr1");
     expect(buildHash({ name: "thread", ref })).toBe("#/t/env1/thr1");
   });
 
