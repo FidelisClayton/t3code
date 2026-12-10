@@ -71,6 +71,8 @@ const agent = (id: string, title: string, status: AgentView["status"] = "working
   title,
   status,
   now: "",
+  nowSource: "computed" as const,
+  nowAt: null,
   lastRunAt: null,
   latestActivityAt: "2026-12-09T10:00:00.000Z",
   model: "opus",
@@ -83,6 +85,7 @@ function setProject(agents: AgentView[]) {
     status: "working",
     agents,
     segments: { shown: [], more: 0 },
+    line: null,
   } satisfies ProjectView;
 }
 

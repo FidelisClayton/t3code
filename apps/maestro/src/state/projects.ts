@@ -7,9 +7,11 @@ import { Atom } from "effect/reactivity";
 
 import { STATUS_LABEL } from "~/components/StatusIcon";
 
+import { agentFingerprint, tarefaFingerprint } from "../../supervisor/contract.ts";
 import { environmentThreadShells } from "./atoms";
 import { latestActivityAt, projectListAtom, type ProjectSummary } from "./shell";
 import { resolveThreadStatus, type ThreadStatus } from "./status";
+import { freshRow, supervisorAtom, type SupervisorState } from "./supervisor";
 
 /** The shell fields the tarefa views read, so tests build fixtures from the real contract types. */
 export type AgentShell = Pick<
@@ -32,6 +34,7 @@ export type AgentShell = Pick<
   | "createdAt"
   | "latestUserMessageAt"
   | "planProgress"
+  | "runningSubagentCount"
   | "source"
 >;
 
@@ -71,7 +74,41 @@ export function agentNowLine(agent: AgentShell): string {
   if (agent.hasPendingUserInput || agent.pendingSubagentRequest === "user_input") {
     return "Aguardando sua resposta";
   }
-  return agent.planProgress?.current ?? STATUS_LABEL[resolveThreadStatus(agent)];
+  const status = resolveThreadStatus(agent);
+  const children = agent.runningSubagentCount ?? 0;
+  if (agent.planProgress?.current == null && status === "working" && children > 0) {
+    return `${children} ${children === 1 ? "sub-agente trabalhando" : "sub-agentes trabalhando"}`;
+  }
+  return agent.planProgress?.current ?? STATUS_LABEL[status];
+}
+
+export interface Line {
+  readonly now: string;
+  readonly nowSource: "supervisor" | "computed";
+  /** Epoch ms the supervisor wrote the line; null for a computed one. */
+  readonly nowAt: number | null;
+}
+
+/** The supervisor's line for a running agent while it matches live state (KTD6), else the computed one. */
+export function agentLine(agent: AgentShell, supervisor: SupervisorState): Line {
+  const row =
+    resolveThreadStatus(agent) === "working"
+      ? freshRow(supervisor, "agent", agent.id, agentFingerprint(agent.source))
+      : null;
+  return row === null
+    ? { now: agentNowLine(agent), nowSource: "computed", nowAt: null }
+    : { now: row.text, nowSource: "supervisor", nowAt: row.updatedAt };
+}
+
+/** The supervisor's tarefa line while the rollup and the agent counts still match, else null. */
+export function tarefaLine(
+  projectId: string,
+  status: ThreadStatus,
+  agentStatuses: ReadonlyArray<ThreadStatus>,
+  supervisor: SupervisorState,
+): { readonly text: string; readonly at: number } | null {
+  const row = freshRow(supervisor, "tarefa", projectId, tarefaFingerprint(status, agentStatuses));
+  return row === null ? null : { text: row.text, at: row.updatedAt };
 }
 
 export interface AgentView {
@@ -81,6 +118,8 @@ export interface AgentView {
   readonly title: string;
   readonly status: ThreadStatus;
   readonly now: string;
+  readonly nowSource: Line["nowSource"];
+  readonly nowAt: Line["nowAt"];
   /** ISO time of the latest finished run, or null before one finished. */
   readonly lastRunAt: string | null;
   readonly latestActivityAt: string;
@@ -96,6 +135,8 @@ export interface ProjectView {
   /** In-progress agents, newest activity first; the sidebar lists all of them. */
   readonly agents: ReadonlyArray<AgentView>;
   readonly segments: ReturnType<typeof segmentsOf>;
+  /** The supervisor's status line for the tarefa while it matches live state. */
+  readonly line: { readonly text: string; readonly at: number } | null;
 }
 
 export interface ProjectsState {
@@ -110,6 +151,7 @@ const projectKey = (ref: { environmentId: EnvironmentId; projectId: ProjectId })
 // shortcut: "now" is read when a shell changes, so the 7-day window moves on the next change, not on a timer.
 const projectsAtom = Atom.make((get): ProjectsState => {
   const now = DateTime.formatIso(DateTime.nowUnsafe());
+  const supervisor = get(supervisorAtom);
   const agentsByProject = new Map<string, AgentView[]>();
   for (const shell of get(environmentThreadShells.navigationThreadShellsAtom)) {
     if (!isInProgress(shell, now)) continue;
@@ -120,7 +162,7 @@ const projectsAtom = Atom.make((get): ProjectsState => {
       projectId: shell.projectId,
       title: shell.title,
       status: resolveThreadStatus(shell),
-      now: agentNowLine(shell),
+      ...agentLine(shell, supervisor),
       lastRunAt: shell.latestRun?.completedAt ?? null,
       latestActivityAt: latestActivityAt(shell),
       model: shell.modelSelection.model,
@@ -138,7 +180,14 @@ const projectsAtom = Atom.make((get): ProjectsState => {
       ) ?? []
     ).toSorted((a, b) => b.latestActivityAt.localeCompare(a.latestActivityAt));
     const statuses = agents.map((agent) => agent.status);
-    return { project, status: rollupStatus(statuses), agents, segments: segmentsOf(statuses) };
+    const status = rollupStatus(statuses);
+    return {
+      project,
+      status,
+      agents,
+      segments: segmentsOf(statuses),
+      line: agents.length === 0 ? null : tarefaLine(project.id, status, statuses, supervisor),
+    };
   });
   // Stable sort: tarefas without agents in progress keep their title order after the rest.
   views.sort((a, b) => Number(b.agents.length > 0) - Number(a.agents.length > 0));

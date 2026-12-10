@@ -7,7 +7,7 @@ import { cn } from "~/lib/utils";
 import { navigate, parseHash } from "~/router";
 import { useInboxCount } from "~/state/inbox";
 import { useProjects } from "~/state/projects";
-import { readAnchor, useResume, type SinceEntry } from "~/state/resume";
+import { useResume, type SinceEntry } from "~/state/resume";
 
 const CHANGES: ReadonlyArray<{ kind: SinceEntry["change"]; one: string; many: string }> = [
   { kind: "waiting", one: "esperando você", many: "esperando você" },
@@ -19,7 +19,7 @@ const CLOCK = new Intl.DateTimeFormat("pt-BR", { hour: "2-digit", minute: "2-dig
 const hhmm = (iso: string) => CLOCK.format(Date.parse(iso));
 
 function Card({ onClose }: { onClose: () => void }) {
-  const { since, target, minutes } = useResume();
+  const { since, target, minutes, recap, leftAt } = useResume();
   const { projects } = useProjects();
   const inboxCount = useInboxCount();
   const [filter, setFilter] = useState<string | null>(null);
@@ -34,7 +34,6 @@ function Card({ onClose }: { onClose: () => void }) {
       : undefined;
   const agent =
     route?.name === "project" ? tarefa?.agents.find((a) => a.id === route.threadId) : undefined;
-  const leftAt = readAnchor().leftAt;
   const tarefaTitle = (entry: SinceEntry) =>
     projects.find(
       (p) => p.project.id === entry.projectId && p.project.environmentId === entry.environmentId,
@@ -71,8 +70,9 @@ function Card({ onClose }: { onClose: () => void }) {
           <h3 id="rc-desde" className="text-sm font-semibold">
             Desde que você saiu · {minutes} min
           </h3>
+          {recap !== null && <p className="text-fg-2">{recap}</p>}
           {since.length === 0 ? (
-            <p className="text-fg-2">Nada mudou.</p>
+            recap === null && <p className="text-fg-2">Nada mudou.</p>
           ) : (
             <>
               <ul className="flex flex-wrap gap-x-4 gap-y-1 text-fg-2">

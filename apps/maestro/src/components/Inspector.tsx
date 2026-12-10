@@ -8,6 +8,7 @@ import { navigate, type Route } from "~/router";
 import { useProject, useProjects, type AgentView } from "~/state/projects";
 import { usePullRequests } from "~/state/pullRequests";
 import { useCheckouts, useGitStatus, type CheckoutGroup } from "~/state/review";
+import { ageText } from "~/state/supervisor";
 
 const link = "rounded text-left text-accent-ink underline decoration-accent/40 underline-offset-4";
 
@@ -150,7 +151,12 @@ function TarefaDetails({ view }: { view: NonNullable<ReturnType<typeof useProjec
         <Section title="Espera você">
           <List>
             {waiting.map((a) => (
-              <AgentRow key={a.id} agent={a} detail={a.now} onOpen={openCaixa} />
+              <AgentRow
+                key={a.id}
+                agent={a}
+                detail={a.nowSource === "supervisor" ? `${a.now} · ${ageText(a.nowAt!)}` : a.now}
+                onOpen={openCaixa}
+              />
             ))}
           </List>
         </Section>

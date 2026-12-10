@@ -1,14 +1,18 @@
 import * as DateTime from "effect/DateTime";
 import { describe, expect, it } from "vite-plus/test";
 
+import { agentFingerprint, tarefaFingerprint } from "../../supervisor/contract.ts";
 import {
+  agentLine,
   agentNowLine,
   isInProgress,
   MAX_SEGMENTS,
   rollupStatus,
   segmentsOf,
+  tarefaLine,
   type AgentShell,
 } from "./projects";
+import { fromSnapshot, OFFLINE, type SupervisorState } from "./supervisor";
 
 const NOW = "2026-12-09T12:00:00.000Z";
 const iso = (ms: number) => DateTime.formatIso(DateTime.makeUnsafe(ms));
@@ -129,5 +133,107 @@ describe("agentNowLine", () => {
     expect(agentNowLine(working)).toBe("Trabalhando");
     expect(agentNowLine(failed)).toBe("Com erro");
     expect(agentNowLine(done)).toBe("Concluída");
+  });
+});
+
+describe("agentNowLine with sub-agents", () => {
+  it("counts the running sub-agents of a working orchestrator", () => {
+    expect(agentNowLine({ ...working, runningSubagentCount: 3 })).toBe("3 sub-agentes trabalhando");
+    expect(agentNowLine({ ...working, runningSubagentCount: 1 })).toBe("1 sub-agente trabalhando");
+  });
+  it("keeps the pending request line over the count", () => {
+    expect(agentNowLine({ ...waiting, runningSubagentCount: 3 })).toBe("Aguardando aprovação");
+  });
+});
+
+describe("supervisor lines", () => {
+  const source = (patch: Record<string, unknown> = {}) => ({
+    activityRunStatus: "running",
+    latestRunId: "run-1",
+    pendingRuntimeRequest: null,
+    ...patch,
+  });
+  const runningAgent = (patch: Partial<AgentShell> = {}) =>
+    ({ ...working, id: "thread-1", source: source(), ...patch }) as AgentShell;
+  const supervisor = (fingerprint: string, text = "Corrigindo o filtro"): SupervisorState =>
+    fromSnapshot({
+      summaries: [
+        {
+          scope: "agent",
+          id: "thread-1",
+          threadId: "thread-1",
+          text,
+          fingerprint,
+          updatedAt: 5000,
+        },
+      ],
+      verdicts: [],
+      transitions: [],
+      recaps: [],
+      focus: null,
+      health: { connection: "conectado" },
+    });
+  const matching = supervisor(agentFingerprint(source() as never));
+
+  it("shows the supervisor line of a running agent with its age", () => {
+    expect(agentLine(runningAgent(), matching)).toEqual({
+      now: "Corrigindo o filtro",
+      nowSource: "supervisor",
+      nowAt: 5000,
+    });
+  });
+  it("shows the computed line once a request is pending, even with a row", () => {
+    const pending = runningAgent({
+      hasPendingApprovals: true,
+      source: source({ pendingRuntimeRequest: { id: "req-1" } }) as never,
+    });
+    const state = supervisor(agentFingerprint(pending.source));
+    expect(agentLine(pending, state)).toEqual({
+      now: "Aguardando aprovação",
+      nowSource: "computed",
+      nowAt: null,
+    });
+  });
+  it("shows the computed line of a failed agent", () => {
+    const state = supervisor(agentFingerprint(source({ activityRunStatus: null }) as never));
+    const line = agentLine(
+      { ...failed, id: "thread-1", source: source({ activityRunStatus: null }) } as AgentShell,
+      state,
+    );
+    expect(line).toEqual({ now: "Com erro", nowSource: "computed", nowAt: null });
+  });
+  it("ignores a row written for an older run", () => {
+    const stale = supervisor(agentFingerprint(source({ latestRunId: "run-0" }) as never));
+    expect(agentLine(runningAgent(), stale).nowSource).toBe("computed");
+  });
+  it("is computed everywhere while the supervisor is unreachable", () => {
+    expect(agentLine(runningAgent(), { ...matching, connected: false }).nowSource).toBe("computed");
+    expect(agentLine(runningAgent(), OFFLINE).now).toBe("Trabalhando");
+  });
+  it("shows a tarefa line only while the rollup and agent counts match", () => {
+    const state = (fingerprint: string): SupervisorState =>
+      fromSnapshot({
+        summaries: [
+          {
+            scope: "tarefa",
+            id: "p1",
+            threadId: null,
+            text: "Quase pronta",
+            fingerprint,
+            updatedAt: 7000,
+          },
+        ],
+        verdicts: [],
+        transitions: [],
+        recaps: [],
+        focus: null,
+        health: { connection: "conectado" },
+      });
+    const fresh = state(tarefaFingerprint("working", ["working", "done"]));
+    expect(tarefaLine("p1", "working", ["working", "done"], fresh)).toEqual({
+      text: "Quase pronta",
+      at: 7000,
+    });
+    expect(tarefaLine("p1", "working", ["working", "working"], fresh)).toBeNull();
   });
 });

@@ -1,5 +1,5 @@
 import type { EnvironmentId, ProjectId, ThreadId } from "@t3tools/contracts";
-import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 
 import { render } from "../../test/render";
@@ -28,16 +28,21 @@ function view(id: string, title: string, status: ProjectView["status"], agents: 
       title: agentTitle,
       status,
       now: "Rodando testes",
+      nowSource: "computed" as const,
+      nowAt: null,
       lastRunAt: null,
       latestActivityAt: "2026-12-09T10:00:00.000Z",
       model: "m",
       planProgress: null,
     })),
     segments: { shown: agents.map(() => status), more: 0 },
+    line: null,
   } satisfies ProjectView;
 }
 
-const FIRST_USE: ResumeState = { since: [], target: null, minutes: 0 };
+const FIRST_USE: ResumeState = { recap: null, leftAt: null, since: [], target: null, minutes: 0 };
+
+afterEach(() => vi.useRealTimers());
 
 beforeEach(() => {
   window.location.hash = "#/";
@@ -75,6 +80,8 @@ describe("Painel", () => {
 
   it("names the agent at the resume target and returns there", async () => {
     resumeState.current = {
+      recap: null,
+      leftAt: null,
       since: [
         {
           environmentId,
@@ -95,6 +102,47 @@ describe("Painel", () => {
     expect(window.location.hash).toBe("#/p/env/p1/conversa/p1-a1");
     await userEvent.click(screen.getByRole("button", { name: /Exportar/ }));
     expect(window.location.hash).toBe("#/p/env/p2/conversa/p2-a0");
+  });
+
+  it("shows the supervisor line of the tarefa with its age, else the first agent's line", async () => {
+    const now = Date.parse("2026-12-09T12:00:00.000Z");
+    vi.setSystemTime(now);
+    const [first, second] = projectsState.current.projects as ProjectView[];
+    projectsState.current = {
+      ready: true,
+      projects: [
+        { ...first!, line: { text: "Filtro quase pronto", at: now - 3 * 60_000 } },
+        {
+          ...second!,
+          agents: second!.agents.map((a) => ({
+            ...a,
+            now: "Escrevendo o relatório",
+            nowSource: "supervisor" as const,
+            nowAt: now - 7 * 60_000,
+          })),
+        },
+      ],
+    };
+    await using screen = await render(<Painel />);
+    await expect.element(screen.getByText("Filtro quase pronto")).toBeVisible();
+    await expect.element(screen.getByText(/há 3 min/)).toBeVisible();
+    await expect.element(screen.getByText("Escrevendo o relatório")).toBeVisible();
+    await expect.element(screen.getByText(/há 7 min/)).toBeVisible();
+    await expect.element(screen.getByText("Rodando testes")).not.toBeInTheDocument();
+  });
+
+  it("shows the recap prose above the computed list", async () => {
+    resumeState.current = {
+      ...FIRST_USE,
+      recap: "Duas tarefas avançaram enquanto você estava fora.",
+      leftAt: "2026-12-09T10:00:00.000Z",
+      target: { route: "#/p/env/p1/conversa/p1-a1" },
+      minutes: 12,
+    } satisfies ResumeState;
+    await using screen = await render(<Painel />);
+    await expect
+      .element(screen.getByText("Duas tarefas avançaram enquanto você estava fora."))
+      .toBeVisible();
   });
 
   it("shows the empty state with the CLI command when there are no projects", async () => {

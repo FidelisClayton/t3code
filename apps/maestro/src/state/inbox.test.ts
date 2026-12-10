@@ -113,6 +113,23 @@ describe("buildInboxEntries", () => {
     });
   });
 
+  it("attaches the stored context to its request, and none to an open entry", () => {
+    const flagged = [
+      shell("a", { hasPendingApprovals: true }),
+      shell("b", { hasPendingApprovals: true }),
+    ];
+    const entries = buildInboxEntries(
+      inboxThreads(flagged),
+      (ref) => (ref.threadId === "a" ? { approvals: [approval("r1")], userInputs: [] } : null),
+      titleOf as never,
+      (requestId) => (requestId === "r1" ? "Rodava os testes e pede para apagar o cache." : null),
+    );
+    expect(entries.map((entry) => entry.context ?? null)).toEqual([
+      "Rodava os testes e pede para apagar o cache.",
+      null,
+    ]);
+  });
+
   it("yields one open-the-conversation entry when the detail has no matching request", () => {
     const flagged = [shell("a", { hasPendingApprovals: true })];
     for (const detail of [null, { approvals: [], userInputs: [] }]) {

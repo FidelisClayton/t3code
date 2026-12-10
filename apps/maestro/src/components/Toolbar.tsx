@@ -1,8 +1,10 @@
+import { Tooltip } from "@base-ui/react/tooltip";
 import { Moon, PanelRight, Sun, Undo2 } from "lucide-react";
 
 import { Keys } from "~/components/parts";
 import { Button } from "~/components/ui/button";
 import { useTheme } from "~/lib/theme";
+import { unavailableReason, useSupervisor } from "~/state/supervisor";
 
 export function Toolbar(props: {
   title: string;
@@ -11,10 +13,28 @@ export function Toolbar(props: {
   onResume: () => void;
 }) {
   const [theme, toggleTheme] = useTheme();
+  const unavailable = unavailableReason(useSupervisor());
   return (
     <header className="@container relative z-10 flex h-[52px] shrink-0 items-center justify-between gap-4 border-b border-line bg-window px-3">
       <h1 className="truncate pl-2 text-[15px] font-semibold">{props.title}</h1>
       <div className="flex items-center justify-end gap-1">
+        {unavailable !== null && (
+          <Tooltip.Root>
+            <Tooltip.Trigger
+              render={<span tabIndex={0} />}
+              className="rounded-full bg-amber-wash px-2 py-0.5 text-xs text-amber-ink ring-1 ring-amber/40 ring-inset"
+            >
+              Supervisor fora do ar
+            </Tooltip.Trigger>
+            <Tooltip.Portal>
+              <Tooltip.Positioner sideOffset={6}>
+                <Tooltip.Popup className="z-50 rounded-md bg-popover px-2 py-1 text-xs shadow-[var(--shadow-pop)] ring-1 ring-line-strong">
+                  {unavailable}
+                </Tooltip.Popup>
+              </Tooltip.Positioner>
+            </Tooltip.Portal>
+          </Tooltip.Root>
+        )}
         <Button
           variant="outline"
           className="gap-2"

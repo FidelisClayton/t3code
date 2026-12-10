@@ -18,6 +18,7 @@ import { Atom } from "effect/reactivity";
 
 import { environmentThreadDetails, environmentThreadShells } from "./atoms";
 import { projectListAtom } from "./shell";
+import { freshRow, supervisorAtom } from "./supervisor";
 
 /** The shell fields the Caixa reads, so tests build fixtures from the real contract types. */
 export type InboxShell = Pick<
@@ -106,6 +107,8 @@ export interface InboxEntry {
   readonly model: string;
   readonly subagent: boolean;
   readonly request: InboxRequest;
+  /** What the supervisor wrote about the request, while it still applies. */
+  readonly context?: string | null;
 }
 
 /** One entry per pending request, grouped by tarefa; a thread's requests come oldest first. */
@@ -113,6 +116,7 @@ export function buildInboxEntries(
   threads: ReadonlyArray<InboxThread>,
   pendingOf: (ref: ScopedThreadRef) => PendingThreadRequests | null,
   projectTitle: (environmentId: EnvironmentId, projectId: ProjectId) => string,
+  contextOf: (requestId: string) => string | null = () => null,
 ): ReadonlyArray<InboxEntry> {
   const entries: InboxEntry[] = [];
   for (const thread of threads) {
@@ -143,6 +147,7 @@ export function buildInboxEntries(
         model: thread.model,
         subagent: thread.subagent,
         request,
+        context: id === "open" ? null : contextOf(id),
       });
     }
   }
@@ -217,10 +222,13 @@ const inboxAtom = Atom.make((get) => {
       project.title,
     ]),
   );
+  const supervisor = get(supervisorAtom);
   return buildInboxEntries(
     get(waitingThreadsAtom),
     (ref) => get(environmentThreadDetails.pendingRequestsAtom(ref)),
     (environmentId, projectId) => titles.get(`${environmentId}:${projectId}`) ?? "",
+    // The request id is the row's fingerprint (KTD6).
+    (requestId) => freshRow(supervisor, "request", requestId, requestId)?.text ?? null,
   );
 }).pipe(
   // Shell ticks while an agent streams rebuild the list; keep the old one when nothing changed.
@@ -233,6 +241,7 @@ const inboxAtom = Atom.make((get) => {
           entry.key === other.key &&
           entry.projectTitle === other.projectTitle &&
           entry.threadTitle === other.threadTitle &&
+          entry.context === other.context &&
           Equal.equals(entry.request, other.request)
         );
       }),

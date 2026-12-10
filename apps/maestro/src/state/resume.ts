@@ -6,6 +6,8 @@ import { Atom } from "effect/reactivity";
 
 import { environmentThreadShells } from "./atoms";
 import { appAtomRegistry } from "./registry";
+import { SESSION_START, sessionRecap, supervisorAtom } from "./supervisor";
+import type { Recap } from "../../supervisor/contract.ts";
 
 const KEYS = {
   leftAt: "maestro.leftAt",
@@ -124,6 +126,17 @@ export function minutesAway(anchor: ResumeAnchor): number {
   );
 }
 
+/** The recap row's window replaces the localStorage one (KTD6); the route still comes from the browser. */
+export function effectiveAnchor(local: ResumeAnchor, recap: Recap | null): ResumeAnchor {
+  if (recap === null) return local;
+  const iso = (ms: number) => DateTime.formatIso(DateTime.makeUnsafe(ms));
+  return {
+    leftAt: iso(recap.leftAt),
+    returnedAt: iso(recap.returnedAt),
+    lastRoute: local.lastRoute,
+  };
+}
+
 // keepAlive: the card subscribes only while open; without it, writes made while closed are dropped.
 const anchorAtom = Atom.keepAlive(Atom.make<ResumeAnchor>(readAnchor()));
 
@@ -156,14 +169,20 @@ export function trackResume(): () => void {
 }
 
 export interface ResumeState {
+  /** The supervisor's prose for the window, or null when it has none. */
+  readonly recap: string | null;
+  readonly leftAt: string | null;
   readonly since: ReadonlyArray<SinceEntry>;
   readonly target: { readonly route: string } | null;
   readonly minutes: number;
 }
 
 const resumeAtom = Atom.make((get): ResumeState => {
-  const anchor = get(anchorAtom);
+  const recap = sessionRecap(get(supervisorAtom), SESSION_START);
+  const anchor = effectiveAnchor(get(anchorAtom), recap);
   return {
+    recap: recap?.text ?? null,
+    leftAt: anchor.leftAt,
     since: sinceYouLeft(get(environmentThreadShells.navigationThreadShellsAtom), anchor),
     target: resumeTarget(anchor),
     minutes: minutesAway(anchor),

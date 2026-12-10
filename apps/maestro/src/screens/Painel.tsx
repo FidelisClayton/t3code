@@ -8,6 +8,7 @@ import { cn } from "~/lib/utils";
 import { navigate, parseHash, type Route } from "~/router";
 import { useProjects, type ProjectView } from "~/state/projects";
 import { useResume, type SinceEntry } from "~/state/resume";
+import { ageText } from "~/state/supervisor";
 
 const SINCE_LABEL: Record<SinceEntry["change"], string> = {
   waiting: "espera você",
@@ -81,6 +82,10 @@ function Resume({ projects }: { projects: ReadonlyArray<ProjectView> }) {
 function Row({ view }: { view: ProjectView }) {
   const waiting = view.status === "waiting";
   const go = () => navigate(conversa(view));
+  const first = view.agents[0];
+  // The supervisor's tarefa line, else the first agent's line (with its age when the supervisor wrote it).
+  const line =
+    view.line ?? (first?.nowSource === "supervisor" ? { text: first.now, at: first.nowAt! } : null);
   return (
     <tr
       onClick={go}
@@ -104,7 +109,16 @@ function Row({ view }: { view: ProjectView }) {
           <Segments statuses={view.segments.shown} more={view.segments.more} />
         )}
       </td>
-      <td className="max-w-44 truncate py-3 pr-4 text-fg-2">{view.agents[0]?.now ?? "–"}</td>
+      <td className="max-w-44 truncate py-3 pr-4 text-fg-2">
+        {line ? (
+          <>
+            <span>{line.text}</span>
+            <span className="text-fg-3"> · {ageText(line.at)}</span>
+          </>
+        ) : (
+          (view.agents[0]?.now ?? "–")
+        )}
+      </td>
       <td className="py-3 pr-4 text-right whitespace-nowrap text-fg-2">
         {view.agents[0] ? minutesSince(view.agents[0].latestActivityAt) : "–"}
       </td>
@@ -133,7 +147,7 @@ function Row({ view }: { view: ProjectView }) {
 
 export function Painel() {
   const { ready, projects } = useProjects();
-  const { since } = useResume();
+  const { since, recap } = useResume();
   const inProgress = projects.filter((view) => view.agents.length > 0);
   if (ready && projects.length === 0) {
     return (
@@ -186,11 +200,12 @@ export function Painel() {
           </tbody>
         </table>
       </section>
-      {since.length > 0 && (
+      {(since.length > 0 || recap !== null) && (
         <section aria-labelledby="desde">
           <h2 id="desde" className="mb-2 text-sm font-semibold">
             Desde que você saiu
           </h2>
+          {recap !== null && <p className="mb-3 text-fg-2">{recap}</p>}
           <ul className="divide-y divide-line border-y border-line">
             {since.map((entry) => (
               <li key={`${entry.environmentId}/${entry.threadId}`}>

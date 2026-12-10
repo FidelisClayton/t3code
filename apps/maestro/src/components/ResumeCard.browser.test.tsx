@@ -39,12 +39,15 @@ function view(id: string, title: string, agents: string[]): ProjectView {
       title: agentTitle,
       status: "working",
       now: "",
+      nowSource: "computed",
+      nowAt: null,
       lastRunAt: null,
       latestActivityAt: "2026-12-09T12:00:00.000Z",
       model: "m",
       planProgress: null,
     })),
     segments: { shown: agents.map(() => "working" as const), more: 0 },
+    line: null,
   };
 }
 
@@ -63,6 +66,8 @@ const entry = (
 });
 
 const AWAY: ResumeState = {
+  recap: null,
+  leftAt: "2026-12-09T12:30:00.000Z",
   since: [
     entry("p1", 0, "Corrigir filtro", "finished"),
     entry("p1", 1, "Ajustar CSV", "waiting"),
@@ -132,6 +137,17 @@ describe("ResumeCard", () => {
     await expect.element(dialog.getByText(/Exportar/)).toBeVisible();
   });
 
+  it("puts the supervisor's recap above the list", async () => {
+    state.resume = { ...AWAY, recap: "Dois agentes terminaram e um pede aprovação." };
+    await using screen = await render(<Harness />);
+    await userEvent.click(screen.getByRole("button", { name: /Onde eu estava/ }));
+    const dialog = page.getByRole("dialog");
+    await expect
+      .element(dialog.getByText("Dois agentes terminaram e um pede aprovação."))
+      .toBeVisible();
+    await expect.element(dialog.getByText(/Ajustar CSV/)).toBeVisible();
+  });
+
   it("Retomar navigates to the stored route and closes", async () => {
     await using screen = await render(<Harness />);
     await userEvent.click(screen.getByRole("button", { name: /Onde eu estava/ }));
@@ -141,7 +157,13 @@ describe("ResumeCard", () => {
   });
 
   it("shows 'Você está aqui' and no since-list on first use", async () => {
-    state.resume = { since: [], target: null, minutes: 0 } satisfies ResumeState;
+    state.resume = {
+      recap: null,
+      leftAt: null,
+      since: [],
+      target: null,
+      minutes: 0,
+    } satisfies ResumeState;
     await using screen = await render(<Harness />);
     await userEvent.click(screen.getByRole("button", { name: /Onde eu estava/ }));
     const dialog = page.getByRole("dialog", { name: /Você está aqui/ });

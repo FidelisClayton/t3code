@@ -2,6 +2,7 @@ import * as DateTime from "effect/DateTime";
 import { describe, expect, it } from "vite-plus/test";
 
 import {
+  effectiveAnchor,
   FIRST_USE,
   minutesAway,
   readAnchor,
@@ -110,5 +111,25 @@ describe("readAnchor", () => {
       },
     };
     expect(readAnchor(throwing)).toEqual(FIRST_USE);
+  });
+});
+
+describe("effectiveAnchor", () => {
+  const recap = {
+    id: 1,
+    leftAt: Date.parse(LEFT) + 60_000,
+    returnedAt: Date.parse(RETURNED) + 60_000,
+    text: "Dois agentes terminaram.",
+    hole: false,
+  };
+  it("takes the window of the recap row and keeps the browser's route", () => {
+    expect(effectiveAnchor(anchor, recap)).toEqual({
+      leftAt: at(1),
+      returnedAt: at(31),
+      lastRoute: anchor.lastRoute,
+    });
+  });
+  it("uses the localStorage window without a recap row", () => {
+    expect(effectiveAnchor(anchor, null)).toBe(anchor);
   });
 });

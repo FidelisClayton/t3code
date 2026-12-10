@@ -37,12 +37,15 @@ function view(id: string, title: string, agents: Array<[string, ProjectView["sta
       title: agentTitle,
       status,
       now: "Aguardando aprovação",
+      nowSource: "computed" as const,
+      nowAt: null,
       lastRunAt: null,
       latestActivityAt: "2026-12-09T10:00:00.000Z",
       model: "gpt-5",
       planProgress: { completed: 2, total: 5, current: "Rodar testes" },
     })),
     segments: { shown: agents.map(([, s]) => s), more: 0 },
+    line: null,
   } satisfies ProjectView;
 }
 

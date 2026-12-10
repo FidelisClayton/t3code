@@ -87,6 +87,18 @@ beforeEach(() => {
   mocks.entries = [];
 });
 
+it("shows the supervisor's context below the request, and nothing without one", async () => {
+  mocks.entries = [
+    { ...approvalEntry("r1", "t1", "rm -rf cache"), context: "Limpava o cache antes do build." },
+    approvalEntry("r2", "t2", "pwd"),
+  ];
+  await using screen = await render(<Caixa selected={null} />);
+  await expect.element(screen.getByText("Resumo do supervisor")).toBeVisible();
+  await expect.element(screen.getByText("Limpava o cache antes do build.")).toBeVisible();
+  await userEvent.keyboard("j");
+  await expect.element(screen.getByText("Resumo do supervisor")).not.toBeInTheDocument();
+});
+
 it("moves with j and wraps at the end", async () => {
   mocks.entries = [approvalEntry("r1", "t1", "ls"), approvalEntry("r2", "t2", "pwd")];
   await using screen = await render(<Caixa selected={null} />);

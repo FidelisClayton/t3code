@@ -424,6 +424,21 @@ export function Caixa({ selected }: { selected: ThreadRef | null }) {
                 }}
               />
             )}
+            {current.members.some((member) => member.context) && (
+              <section aria-label="Resumo do supervisor" className="flex flex-col gap-1">
+                <h3 className="m-0 text-xs font-medium text-fg-3">Resumo do supervisor</h3>
+                {current.members
+                  .filter((member) => member.context)
+                  .map((member) => (
+                    <p key={member.key} className="m-0 text-fg-2">
+                      {current.members.length > 1 && (
+                        <span className="font-medium">{member.threadTitle}: </span>
+                      )}
+                      {member.context}
+                    </p>
+                  ))}
+              </section>
+            )}
           </div>
         )}
       </div>

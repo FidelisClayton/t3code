@@ -15,6 +15,7 @@ import { useInboxCount } from "~/state/inbox";
 import { useProjects } from "~/state/projects";
 import { saveLastRoute, trackResume } from "~/state/resume";
 import { useSidebar } from "~/state/shell";
+import { startBrowserSupervisor } from "~/state/supervisor";
 
 function titleOf(route: Route, projects: ReturnType<typeof useProjects>["projects"]): string {
   switch (route.name) {
@@ -59,6 +60,7 @@ export function App() {
   if (seenHash !== hash) setSeenHash(hash);
 
   useEffect(() => trackResume(), []);
+  useEffect(() => startBrowserSupervisor(), []);
   useEffect(() => {
     if (route.name === "project") saveLastRoute(hash);
   }, [route.name, hash]);
