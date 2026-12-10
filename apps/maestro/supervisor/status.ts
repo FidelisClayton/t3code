@@ -7,13 +7,11 @@ import {
   type OrchestrationV2ThreadShell,
 } from "@t3tools/contracts";
 
-import { resolveThreadStatus, type ThreadStatus } from "../src/state/status.ts";
+import { resolveThreadStatus, rollupStatus, type ThreadStatus } from "../src/state/status.ts";
 
 export type { ThreadStatus };
 
 const RECENT_MS = 7 * 86_400_000;
-// Strongest first, as in src/state/projects.ts.
-const STATUS_ORDER: ReadonlyArray<ThreadStatus> = ["waiting", "error", "working", "done", "idle"];
 
 const present = (thread: OrchestrationV2ThreadShell) =>
   presentThreadShell("supervisor" as EnvironmentId, thread);
@@ -43,6 +41,6 @@ export const tarefaState = (
   return {
     members,
     statuses,
-    status: STATUS_ORDER.find((s) => statuses.includes(s)) ?? ("idle" as ThreadStatus),
+    status: rollupStatus(statuses),
   };
 };

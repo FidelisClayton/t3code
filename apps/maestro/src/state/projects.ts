@@ -10,7 +10,10 @@ import { STATUS_LABEL } from "~/components/StatusIcon";
 import { agentFingerprint, tarefaFingerprint } from "../../supervisor/contract.ts";
 import { environmentThreadShells } from "./atoms";
 import { latestActivityAt, projectListAtom, type ProjectSummary } from "./shell";
-import { resolveThreadStatus, type ThreadStatus } from "./status";
+import { resolveThreadStatus, rollupStatus, STATUS_ORDER, type ThreadStatus } from "./status";
+
+export { rollupStatus };
+const strength = (status: ThreadStatus) => STATUS_ORDER.indexOf(status);
 import { freshRow, supervisorAtom, type SupervisorState } from "./supervisor";
 
 /** The shell fields the tarefa views read, so tests build fixtures from the real contract types. */
@@ -40,14 +43,6 @@ export type AgentShell = Pick<
 
 export const MAX_SEGMENTS = 8;
 const RECENT_MS = 7 * 86_400_000;
-
-// Strongest first: the tarefa shows the strongest status of its agents.
-const STATUS_ORDER: ReadonlyArray<ThreadStatus> = ["waiting", "error", "working", "done", "idle"];
-const strength = (status: ThreadStatus) => STATUS_ORDER.indexOf(status);
-
-export function rollupStatus(statuses: ReadonlyArray<ThreadStatus>): ThreadStatus {
-  return statuses.toSorted((a, b) => strength(a) - strength(b))[0] ?? "idle";
-}
 
 /** Not archived, settled or snoozed, and either recent or something the user should look at. */
 export function isInProgress(agent: AgentShell, now: string): boolean {

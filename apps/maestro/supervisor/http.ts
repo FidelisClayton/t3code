@@ -86,13 +86,22 @@ export const makeHandler = (deps: HttpDeps) => {
       ) {
         return respond(404);
       }
+      // SameSite=Lax sends the cookie from other ports on this host; a foreign page must not change state.
+      const origin = req.method === "POST" ? req.headers.origin : undefined;
+      if (
+        origin !== undefined &&
+        (!URL.canParse(origin) || new URL(origin).host !== req.headers.host)
+      )
+        return respond(403);
       const cookie = req.headers.cookie;
       if (!cookie || !(await admit(cookie))) return respond(401);
       switch (route) {
         case "GET /supervisor/stream":
           return await stream(req, res);
         case "POST /supervisor/focus": {
-          const raw: unknown = await readBody(req).then(JSON.parse, () => undefined);
+          const raw: unknown = await readBody(req)
+            .then(JSON.parse)
+            .catch(() => undefined);
           const body = decodeFocusRequest(raw);
           if (body._tag === "None") return respond(400);
           return respond(

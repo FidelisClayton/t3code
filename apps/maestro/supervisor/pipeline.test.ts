@@ -139,11 +139,28 @@ it.effect("two turn ends within a second keep one agent-line job", () =>
       yield* s.feed(running("t1", "r1"));
       yield* s.feed(shell({ latestRunId: "r1" }));
       yield* s.feed(running("t1", "r2"));
-      yield* s.feed(shell({ latestRunId: "r2" }));
-      assert.deepStrictEqual(s.jobs(), ["agent:t1"]);
+      yield* s.feed(running("t1", "r3"));
+      assert.deepStrictEqual(s.jobs(), ["agent:t1", "tarefa:p1"]);
       s.texts.set("t1", "pronto");
       yield* s.pipeline.runDue;
       assert.deepStrictEqual(s.calls, ["agent"]);
+    }),
+  ),
+);
+
+it.effect("a refused request job stores a failed verdict so a focus block shows it", () =>
+  withSetup((s) =>
+    Effect.gen(function* () {
+      for (let i = 0; i < 60; i++)
+        yield* s.budget.run("request", Effect.succeed<HaikuResult>({ status: "invalid-output" }));
+      yield* s.feed(waiting("t1", "q1"));
+      yield* s.pipeline.runDue;
+      assert.deepStrictEqual(s.calls, []);
+      const snap = yield* s.store.snapshot;
+      assert.deepStrictEqual(
+        snap.verdicts.map((v) => [v.requestId, v.verdict]),
+        [["q1", "failed"]],
+      );
     }),
   ),
 );

@@ -10,6 +10,8 @@ const HOUR = 3_600_000;
 const TOTAL_PER_HOUR = 60;
 /** Agent lines leave the other 20 calls to requests, the recap and tarefa lines. */
 const AGENT_PER_HOUR = 40;
+/** Past this total only request contexts are admitted, so a pile of lines cannot starve them. */
+const OTHER_KINDS_CEILING = 55;
 const DEFAULT_PAUSE = 30 * 60_000;
 
 /**
@@ -42,7 +44,12 @@ export const makeBudget = Effect.fn("makeBudget")(function* (options: {
     }>`SELECT kind, COUNT(*) AS n FROM budget GROUP BY kind`;
     const total = rows.reduce((sum, row) => sum + row.n, 0);
     const agents = rows.find((row) => row.kind === "agent")?.n ?? 0;
-    if (total >= TOTAL_PER_HOUR || (kind === "agent" && agents >= AGENT_PER_HOUR)) return false;
+    if (
+      total >= TOTAL_PER_HOUR ||
+      (kind !== "request" && total >= OTHER_KINDS_CEILING) ||
+      (kind === "agent" && agents >= AGENT_PER_HOUR)
+    )
+      return false;
     yield* sql`INSERT INTO budget (kind, at) VALUES (${kind}, ${now})`;
     return true;
   });

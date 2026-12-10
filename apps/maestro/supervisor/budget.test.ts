@@ -30,10 +30,7 @@ it.effect("the 61st call within an hour is refused, and the count survives a res
       const first = yield* s.make;
       for (let i = 0; i < 60; i++) {
         s.clock.now += 1000;
-        assert.deepStrictEqual(
-          yield* first.run(i % 2 ? "request" : "recap", Effect.succeed(ok)),
-          ok,
-        );
+        assert.deepStrictEqual(yield* first.run("request", Effect.succeed(ok)), ok);
       }
       const restarted = yield* s.make;
       assert.deepStrictEqual(yield* restarted.run("request", Effect.succeed(ok)), {
@@ -52,6 +49,19 @@ it.effect("the 41st agent-line call is refused while a recap is still allowed", 
       for (let i = 0; i < 40; i++) yield* budget.run("agent", Effect.succeed(ok));
       assert.deepStrictEqual(yield* budget.run("agent", Effect.succeed(ok)), { status: "refused" });
       assert.deepStrictEqual(yield* budget.run("recap", Effect.succeed(ok)), ok);
+    }),
+  ),
+);
+
+it.effect("the last 5 calls of the hour are kept for requests", () =>
+  run(
+    Effect.gen(function* () {
+      const budget = yield* setup().make;
+      for (let i = 0; i < 55; i++) yield* budget.run("tarefa", Effect.succeed(ok));
+      assert.deepStrictEqual(yield* budget.run("tarefa", Effect.succeed(ok)), {
+        status: "refused",
+      });
+      assert.deepStrictEqual(yield* budget.run("request", Effect.succeed(ok)), ok);
     }),
   ),
 );

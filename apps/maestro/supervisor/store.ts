@@ -165,14 +165,13 @@ export const makeStore = Effect.gen(function* () {
       return row;
     }),
 
-    /** Drops everything the supervisor holds about a thread that T3 deleted. */
+    /** Drops a removed thread's lines and verdicts. T3 also removes archived threads, so its event log stays. */
     removeThread: (threadId: string) =>
       sql
         .withTransaction(
           Effect.all([
             sql`DELETE FROM summaries WHERE thread_id = ${threadId}`,
             sql`DELETE FROM verdicts WHERE thread_id = ${threadId}`,
-            sql`DELETE FROM transitions WHERE thread_id = ${threadId}`,
           ]),
         )
         .pipe(Effect.andThen(emit({ kind: "removed", threadId }))),

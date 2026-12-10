@@ -34,3 +34,16 @@ export function resolveThreadStatus(thread: ThreadStatusInput): ThreadStatus {
       return thread.runtime?.status === "running" ? "working" : "idle";
   }
 }
+
+// Strongest first: a tarefa shows the strongest status of its agents.
+export const STATUS_ORDER: ReadonlyArray<ThreadStatus> = [
+  "waiting",
+  "error",
+  "working",
+  "done",
+  "idle",
+];
+
+export function rollupStatus(statuses: ReadonlyArray<ThreadStatus>): ThreadStatus {
+  return STATUS_ORDER.find((status) => statuses.includes(status)) ?? "idle";
+}

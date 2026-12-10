@@ -102,7 +102,7 @@ it.effect("a new sub-agent is recorded when it appears live", () =>
   ),
 );
 
-it.effect("removing a thread deletes its transitions", () =>
+it.effect("removing a thread keeps its transitions", () =>
   withSetup(({ feed, kinds }) =>
     Effect.gen(function* () {
       yield* feed(snapshot(shell()));
@@ -110,7 +110,7 @@ it.effect("removing a thread deletes its transitions", () =>
       yield* feed(
         item({ kind: "thread.removed", sequence: 2, location: "active", threadId: "t1" }),
       );
-      assert.deepStrictEqual(yield* kinds, []);
+      assert.deepStrictEqual(yield* kinds, ["run-started"]);
     }),
   ),
 );

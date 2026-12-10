@@ -165,3 +165,27 @@ it.effect("the stream sends a snapshot first, then a delta when a row changes", 
     }),
   ),
 );
+
+it.effect("a POST from another origin answers 403, a same-origin one is accepted", () =>
+  withServer(true, ({ url }) =>
+    Effect.gen(function* () {
+      const post = (origin: string) =>
+        call(`${url}/supervisor/presence`, { method: "POST", headers: { ...COOKIE, origin } });
+      assert.strictEqual((yield* post("https://evil.example:4000")).status, 403);
+      assert.strictEqual((yield* post(url)).status, 204);
+    }),
+  ),
+);
+
+it.effect("malformed JSON on focus answers 400", () =>
+  withServer(true, ({ url }) =>
+    Effect.gen(function* () {
+      const response = yield* call(`${url}/supervisor/focus`, {
+        method: "POST",
+        headers: { ...COOKIE, "content-type": "application/json" },
+        body: "{nope",
+      });
+      assert.strictEqual(response.status, 400);
+    }),
+  ),
+);

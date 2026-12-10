@@ -46,7 +46,8 @@ it.effect("removing a thread deletes its rows and tells the stream", () =>
         ["t2"],
       );
       assert.deepStrictEqual(snapshot.verdicts, []);
-      assert.deepStrictEqual(snapshot.transitions, []);
+      // An archived thread is removed too; its event log stays for the Orquestração view.
+      assert.strictEqual(snapshot.transitions.length, 1);
       assert.deepStrictEqual(deltas.at(-1), { kind: "removed", threadId: "t1" });
     }),
   ),

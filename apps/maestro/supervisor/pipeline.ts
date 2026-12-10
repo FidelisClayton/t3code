@@ -167,6 +167,8 @@ export const makePipeline = Effect.fn("makePipeline")(function* (options: {
     });
     const result = yield* budget.run("request", haiku.run(prompt, schema));
     const now = yield* Clock.currentTimeMillis;
+    // A refusal is final for now: show the request. A rate limit shows in health, so focus fails open.
+    if (result.status === "refused") yield* failed;
     if (result.status === "refused" || result.status === "rate-limited")
       return retryAfter(result, now);
     const value =
@@ -279,8 +281,11 @@ export const makePipeline = Effect.fn("makePipeline")(function* (options: {
         );
       }
       if (prev?.activeRunId && thread.activeRunId !== prev.activeRunId) {
-        turnEnded.add(thread.id);
-        addAgent(thread.id, now);
+        // The browser shows an agent line only while the agent works, so an ended run updates the tarefa line.
+        if (thread.activeRunId) {
+          turnEnded.add(thread.id);
+          addAgent(thread.id, now);
+        } else scheduleTarefa(thread.projectId, now + TAREFA_DEBOUNCE, "latest");
       }
     }),
   };
