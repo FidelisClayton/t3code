@@ -1,6 +1,6 @@
 {
   "name": "@t3tools/contracts",
-  "version": "0.1.16-nightly.20261211.6042+fidelis.1",
+  "version": "0.1.16-nightly.20261212.6093+fidelis.1",
   "private": true,
   "files": [
     "dist"
@@ -21,7 +21,6 @@
     }
   },
   "scripts": {
-    "typecheck": "effect-tsgo tsrs --noEmit",
     "test": "vp test run --config ../../vite.config.ts --dir ."
   },
   "dependencies": {
