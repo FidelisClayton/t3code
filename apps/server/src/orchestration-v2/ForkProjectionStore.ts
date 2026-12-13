@@ -175,3 +175,24 @@ export const planProgressFromProjection = (
     : undefined;
   return progressFromSteps(item?.type === "todo_list" ? item.steps : plan.steps);
 };
+
+export const shellForkFields = (
+  rows: {
+    readonly createdThreadRows: ReadonlyArray<ShellCreatedThreadRow>;
+    readonly planRows: ReadonlyArray<ShellPlanRow>;
+  },
+  states: ReadonlyArray<{
+    readonly thread: { readonly id: ThreadId };
+    readonly latestUserAuthoredMessageAt: DateTime.Utc | null | undefined;
+  }>,
+) => {
+  const createdIds = createdThreadIdsByThreadId(rows.createdThreadRows);
+  const latestUserAt = new Map(
+    states.map((state) => [state.thread.id, state.latestUserAuthoredMessageAt]),
+  );
+  const plans = planProgressByThreadId(rows.planRows, (id) => latestUserAt.get(id));
+  return (threadId: ThreadId) => ({
+    createdThreadIds: createdIds.get(threadId) ?? [],
+    planProgress: plans.get(threadId),
+  });
+};
