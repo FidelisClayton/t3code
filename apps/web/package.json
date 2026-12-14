@@ -1,6 +1,6 @@
 {
   "name": "@t3tools/web",
-  "version": "0.1.17-nightly.20261213.6145+fidelis.1",
+  "version": "0.1.17-nightly.20261214.6183+fidelis.1",
   "private": true,
   "type": "module",
   "scripts": {
