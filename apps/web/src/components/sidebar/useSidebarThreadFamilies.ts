@@ -43,7 +43,7 @@ export function useSidebarThreadFamilies<Partition extends SidebarFamilyPartitio
     setSnoozedShelfExpanded,
   } = input;
   const listedSettledMembers = basePartition.settledThreads.filter(olderSettledShelf.isListed);
-  useOlderSettledShelfGrowth(olderSettledShelf, listedSettledMembers);
+  const olderSettledFailed = useOlderSettledShelfGrowth(olderSettledShelf, listedSettledMembers);
   const families =
     folderGroups === null
       ? null
@@ -160,6 +160,7 @@ export function useSidebarThreadFamilies<Partition extends SidebarFamilyPartitio
     flatten,
     familyMembers,
     expandShelves,
+    olderSettledFailed,
     revealFolder,
     revealFamilySection,
     routeFamilyRoot,
