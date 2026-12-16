@@ -49,3 +49,16 @@ export function findLastMarkdownNext(text: string) {
   for (const match of text.matchAll(NEXT_FENCE)) last = match[1];
   return last === undefined ? null : parseMarkdownNext(last);
 }
+
+export const NEXT_OTHER_VALUE = "_other";
+
+/** The item's actions plus a trailing free-comment action, in the group of its first action. */
+export function nextActionsWithOther(item: MarkdownNextDefinition["items"][number], label: string) {
+  const first = item.actions?.[0];
+  const parsed = first && parseMarkdownChoiceHref(`choice:${first.choice}`);
+  if (!first || !parsed) return item.actions ?? [];
+  return [
+    ...item.actions!,
+    { label, choice: `${parsed.group}/${NEXT_OTHER_VALUE}`, primary: false, danger: false },
+  ];
+}

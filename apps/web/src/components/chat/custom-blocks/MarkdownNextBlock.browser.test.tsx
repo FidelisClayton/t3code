@@ -69,6 +69,25 @@ it("keeps one item open at a time and queues the clicked action as a choice", as
     .toHaveAttribute("aria-checked", "true");
 });
 
+it("opens a comment from Something else and selects it only when saved with text", async () => {
+  const onChoiceDraftUpdate = vi.fn((_update: MarkdownChoiceDraftUpdate) => true);
+  await using screen = await renderNext([item("one")], onChoiceDraftUpdate);
+  await userEvent.click(screen.getByRole("radio", { name: "Something else…" }));
+  await userEvent.keyboard("{Escape}");
+  expect(onChoiceDraftUpdate).not.toHaveBeenCalled();
+  await userEvent.click(screen.getByRole("radio", { name: "Something else…" }));
+  await userEvent.keyboard("Needs a rollback plan{Enter}");
+  const changes = onChoiceDraftUpdate.mock.calls.flatMap(([update]) => update.changes);
+  expect(changes.at(-1)).toMatchObject({
+    key: "one/_other",
+    selected: true,
+    citation: { comment: "Needs a rollback plan" },
+  });
+  await expect
+    .element(screen.getByRole("radio", { name: "Something else…" }))
+    .toHaveAttribute("aria-checked", "true");
+});
+
 it("shows a single item open without a count or collapse control", async () => {
   await using screen = await renderNext([item("solo", { danger: true })]);
   await expect.element(screen.getByText("Details of solo")).toBeVisible();

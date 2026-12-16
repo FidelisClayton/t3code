@@ -42,6 +42,7 @@ import {
   reconcileMarkdownChoiceState,
   type MarkdownChoiceState,
 } from "./markdownChoiceState";
+import { NEXT_OTHER_VALUE } from "./markdownNext";
 import type { MarkdownChoiceDraftUpdate, MarkdownChoiceSource } from "./markdownChoiceDraft";
 import { MarkdownChatHandlersContext } from "./MarkdownChatHandlers";
 import { MarkdownPickedContext } from "./MarkdownAnswers";
@@ -273,6 +274,7 @@ export function MarkdownInlineChoice({
   const pickedActions = use(MarkdownPickedContext);
   const choiceId = useId();
   const phraseRef = useRef<HTMLButtonElement>(null);
+  const otherOpen = useState(false);
   const key = `${choice.group}/${choice.value}`;
   const registerPhrase = useStableCallback((button: HTMLButtonElement | null) => {
     phraseRef.current = button;
@@ -317,7 +319,9 @@ export function MarkdownInlineChoice({
           !card &&
           "underline decoration-dotted decoration-muted-foreground underline-offset-3",
       )}
-      onClick={() => state.toggle(choice)}
+      onClick={() =>
+        choice.value === NEXT_OTHER_VALUE && !selected ? otherOpen[1](true) : state.toggle(choice)
+      }
       onKeyDown={(event) => {
         if (choice.mode !== "single" || event.nativeEvent.isComposing) return;
         const step =
@@ -375,7 +379,11 @@ export function MarkdownInlineChoice({
           </PopoverPopup>
         </Popover>
       ) : null}
-      <MarkdownChoiceComment options={[{ ...choice, label }]} anchorRef={phraseRef} />
+      <MarkdownChoiceComment
+        options={[{ ...choice, label }]}
+        anchorRef={phraseRef}
+        controlledOpen={choice.value === NEXT_OTHER_VALUE ? otherOpen : undefined}
+      />
       {card ? (
         <MarkdownChoiceComment options={[{ ...choice, label }]} anchorRef={phraseRef} tail />
       ) : null}
@@ -439,10 +447,12 @@ function MarkdownChoiceComment({
   options,
   anchorRef: suppliedAnchorRef,
   tail = false,
+  controlledOpen,
 }: {
   options: CommentOption[];
   anchorRef?: RefObject<HTMLButtonElement | null>;
   tail?: boolean;
+  controlledOpen?: readonly [boolean, (open: boolean) => void] | undefined;
 }) {
   const gt = useGT();
   const state = use(MarkdownChoicesContext)!;
@@ -453,7 +463,8 @@ function MarkdownChoiceComment({
         state.selected[option.group]!.includes(option.value),
     ) ?? options[0]!;
   const [target, setTarget] = useState(defaultTarget);
-  const [open, setOpen] = useState(false);
+  const localOpen = useState(false);
+  const [open, setOpen] = controlledOpen ?? localOpen;
   const triggerRef = useRef<HTMLButtonElement>(null);
   const anchorRef = suppliedAnchorRef ?? triggerRef;
   const inputRef = useRef<HTMLTextAreaElement>(null);
@@ -464,8 +475,16 @@ function MarkdownChoiceComment({
   const label = target.label;
   const comment = state.notes.get(key);
   const hasNotes = options.some((option) => state.notes.has(`${option.group}/${option.value}`));
-  const save = (value: string) => {
+  const saveNote = (value: string) => {
     if (!state.saveNote(key, value)) return false;
+    const picked =
+      Object.hasOwn(state.selected, target.group) &&
+      state.selected[target.group]!.includes(target.value);
+    if (target.value === NEXT_OTHER_VALUE && value.trim() && !picked) state.toggle(target);
+    return true;
+  };
+  const save = (value: string) => {
+    if (!saveNote(value)) return false;
     setOpen(false);
     return true;
   };
@@ -487,7 +506,7 @@ function MarkdownChoiceComment({
             inputRef.current?.focus({ preventScroll: true });
             return;
           }
-          if (dismissal.kind === "commit" && !state.saveNote(key, dismissal.comment)) {
+          if (dismissal.kind === "commit" && !saveNote(dismissal.comment)) {
             details.cancel();
             inputRef.current?.focus({ preventScroll: true });
             return;

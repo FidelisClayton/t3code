@@ -20,6 +20,7 @@ import {
 import { parseMarkdownChoiceHref } from "./custom-blocks/markdownChoiceLinks";
 import { markdownChoiceStore } from "./custom-blocks/markdownChoiceState";
 import { useNextTypeLabels } from "./custom-blocks/MarkdownNextBlock";
+import { NEXT_OTHER_VALUE, nextActionsWithOther } from "./custom-blocks/markdownNext";
 import type { MessagesTimelineRow } from "./MessagesTimeline.logic";
 
 const RETRY_MS = 1000;
@@ -39,8 +40,16 @@ function answerNextChoice(
     document.querySelector<HTMLButtonElement>(
       `${messageSelector} button[data-choice-group="${parsed.group}"][data-choice-value="${parsed.value}"]`,
     );
+  const press = (button: HTMLButtonElement) => {
+    // "Something else…" opens a comment popover, which needs its card item expanded and on screen.
+    if (parsed.value === NEXT_OTHER_VALUE) {
+      button.closest("details")?.setAttribute("open", "");
+      button.scrollIntoView({ block: "center" });
+    }
+    button.click();
+  };
   const found = find();
-  if (found) return found.click();
+  if (found) return press(found);
   const key = `${messageId}:${choice}`;
   if (pendingAnswers.has(key)) return;
   pendingAnswers.add(key);
@@ -52,7 +61,7 @@ function answerNextChoice(
       const button = find();
       if (button) {
         pendingAnswers.delete(key);
-        button.click();
+        press(button);
       } else if (performance.now() < deadline) retry();
       else {
         pendingAnswers.delete(key);
@@ -106,7 +115,7 @@ function NextTrayItem({
     (listener) => markdownChoiceStore.subscribe(storageKey, listener),
     () => markdownChoiceStore.read(storageKey),
   );
-  const actions = (item.actions ?? []).map((action) => {
+  const actions = nextActionsWithOther(item, gt`Something else…`).map((action) => {
     const parsed = parseMarkdownChoiceHref(`choice:${action.choice}`);
     const values =
       parsed && Object.hasOwn(saved.selected, parsed.group)
@@ -168,6 +177,7 @@ function NextTrayItem({
                 onClick={() => answerNextChoice(messageId, action.choice, onReveal)}
                 className={cn(
                   "inline-flex min-h-8 items-center gap-1.5 rounded-md border border-input px-3 text-sm font-medium hover:bg-accent/50 focus-visible:outline-2 focus-visible:outline-ring",
+                  action.choice.endsWith(`/${NEXT_OTHER_VALUE}`) && "text-muted-foreground",
                   action.primary &&
                     (item.danger
                       ? "border-transparent bg-destructive text-white hover:bg-destructive/90"
