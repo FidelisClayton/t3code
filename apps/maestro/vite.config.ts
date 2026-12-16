@@ -75,7 +75,8 @@ export default defineConfig({
       // Maestro's own supervisor, which is not part of the shared T3 prefixes.
       ...(Number.isInteger(supervisorPort) && supervisorPort > 0
         ? {
-            "/supervisor": {
+            // Only its routes: the app also imports source files from /supervisor/*.ts.
+            "^/supervisor/(stream|presence|focus)\\b": {
               target: `http://127.0.0.1:${supervisorPort}/`,
               changeOrigin: false,
             },
