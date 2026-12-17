@@ -24,6 +24,7 @@ import * as ReplyDraft from "./fork/ReplyDraft.ts";
 import * as ScheduledTaskExtras from "./fork/ScheduledTaskExtras.ts";
 import * as SettingsHistory from "./fork/SettingsHistory.ts";
 import * as ThreadCost from "./fork/ThreadCost.ts";
+import * as UsageService from "./usage/UsageService.ts";
 import * as ForkThreadQueries from "./orchestration-v2/ForkThreadQueries.ts";
 import type { ThreadManagementServiceShape } from "./orchestration-v2/ThreadManagementService.ts";
 
@@ -65,6 +66,7 @@ export const makeForkWsHandlers = Effect.fn("forkRpc.makeForkWsHandlers")(functi
   const instructions = yield* Instructions.Instructions;
   const settingsHistory = yield* SettingsHistory.SettingsHistory;
   const threadCost = yield* ThreadCost.ThreadCost;
+  const usage = yield* UsageService.UsageService;
   return {
     [FORK_ORCHESTRATION_V2_WS_METHODS.getMarkdownReference]: (
       input: OrchestrationV2GetMarkdownReferenceInput,
@@ -110,6 +112,6 @@ export const makeForkWsHandlers = Effect.fn("forkRpc.makeForkWsHandlers")(functi
     [FORK_ORCHESTRATION_V2_WS_METHODS.settingsChanges]: (input: ForkSettingsChangesInput) =>
       settingsHistory.list(input),
     [FORK_ORCHESTRATION_V2_WS_METHODS.threadCost]: (input: ForkThreadCostInput) =>
-      threadCost.get(input),
+      threadCost.get(input).pipe(Effect.provideService(UsageService.UsageService, usage)),
   } as const;
 });

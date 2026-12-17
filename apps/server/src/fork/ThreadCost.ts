@@ -81,13 +81,12 @@ export class ThreadCost extends Context.Service<
   {
     readonly get: (
       input: ForkThreadCostInput,
-    ) => Effect.Effect<ForkThreadCostResult, ForkThreadCostError>;
+    ) => Effect.Effect<ForkThreadCostResult, ForkThreadCostError, UsageService.UsageService>;
   }
 >()("t3/fork/ThreadCost") {}
 
 const make = Effect.gen(function* () {
   const sql = yield* SqlClient.SqlClient;
-  const usage = yield* UsageService.UsageService;
   const fail = (cause: unknown) => new ForkThreadCostError({ message: String(cause) });
 
   const get = Effect.fn("ThreadCost.get")(function* (input: ForkThreadCostInput) {
@@ -114,6 +113,8 @@ const make = Effect.gen(function* () {
         DateTime.subtract(DateTime.makeUnsafe(thread.createdAt), { days: 1 }),
       ).slice(0, 10),
     );
+    // Resolved per call: building this layer must not require UsageService, which scheduled-task tests omit.
+    const usage = yield* UsageService.UsageService;
     const { buckets, accessRequests } = yield* usage.readSessionBuckets(ids, since);
     const result = summarizeThreadCost(buckets, natives);
     const owned = new Set(natives.flatMap(({ driver }) => USAGE_PROVIDER_BY_DRIVER[driver] ?? []));
