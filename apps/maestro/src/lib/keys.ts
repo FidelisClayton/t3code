@@ -47,7 +47,7 @@ const KEY_NAMES: Record<string, string> = {
 export const displayKey = (key: string) =>
   key
     .split("+")
-    .map((part) => KEY_NAMES[part] ?? part)
+    .map((part) => KEY_NAMES[part] ?? (part.length === 1 ? part.toUpperCase() : part))
     .join("+");
 
 /** The label a call site gave, or a description made from the key alone. */
