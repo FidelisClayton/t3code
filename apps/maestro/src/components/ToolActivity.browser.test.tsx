@@ -46,7 +46,7 @@ describe("ToolGroup", () => {
     await using screen = await render(
       <ToolGroup threadRef={threadRef} items={[read, command({ output: "ok" })]} />,
     );
-    const group = screen.getByRole("button", { name: /Trabalhou por 4s · 2 ferramentas/ });
+    const group = screen.getByRole("button", { name: /Trabalhou por 4 s · 2 ferramentas/ });
     await expect.element(group).toBeVisible();
     expect(group.element().textContent).toContain("Leu 1 arquivo, rodou 1 comando");
     expect(screen.getByText("vp run check").elements()).toHaveLength(0);
@@ -62,7 +62,7 @@ describe("ToolGroup", () => {
   it("marks a running call blue and leaves the duration out", async () => {
     const running = command({ status: "running", completedAt: null, exitCode: undefined });
     await using screen = await render(<ToolGroup threadRef={threadRef} items={[running]} />);
-    const group = screen.getByRole("button", { name: /Trabalhando · 1 ferramenta/ });
+    const group = screen.getByRole("button", { name: /^1 ferramenta/ });
     await expect.element(group).toBeVisible();
     expect(group.element().querySelector(".text-running")).not.toBeNull();
     await group.click();
