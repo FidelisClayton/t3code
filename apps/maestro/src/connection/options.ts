@@ -6,4 +6,5 @@ export const CLIENT_CAPABILITY_OPTIONS = {
   providerCatalogsOnDemand: true,
   providerCatalogDigests: true,
   providerStatusDeltas: true,
+  usageLimitSources: true,
 } as const;
