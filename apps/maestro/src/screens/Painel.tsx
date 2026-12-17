@@ -1,14 +1,42 @@
 import * as DateTime from "effect/DateTime";
 import { Bookmark } from "lucide-react";
+import { useState } from "react";
 
 import { Keys, EventMark, Segments, StatusGlyph } from "~/components/parts";
 import { STATUS_LABEL } from "~/components/StatusIcon";
 import { Button } from "~/components/ui/button";
 import { cn } from "~/lib/utils";
 import { navigate, parseHash, type Route } from "~/router";
+import { Board } from "~/components/painel/Board";
+import { usePainelDetails } from "~/components/painel/details";
+import { FirstRun } from "~/components/painel/FirstRun";
+import { Timeline, type TimelineThread } from "~/components/painel/Timeline";
+import { useConnection } from "~/state/connection";
+import { deriveFirstRun, readDismissed, writeDismissed } from "~/state/firstRun";
 import { useProjects, type ProjectView } from "~/state/projects";
+import { useProviders } from "~/state/providers";
 import { useResume, type SinceEntry } from "~/state/resume";
-import { ageText } from "~/state/supervisor";
+import { ageText, useSupervisor } from "~/state/supervisor";
+
+const VIEW_KEY = "maestro.painel.view";
+type TasksView = "tabela" | "quadro";
+
+/** localStorage can throw (blocked site data, private windows), so every access is guarded. */
+function readView(): TasksView {
+  try {
+    return globalThis.localStorage?.getItem(VIEW_KEY) === "quadro" ? "quadro" : "tabela";
+  } catch {
+    return "tabela";
+  }
+}
+
+function writeView(view: TasksView) {
+  try {
+    globalThis.localStorage.setItem(VIEW_KEY, view);
+  } catch {
+    // Storage is unavailable: the choice lasts until reload.
+  }
+}
 
 const SINCE_LABEL: Record<SinceEntry["change"], string> = {
   waiting: "espera você",
@@ -148,10 +176,41 @@ function Row({ view }: { view: ProjectView }) {
 export function Painel() {
   const { ready, projects } = useProjects();
   const { since, recap } = useResume();
+  const supervisor = useSupervisor();
+  const details = usePainelDetails();
+  const providers = useProviders(projects[0]?.project.environmentId ?? null);
+  const connection = useConnection();
+  const [dismissed, setDismissed] = useState(readDismissed);
+  const [view, setView] = useState(readView);
   const inProgress = projects.filter((view) => view.agents.length > 0);
+  const firstRun = deriveFirstRun({
+    paired: connection === "connected",
+    providers: providers.filter((provider) => provider.available).length,
+    projects: projects.length,
+    threads: details.threadCount,
+  });
+  const checklist =
+    ready && !dismissed && !firstRun.complete ? (
+      <FirstRun
+        steps={firstRun.steps}
+        onDismiss={() => {
+          writeDismissed();
+          setDismissed(true);
+        }}
+      />
+    ) : null;
+  const timelineThreads = new Map<string, TimelineThread>(
+    projects.flatMap((project) =>
+      project.agents.map((agent) => [
+        agent.id,
+        { title: agent.title, project: project.project.title, route: conversa(project, agent.id) },
+      ]),
+    ),
+  );
   if (ready && projects.length === 0) {
     return (
       <div className="mx-auto w-full max-w-[1000px] space-y-3">
+        {checklist}
         <h2 className="text-sm font-semibold">Nenhuma tarefa ainda</h2>
         <p className="text-fg-2">
           Adicione um projeto pelo terminal, a partir da raiz do repositório:
@@ -167,39 +226,62 @@ export function Painel() {
   }
   return (
     <div className="mx-auto w-full max-w-[1000px] space-y-8">
+      {checklist}
       <Resume projects={projects} />
       <section aria-labelledby="tarefas">
-        <h2 id="tarefas" className="mb-2 text-sm font-semibold">
-          Tarefas em andamento
-        </h2>
-        <table className="w-full border-collapse text-left">
-          <thead>
-            <tr className="border-b border-line text-xs text-fg-3">
-              {["Tarefa", "Agentes", "Agora", "Tempo", "Status"].map((h) => (
-                <th
-                  key={h}
-                  scope="col"
-                  className={cn("py-2 pr-4 font-medium", h === "Tempo" && "text-right")}
-                >
-                  {h}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {inProgress.map((view) => (
-              <Row key={`${view.project.environmentId}/${view.project.id}`} view={view} />
+        <div className="mb-2 flex items-center gap-3">
+          <h2 id="tarefas" className="text-sm font-semibold">
+            Tarefas em andamento
+          </h2>
+          <div role="group" aria-label="Visão das tarefas" className="ms-auto flex gap-1">
+            {(["tabela", "quadro"] as const).map((option) => (
+              <Button
+                key={option}
+                aria-pressed={view === option}
+                className={cn(view === option && "bg-hover text-fg")}
+                onClick={() => {
+                  writeView(option);
+                  setView(option);
+                }}
+              >
+                {option === "tabela" ? "Tabela" : "Quadro"}
+              </Button>
             ))}
-            {inProgress.length === 0 && (
-              <tr>
-                <td colSpan={5} className="py-3 text-sm text-fg-3">
-                  Nenhuma tarefa em andamento.
-                </td>
+          </div>
+        </div>
+        {view === "quadro" ? (
+          <Board projects={inProgress} details={details} />
+        ) : (
+          <table className="w-full border-collapse text-left">
+            <thead>
+              <tr className="border-b border-line text-xs text-fg-3">
+                {["Tarefa", "Agentes", "Agora", "Tempo", "Status"].map((h) => (
+                  <th
+                    key={h}
+                    scope="col"
+                    className={cn("py-2 pr-4 font-medium", h === "Tempo" && "text-right")}
+                  >
+                    {h}
+                  </th>
+                ))}
               </tr>
-            )}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {inProgress.map((view) => (
+                <Row key={`${view.project.environmentId}/${view.project.id}`} view={view} />
+              ))}
+              {inProgress.length === 0 && (
+                <tr>
+                  <td colSpan={5} className="py-3 text-sm text-fg-3">
+                    Nenhuma tarefa em andamento.
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        )}
       </section>
+      <Timeline supervisor={supervisor} threads={timelineThreads} />
       {(since.length > 0 || recap !== null) && (
         <section aria-labelledby="desde">
           <h2 id="desde" className="mb-2 text-sm font-semibold">

@@ -45,6 +45,7 @@ const FIRST_USE: ResumeState = { recap: null, leftAt: null, since: [], target: n
 afterEach(() => vi.useRealTimers());
 
 beforeEach(() => {
+  localStorage.clear();
   window.location.hash = "#/";
   projectsState.current = {
     ready: true,
@@ -149,5 +150,28 @@ describe("Painel", () => {
     projectsState.current = { ready: true, projects: [] };
     await using screen = await render(<Painel />);
     await expect.element(screen.getByText(/project add/)).toBeVisible();
+  });
+
+  it("switches to the board and remembers the choice", async () => {
+    await using screen = await render(<Painel />);
+    await userEvent.click(screen.getByRole("button", { name: "Quadro" }));
+    expect(localStorage.getItem("maestro.painel.view")).toBe("quadro");
+    for (const name of ["Precisa de você", "Trabalhando", "Com erro", "Concluídas"]) {
+      await expect.element(screen.getByRole("region", { name })).toBeVisible();
+    }
+    await userEvent.click(screen.getByRole("button", { name: "Tabela" }));
+    expect(localStorage.getItem("maestro.painel.view")).toBe("tabela");
+  });
+
+  it("starts on the board when the choice was saved and hides the checklist once dismissed", async () => {
+    localStorage.setItem("maestro.painel.view", "quadro");
+    await using screen = await render(<Painel />);
+    await expect.element(screen.getByRole("region", { name: "Trabalhando" })).toBeVisible();
+    await expect.element(screen.getByRole("region", { name: "Primeiros passos" })).toBeVisible();
+    await userEvent.click(screen.getByRole("button", { name: "Dispensar primeiros passos" }));
+    await expect
+      .element(screen.getByRole("region", { name: "Primeiros passos" }))
+      .not.toBeInTheDocument();
+    expect(localStorage.getItem("maestro.firstRun.dismissed")).toBe("true");
   });
 });
