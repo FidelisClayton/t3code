@@ -1,13 +1,12 @@
 import { Dialog } from "@base-ui/react/dialog";
 import type { EnvironmentId, ProjectId, ThreadId, VcsStatusResult } from "@t3tools/contracts";
-import { ChevronRight } from "lucide-react";
 import { useMemo, useState } from "react";
 
-import { DiffView, diffFiles } from "~/components/DiffView";
-import { DiffStat } from "~/components/parts";
+import { diffFiles } from "~/components/DiffView";
+import { HunkReview } from "~/components/revisao/HunkReview";
 import { Button } from "~/components/ui/button";
 import { cn } from "~/lib/utils";
-import { needsDefaultBranchConfirmation, runGitAction } from "~/state/commands";
+import { needsDefaultBranchConfirmation, runGitAction, type ThreadRef } from "~/state/commands";
 import { defaultBranchConfirmCopy, gitDisabledReason, type GitActionName } from "~/state/gitCopy";
 import {
   buildReviewActions,
@@ -20,79 +19,33 @@ import {
   type CheckoutGroup,
 } from "~/state/review";
 
-interface FileRow {
-  readonly path: string;
-  readonly add: number;
-  readonly del: number;
-}
-
-/** Changed files; a row expands into that file's diff. `onExpand` fires on the first expansion. */
-function FileList(props: {
-  files: ReadonlyArray<FileRow>;
-  patch: string | null;
-  error: string | null;
-  onExpand?: () => void;
-}) {
-  const { files, patch, error } = props;
-  const [open, setOpen] = useState<string | null>(null);
-  const max = Math.max(1, ...files.map((f) => f.add + f.del));
-  return (
-    <ul className="m-0 list-none divide-y divide-line border-y border-line p-0">
-      {files.map((file) => {
-        const on = open === file.path;
-        return (
-          <li key={file.path}>
-            <button
-              type="button"
-              aria-expanded={on}
-              onClick={() => {
-                setOpen(on ? null : file.path);
-                if (!on) props.onExpand?.();
-              }}
-              className="flex w-full cursor-default items-center gap-3 py-2.5 text-left [@media(hover:hover)_and_(pointer:fine)]:hover:bg-hover"
-            >
-              <ChevronRight
-                className={cn("size-3.5 shrink-0 text-fg-3", on && "rotate-90")}
-                aria-hidden
-              />
-              <span className="flex-1 font-mono text-xs">{file.path}</span>
-              <DiffStat add={file.add} del={file.del} max={max} />
-            </button>
-            {on && (
-              <div className="border-t border-line">
-                {error ? (
-                  <p className="m-0 px-3 py-2 text-fg-3">{error}</p>
-                ) : patch === null ? (
-                  <p className="m-0 px-3 py-2 text-fg-3">Carregando…</p>
-                ) : (
-                  <DiffView patch={patch} path={file.path} />
-                )}
-              </div>
-            )}
-          </li>
-        );
-      })}
-    </ul>
-  );
-}
-
 function WorkingTreeFiles(props: {
   environmentId: EnvironmentId;
   cwd: string;
   status: VcsStatusResult;
+  target: ThreadRef | null;
+  active: boolean;
 }) {
-  const [wanted, setWanted] = useState(false);
-  const { patch, error } = useWorkingTreeDiff(props.environmentId, props.cwd, wanted);
+  const { patch, error } = useWorkingTreeDiff(props.environmentId, props.cwd, true);
   const files = props.status.workingTree.files.map((f) => ({
     path: f.path,
     add: f.insertions,
     del: f.deletions,
   }));
-  return <FileList files={files} patch={patch} error={error} onExpand={() => setWanted(true)} />;
+  return (
+    <HunkReview
+      scope={`${props.environmentId}:${props.cwd}`}
+      files={files}
+      patch={patch}
+      error={error}
+      target={props.target}
+      active={props.active}
+    />
+  );
 }
 
 /** One agent's changes: every turn's checkpoint, read as one diff from the start. */
-function AgentFiles(props: { environmentId: EnvironmentId; agentId: ThreadId }) {
+function AgentFiles(props: { environmentId: EnvironmentId; agentId: ThreadId; active: boolean }) {
   const ref = { environmentId: props.environmentId, threadId: props.agentId };
   const summaries = useCheckpoints(ref);
   const last = summaries.filter((s) => s.status === "ready").at(-1);
@@ -108,7 +61,16 @@ function AgentFiles(props: { environmentId: EnvironmentId; agentId: ThreadId }) 
   if (patch === null) return <p className="m-0 text-fg-3">Carregando…</p>;
   if (files.length === 0)
     return <p className="m-0 text-fg-3">Este agente ainda não alterou arquivos.</p>;
-  return <FileList files={files} patch={patch} error={null} />;
+  return (
+    <HunkReview
+      scope={`${props.environmentId}:agent:${props.agentId}`}
+      files={files}
+      patch={patch}
+      error={null}
+      target={ref}
+      active={props.active}
+    />
+  );
 }
 
 const COMMITS: ReadonlyArray<GitActionName> = ["commit", "commit_push", "commit_push_pr"];
@@ -259,10 +221,14 @@ function Checkout(props: {
   environmentId: EnvironmentId;
   group: CheckoutGroup;
   agentId: ThreadId | null;
+  active: boolean;
+  onActivate: () => void;
 }) {
-  const { environmentId, group, agentId } = props;
+  const { environmentId, group, agentId, active } = props;
   const status = useGitStatus(environmentId, group.cwd);
   const selected = group.agents.find((a) => a.id === agentId);
+  const asked = selected ?? group.agents[0];
+  const askTarget = asked ? { environmentId, threadId: asked.id } : null;
   const [perAgent, setPerAgent] = useState(false);
   const title = <h3 className="m-0 font-mono text-xs font-semibold break-all">{group.cwd}</h3>;
 
@@ -285,7 +251,12 @@ function Checkout(props: {
 
   const names = group.agents.map((a) => a.title).join(", ");
   return (
-    <section className="space-y-3" aria-label={`Checkout ${group.cwd}`}>
+    <section
+      className="space-y-3"
+      aria-label={`Checkout ${group.cwd}`}
+      onPointerDownCapture={props.onActivate}
+      onFocusCapture={props.onActivate}
+    >
       {title}
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-fg-2">
         <span>{status.refName ?? "sem branch"}</span>
@@ -335,11 +306,17 @@ function Checkout(props: {
         </div>
       )}
       {selected && perAgent ? (
-        <AgentFiles environmentId={environmentId} agentId={selected.id} />
+        <AgentFiles environmentId={environmentId} agentId={selected.id} active={active} />
       ) : status.workingTree.files.length === 0 ? (
         <p className="m-0 text-fg-3">Sem mudanças para revisar.</p>
       ) : (
-        <WorkingTreeFiles environmentId={environmentId} cwd={group.cwd} status={status} />
+        <WorkingTreeFiles
+          environmentId={environmentId}
+          cwd={group.cwd}
+          status={status}
+          target={askTarget}
+          active={active}
+        />
       )}
       <ActionBar environmentId={environmentId} group={group} status={status} />
     </section>
@@ -354,6 +331,7 @@ export function Revisao(props: {
   agentId: ThreadId | null;
 }) {
   const groups = useCheckouts(props);
+  const [activeCwd, setActiveCwd] = useState<string | null>(null);
   if (groups.length === 0) {
     return <p className="m-0 p-6 text-fg-3">Nenhum agente em andamento nesta tarefa.</p>;
   }
@@ -365,6 +343,8 @@ export function Revisao(props: {
           environmentId={props.environmentId}
           group={group}
           agentId={props.agentId}
+          active={(activeCwd ?? groups[0]?.cwd) === group.cwd}
+          onActivate={() => setActiveCwd(group.cwd)}
         />
       ))}
     </div>

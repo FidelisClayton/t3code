@@ -289,3 +289,25 @@ export function useWorkingTreeDiff(
     error: result._tag === "Failure" ? "Não foi possível carregar o diff. Tente de novo." : null,
   };
 }
+
+/** A reviewer's checklist mark on one hunk. Client-only: it stages and reverts nothing. */
+export type HunkMark = "ok" | "fix";
+
+const marksKey = (scope: string) => `maestro.review.marks:${scope}`;
+
+export function readMarks(scope: string): Record<string, HunkMark> {
+  try {
+    const raw = JSON.parse(sessionStorage.getItem(marksKey(scope)) ?? "{}") as unknown;
+    return typeof raw === "object" && raw !== null ? (raw as Record<string, HunkMark>) : {};
+  } catch {
+    return {};
+  }
+}
+
+export function writeMarks(scope: string, marks: Readonly<Record<string, HunkMark>>): void {
+  try {
+    sessionStorage.setItem(marksKey(scope), JSON.stringify(marks));
+  } catch {
+    // Storage full or blocked: the marks stay in memory for this view.
+  }
+}

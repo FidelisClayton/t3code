@@ -15,6 +15,7 @@ const mocks = vi.hoisted(() => ({
   status: { current: null as unknown },
   patch: { current: null as string | null },
   runGitAction: vi.fn(),
+  sendMessage: vi.fn(),
 }));
 
 vi.mock("~/state/review", async (original) => ({
@@ -29,6 +30,7 @@ vi.mock("~/state/review", async (original) => ({
 vi.mock("~/state/commands", async (original) => ({
   ...(await original<typeof import("~/state/commands")>()),
   runGitAction: mocks.runGitAction,
+  sendMessage: mocks.sendMessage,
 }));
 
 const checkout = (anyAgentRunning = false): CheckoutGroup => ({
@@ -75,6 +77,9 @@ beforeEach(() => {
   mocks.checkouts.current = [checkout()];
   mocks.status.current = status();
   mocks.patch.current = PATCH;
+  sessionStorage.clear();
+  mocks.sendMessage.mockReset();
+  mocks.sendMessage.mockResolvedValue({ ok: true, value: undefined });
   mocks.runGitAction.mockReset();
   mocks.runGitAction.mockResolvedValue({ ok: true, value: undefined });
 });
@@ -139,12 +144,123 @@ describe("Revisao", () => {
     await expect.element(screen.getByRole("button", { name: "Commit" })).toBeEnabled();
   });
 
-  it("expands a file row into its diff with added and removed lines marked", async () => {
+  it("shows a small file's hunks open, with added and removed lines marked", async () => {
     await using screen = await render(ui());
-    await screen.getByRole("button", { name: /src\/a\.ts/ }).click();
     await expect.element(screen.getByText("new line")).toBeVisible();
     expect(screen.container.querySelectorAll('[data-kind="add"]')).toHaveLength(1);
     expect(screen.container.querySelectorAll('[data-kind="del"]')).toHaveLength(1);
+    await screen.getByRole("button", { name: /src\/a\.ts/ }).click();
+    expect(screen.container.querySelector('[data-kind="add"]')).toBeNull();
+  });
+
+  it("keeps a file with more than 400 changed lines closed until opened", async () => {
+    mocks.status.current = status({
+      workingTree: {
+        files: [{ path: "src/a.ts", insertions: 401, deletions: 0 }],
+        insertions: 401,
+        deletions: 0,
+      },
+    });
+    await using screen = await render(ui());
+    expect(screen.container.querySelector('[data-kind="add"]')).toBeNull();
+    await screen.getByRole("button", { name: /src\/a\.ts/ }).click();
+    await expect.element(screen.getByText("new line")).toBeVisible();
+  });
+
+  describe("hunk review", () => {
+    const TWO = [
+      PATCH.trimEnd(),
+      "@@ -10,2 +10,2 @@ function b()",
+      " ctx",
+      "-second old",
+      "+second new",
+      "diff --git a/src/b.ts b/src/b.ts",
+      "--- a/src/b.ts",
+      "+++ b/src/b.ts",
+      "@@ -1 +1 @@",
+      "-third old",
+      "+third new",
+      "",
+    ].join("\n");
+    const twoFiles = () => {
+      mocks.patch.current = TWO;
+      mocks.status.current = status({
+        workingTree: {
+          files: [
+            { path: "src/a.ts", insertions: 2, deletions: 2 },
+            { path: "src/b.ts", insertions: 1, deletions: 1 },
+          ],
+          insertions: 3,
+          deletions: 3,
+        },
+      });
+    };
+    const press = (key: string) =>
+      window.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true }));
+    const focused = (screen: { container: HTMLElement }) =>
+      screen.container.querySelector('[aria-current="true"]')?.getAttribute("aria-label");
+
+    it("moves across files with J and K, marks with Y and N, and undoes with U", async () => {
+      twoFiles();
+      await using screen = await render(ui());
+      await expect.element(screen.getByText("0 de 3 trechos revisados")).toBeVisible();
+      expect(focused(screen)).toBe("Trecho 1 de 3 em src/a.ts");
+
+      press("j");
+      await expect
+        .element(screen.getByLabelText("Trecho 2 de 3 em src/a.ts"))
+        .toHaveAttribute("aria-current", "true");
+      press("j");
+      await expect
+        .element(screen.getByLabelText("Trecho 3 de 3 em src/b.ts"))
+        .toHaveAttribute("aria-current", "true");
+      press("y");
+      await expect.element(screen.getByText("1 de 3 trechos revisados")).toBeVisible();
+      press("k");
+      await expect
+        .element(screen.getByLabelText("Trecho 2 de 3 em src/a.ts"))
+        .toHaveAttribute("aria-current", "true");
+      press("n");
+      await expect.element(screen.getByText(/2 de 3 trechos revisados/)).toBeVisible();
+      await expect.element(screen.getByText(/1 precisam de ajuste/)).toBeVisible();
+      expect(screen.container.querySelector('[data-mark="fix"]')).not.toBeNull();
+      press("u");
+      await expect.element(screen.getByText("1 de 3 trechos revisados")).toBeVisible();
+      expect(JSON.parse(sessionStorage.getItem("maestro.review.marks:env:/repo")!)).toEqual({
+        [Object.keys(JSON.parse(sessionStorage.getItem("maestro.review.marks:env:/repo")!))[0]!]:
+          "ok",
+      });
+    });
+
+    it("ignores the keys while typing in the commit message", async () => {
+      twoFiles();
+      await using screen = await render(ui());
+      const input = screen.getByLabelText(/Mensagem do commit/);
+      await input.click();
+      await page.getByLabelText(/Mensagem do commit/).fill("y");
+      await expect.element(screen.getByText("0 de 3 trechos revisados")).toBeVisible();
+    });
+
+    it("quotes the hunk in an editable diff message and sends it to the agent", async () => {
+      await using screen = await render(ui());
+      press("n");
+      await screen.getByRole("button", { name: "Pedir ajuste" }).click();
+      const box = screen.getByLabelText(/Mensagem ao agente/);
+      await expect
+        .element(box)
+        .toHaveValue(
+          expect.stringContaining(
+            "```diff\n@@ -1,3 +1,3 @@\n keep\n-old line\n+new line\n end\n```",
+          ),
+        );
+      await box.fill("```diff\n@@ -1,3 +1,3 @@\n-old line\n```\n\nTroque por X.");
+      await screen.getByRole("button", { name: "Enviar ao agente" }).click();
+      expect(mocks.sendMessage).toHaveBeenCalledWith(
+        { environmentId: env, threadId: "a1" },
+        "```diff\n@@ -1,3 +1,3 @@\n-old line\n```\n\nTroque por X.",
+      );
+      await expect.element(screen.getByText("Enviado ao agente.")).toBeVisible();
+    });
   });
 
   it("says the folder is not a git repo and offers no actions", async () => {
