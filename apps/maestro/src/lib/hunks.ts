@@ -29,6 +29,8 @@ export interface PatchFile {
   readonly prevPath: string | null;
   readonly status: "modified" | "added" | "deleted" | "renamed";
   readonly binary: boolean;
+  /** The `diff --git` through `+++` lines, as written: what a single-hunk patch of this file starts with. */
+  readonly header: string;
   readonly add: number;
   readonly del: number;
   readonly hunks: ReadonlyArray<Hunk>;
@@ -48,6 +50,8 @@ interface Draft {
   status: PatchFile["status"];
   binary: boolean;
   hunks: Hunk[];
+  at: number;
+  header: string;
 }
 
 /** Splits a unified (git) patch into files and hunks. Line numbers follow the hunk headers. */
@@ -55,8 +59,8 @@ export function parsePatch(patch: string): PatchFile[] {
   const rows = patch.split("\n").map((row) => row.replace(/\r$/, ""));
   const files: Draft[] = [];
   let file: Draft | null = null;
-  const start = (path: string): Draft => {
-    file = { path, prevPath: null, status: "modified", binary: false, hunks: [] };
+  const start = (path: string, at: number): Draft => {
+    file = { path, prevPath: null, status: "modified", binary: false, hunks: [], at, header: "" };
     files.push(file);
     return file;
   };
@@ -66,13 +70,14 @@ export function parsePatch(patch: string): PatchFile[] {
     if (row.startsWith("diff --git ")) {
       // shortcut: paths with " b/" inside are ambiguous here; the ---/+++ and rename lines correct them.
       const paths = /^diff --git (?:"?a\/)?(.+?)"? "?b\/(.+?)"?$/.exec(row);
-      start(paths?.[2] ?? row.slice(11));
+      start(paths?.[2] ?? row.slice(11), i);
       if (paths && paths[1] !== paths[2]) file!.prevPath = paths[1] ?? null;
       continue;
     }
     const hunk = HUNK.exec(row);
     if (hunk) {
-      file ??= start("");
+      file ??= start("", i);
+      if (file.hunks.length === 0) file.header = rows.slice(file.at, i).join("\n");
       const oldStart = Number(hunk[1]);
       const newStart = Number(hunk[3]);
       const oldCount = hunk[2] === undefined ? 1 : Number(hunk[2]);
@@ -133,7 +138,7 @@ export function parsePatch(patch: string): PatchFile[] {
     if (row.startsWith("--- ") || row.startsWith("+++ ")) {
       const next = rows[i + 1];
       if (row.startsWith("--- ") && next?.startsWith("+++ ") && (!file || file.hunks.length > 0)) {
-        start("");
+        start("", i);
       }
       if (!file) continue;
       const path = cleanPath(row.slice(4));
@@ -159,7 +164,7 @@ export function parsePatch(patch: string): PatchFile[] {
     }
   }
 
-  return files.map((f) => ({
+  return files.map(({ at: _at, ...f }) => ({
     ...f,
     prevPath: f.prevPath === f.path ? null : f.prevPath,
     add: f.hunks.reduce((n, h) => n + h.add, 0),
@@ -180,6 +185,11 @@ export function hunkText(hunk: Hunk): string {
     ...(line.noNewline ? ["\\ No newline at end of file"] : []),
   ]);
   return [hunk.header + (hunk.section ? ` ${hunk.section}` : ""), ...body].join("\n");
+}
+
+/** A patch of one hunk with its file's header, which `git apply` takes on stdin. */
+export function hunkPatch(file: PatchFile, hunk: Hunk): string {
+  return `${file.header}\n${hunkText(hunk)}\n`;
 }
 
 /** A follow-up message that quotes the hunk in a diff block, then asks for the change. */

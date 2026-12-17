@@ -50,6 +50,7 @@ function WorkingTreeFiles(props: {
       error={error}
       target={props.target}
       active={props.active}
+      checkout={{ environmentId: props.environmentId, cwd: props.cwd }}
     />
   );
 }

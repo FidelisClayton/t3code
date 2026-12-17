@@ -1,3 +1,5 @@
+import { Dialog } from "@base-ui/react/dialog";
+import type { EnvironmentId } from "@t3tools/contracts";
 import { ChevronRight } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 
@@ -7,6 +9,7 @@ import { Button } from "~/components/ui/button";
 import {
   adjustMessage,
   hunkKey,
+  hunkPatch,
   hunkRange,
   parsePatch,
   type Hunk,
@@ -16,6 +19,7 @@ import { useShortcuts } from "~/lib/keys";
 import { cn } from "~/lib/utils";
 import type { ThreadRef } from "~/state/commands";
 import { sendMessage } from "~/state/commands";
+import { applyHunkAndRefresh } from "~/state/hunkApply";
 import { readMarks, writeMarks, type HunkMark } from "~/state/review";
 
 export interface ReviewFile {
@@ -29,11 +33,22 @@ const COLLAPSE_OVER = 400;
 
 const DEFAULT_INSTRUCTION = "Por favor, ajuste este trecho: ";
 
-const SHORTCUTS = [
+const NAVIGATION = [
   { key: "j", label: "Próximo trecho" },
   { key: "k", label: "Trecho anterior" },
+] as const;
+
+const CHECKLIST_SHORTCUTS = [
+  ...NAVIGATION,
   { key: "y", label: "Revisado" },
   { key: "n", label: "Precisa de ajuste" },
+  { key: "u", label: "Desfazer marca" },
+] as const;
+
+const GIT_SHORTCUTS = [
+  ...NAVIGATION,
+  { key: "y", label: "Fazer stage do trecho" },
+  { key: "n", label: "Reverter o trecho" },
   { key: "u", label: "Desfazer marca" },
 ] as const;
 
@@ -43,6 +58,7 @@ const kbd =
 interface Entry {
   readonly id: string;
   readonly path: string;
+  readonly file: PatchFile;
   readonly hunk: Hunk;
 }
 
@@ -127,12 +143,16 @@ function HunkCard(props: {
   total: number;
   mark: HunkMark | undefined;
   focused: boolean;
+  /** Y stages and N reverts this hunk in the checkout; otherwise they only mark it. */
+  git: boolean;
   target: ThreadRef | null;
   cardRef: (node: HTMLElement | null) => void;
   onFocus: () => void;
   onMark: (mark: HunkMark | null) => void;
+  onStage: () => void;
+  onRevert: () => void;
 }) {
-  const { entry, position, total, mark, focused, target } = props;
+  const { entry, position, total, mark, focused, git, target } = props;
   const { hunk, path } = entry;
   const showLines = mark === undefined || focused;
   return (
@@ -167,7 +187,9 @@ function HunkCard(props: {
         {hunk.section && (
           <span className="min-w-0 flex-1 truncate font-mono text-fg-3">{hunk.section}</span>
         )}
-        {mark === "ok" && <span className="font-semibold text-working">Revisado</span>}
+        {mark === "ok" && (
+          <span className="font-semibold text-working">{git ? "Em stage" : "Revisado"}</span>
+        )}
         {mark === "fix" && <span className="font-semibold text-amber-ink">Precisa de ajuste</span>}
         {focused && (
           <span className="ms-auto flex items-center gap-1.5">
@@ -175,9 +197,9 @@ function HunkCard(props: {
               variant="outline"
               className="h-6 gap-1.5 px-2 text-xs"
               aria-pressed={mark === "ok"}
-              onClick={() => props.onMark("ok")}
+              onClick={() => (git ? props.onStage() : props.onMark("ok"))}
             >
-              Revisado <kbd className={kbd}>Y</kbd>
+              {git ? "Fazer stage" : "Revisado"} <kbd className={kbd}>Y</kbd>
             </Button>
             <Button
               variant="outline"
@@ -185,8 +207,17 @@ function HunkCard(props: {
               aria-pressed={mark === "fix"}
               onClick={() => props.onMark("fix")}
             >
-              Precisa de ajuste <kbd className={kbd}>N</kbd>
+              Precisa de ajuste {!git && <kbd className={kbd}>N</kbd>}
             </Button>
+            {git && (
+              <Button
+                variant="outline"
+                className="h-6 gap-1.5 px-2 text-xs text-del"
+                onClick={props.onRevert}
+              >
+                Reverter <kbd className={kbd}>N</kbd>
+              </Button>
+            )}
             {mark && (
               <Button className="h-6 gap-1.5 px-2 text-xs" onClick={() => props.onMark(null)}>
                 Desfazer <kbd className={kbd}>U</kbd>
@@ -214,8 +245,10 @@ export function HunkReview(props: {
   target: ThreadRef | null;
   /** Shortcuts act only on the active review when the tab shows several checkouts. */
   active: boolean;
+  /** The checkout the patch is the working tree of. Without it the hunks cannot be staged or reverted. */
+  checkout?: { readonly environmentId: EnvironmentId; readonly cwd: string };
 }) {
-  const { scope, files, patch, error, target, active } = props;
+  const { scope, files, patch, error, target, active, checkout } = props;
   const parsed = useMemo(() => (patch === null ? [] : parsePatch(patch)), [patch]);
   const byPath = (path: string): PatchFile | undefined =>
     parsed.find((f) => f.path === path || f.prevPath === path);
@@ -223,6 +256,7 @@ export function HunkReview(props: {
     (byPath(file.path)?.hunks ?? []).map((hunk): Entry => ({
       id: hunkKey(file.path, hunk),
       path: file.path,
+      file: byPath(file.path)!,
       hunk,
     })),
   );
@@ -231,6 +265,9 @@ export function HunkReview(props: {
   const [focusId, setFocusId] = useState<string | null>(null);
   const [openOverride, setOpenOverride] = useState<Record<string, boolean>>({});
   const nodes = useRef(new Map<string, HTMLElement>());
+  const [revertEntry, setRevertEntry] = useState<Entry | null>(null);
+  const [applying, setApplying] = useState(false);
+  const [applyError, setApplyError] = useState<string | null>(null);
 
   const index = Math.max(
     0,
@@ -255,17 +292,40 @@ export function HunkReview(props: {
   };
   const mark = (value: HunkMark | null) => focused && setMark(focused.id, value);
 
-  useShortcuts((event) => {
-    if (!active || event.metaKey || event.ctrlKey || event.altKey) return;
-    const key = event.key.toLowerCase();
-    if (key === "j") focusAt(index + 1);
-    else if (key === "k") focusAt(index - 1);
-    else if (key === "y") mark("ok");
-    else if (key === "n") mark("fix");
-    else if (key === "u") mark(null);
-    else return;
-    event.preventDefault();
-  }, SHORTCUTS);
+  const apply = async (entry: Entry, mode: "stage" | "revert") => {
+    if (!checkout || applying) return;
+    setApplying(true);
+    setApplyError(null);
+    const result = await applyHunkAndRefresh(
+      checkout.environmentId,
+      checkout.cwd,
+      hunkPatch(entry.file, entry.hunk),
+      mode,
+    );
+    setApplying(false);
+    setRevertEntry(null);
+    if (!result.ok) setApplyError(result.error);
+    else if (mode === "stage") setMark(entry.id, "ok");
+  };
+
+  useShortcuts(
+    (event) => {
+      if (!active || event.metaKey || event.ctrlKey || event.altKey) return;
+      const key = event.key.toLowerCase();
+      if (key === "j") focusAt(index + 1);
+      else if (key === "k") focusAt(index - 1);
+      else if (key === "y") {
+        if (!checkout) mark("ok");
+        else if (focused) void apply(focused, "stage");
+      } else if (key === "n") {
+        if (!checkout) mark("fix");
+        else if (focused) setRevertEntry(focused);
+      } else if (key === "u") mark(null);
+      else return;
+      event.preventDefault();
+    },
+    checkout ? GIT_SHORTCUTS : CHECKLIST_SHORTCUTS,
+  );
 
   useEffect(() => {
     if (focusId !== null) nodes.current.get(focusId)?.scrollIntoView({ block: "nearest" });
@@ -284,15 +344,27 @@ export function HunkReview(props: {
             <span className="font-normal text-amber-ink"> · {toFix} precisam de ajuste</span>
           )}
         </p>
-        <p className="m-0 text-fg-3">
-          Lista de conferência só neste app: não faz stage nem reverte nada.
-        </p>
+        {checkout ? (
+          <p className="m-0 text-fg-3">
+            Fazer stage grava o trecho no índice do git. Reverter apaga a edição do arquivo.
+          </p>
+        ) : (
+          <p className="m-0 text-fg-3">
+            Lista de conferência só neste app: não faz stage nem reverte nada.
+          </p>
+        )}
         <p className="m-0 flex items-center gap-1.5 text-fg-3">
           <kbd className={kbd}>J</kbd>
-          <kbd className={kbd}>K</kbd> navegar <kbd className={kbd}>Y</kbd> revisado{" "}
-          <kbd className={kbd}>N</kbd> ajuste <kbd className={kbd}>U</kbd> desfazer
+          <kbd className={kbd}>K</kbd> navegar <kbd className={kbd}>Y</kbd>{" "}
+          {checkout ? "stage" : "revisado"} <kbd className={kbd}>N</kbd>{" "}
+          {checkout ? "reverter" : "ajuste"} <kbd className={kbd}>U</kbd> desfazer marca
         </p>
       </div>
+      {applyError && (
+        <p role="alert" className="m-0 text-del">
+          {applyError}
+        </p>
+      )}
       <ul className="m-0 list-none divide-y divide-line border-y border-line p-0">
         {files.map((file) => {
           const source = byPath(file.path);
@@ -333,10 +405,16 @@ export function HunkReview(props: {
                       total={entries.length}
                       mark={marks[entry.id]}
                       focused={focused?.id === entry.id}
+                      git={checkout !== undefined}
                       target={target}
                       cardRef={(node) => {
                         if (node) nodes.current.set(entry.id, node);
                         else nodes.current.delete(entry.id);
+                      }}
+                      onStage={() => void apply(entry, "stage")}
+                      onRevert={() => {
+                        setFocusId(entry.id);
+                        setRevertEntry(entry);
                       }}
                       onFocus={() => setFocusId(entry.id)}
                       onMark={(value) => {
@@ -357,6 +435,34 @@ export function HunkReview(props: {
           );
         })}
       </ul>
+      <Dialog.Root
+        open={revertEntry !== null}
+        onOpenChange={(next) => !next && setRevertEntry(null)}
+      >
+        <Dialog.Portal>
+          <Dialog.Backdrop className="fixed inset-0 z-40" />
+          <Dialog.Popup className="fixed top-1/3 left-1/2 z-50 w-[26rem] max-w-[calc(100vw-2rem)] -translate-x-1/2 space-y-3 rounded-lg bg-popover p-4 shadow-[var(--shadow-pop)] ring-1 ring-line-strong">
+            <Dialog.Title className="text-sm font-semibold">Reverter este trecho?</Dialog.Title>
+            <Dialog.Description className="m-0 text-fg-2">
+              A edição em <span className="font-mono">{revertEntry?.path}</span> será desfeita no
+              arquivo e perdida: não há como recuperá-la depois.
+            </Dialog.Description>
+            <div className="flex justify-end gap-2">
+              <Button className="h-8 px-3" onClick={() => setRevertEntry(null)}>
+                Cancelar
+              </Button>
+              <Button
+                variant="destructive"
+                className="h-8 px-3"
+                disabled={applying}
+                onClick={() => revertEntry && void apply(revertEntry, "revert")}
+              >
+                Reverter trecho
+              </Button>
+            </div>
+          </Dialog.Popup>
+        </Dialog.Portal>
+      </Dialog.Root>
     </div>
   );
 }

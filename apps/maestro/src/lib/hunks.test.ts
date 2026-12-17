@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { adjustMessage, hunkKey, hunkRange, hunkText, parsePatch } from "./hunks";
+import { adjustMessage, hunkKey, hunkPatch, hunkRange, hunkText, parsePatch } from "./hunks";
 
 const PATCH = [
   "diff --git a/src/a.ts b/src/a.ts",
@@ -143,6 +143,22 @@ describe("hunk helpers", () => {
     expect(message).toBe(
       "Preciso de ajuste neste trecho de `src/a.ts`:\n\n```diff\n@@ -1,4 +1,4 @@ function a()\n keep\n-old line\n+new line\n end\n tail\n```\n\nAjuste isto.",
     );
+  });
+
+  it("rebuilds a valid single-hunk patch from the file header", () => {
+    const [first, renamed] = parsePatch(PATCH);
+    expect(hunkPatch(first!, first!.hunks[1]!)).toBe(
+      "diff --git a/src/a.ts b/src/a.ts\nindex 111..222 100644\n--- a/src/a.ts\n+++ b/src/a.ts\n@@ -20,2 +20,3 @@\n x\n+--- looks like a header\n y\n",
+    );
+    expect(hunkPatch(renamed!, renamed!.hunks[0]!)).toBe(
+      "diff --git a/old/name.ts b/new/name.ts\nsimilarity index 90%\nrename from old/name.ts\nrename to new/name.ts\nindex 333..444 100644\n--- a/old/name.ts\n+++ b/new/name.ts\n@@ -1 +1 @@\n-a\n\\ No newline at end of file\n+b\n\\ No newline at end of file\n",
+    );
+  });
+
+  it("keeps the header of a plain patch without diff --git", () => {
+    const plain = "--- a/x\n+++ b/x\n@@ -1 +1 @@\n-a\n+b\n";
+    const [file] = parsePatch(plain);
+    expect(hunkPatch(file!, file!.hunks[0]!)).toBe(plain);
   });
 
   it("uses a longer fence when the code contains backticks", () => {

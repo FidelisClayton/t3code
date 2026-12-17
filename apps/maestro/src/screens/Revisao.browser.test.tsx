@@ -17,6 +17,7 @@ const mocks = vi.hoisted(() => ({
   patch: { current: null as string | null },
   runGitAction: vi.fn(),
   sendMessage: vi.fn(),
+  applyHunkAndRefresh: vi.fn(),
 }));
 
 vi.mock("~/state/review", async (original) => ({
@@ -33,6 +34,8 @@ vi.mock("~/state/commands", async (original) => ({
   runGitAction: mocks.runGitAction,
   sendMessage: mocks.sendMessage,
 }));
+
+vi.mock("~/state/hunkApply", () => ({ applyHunkAndRefresh: mocks.applyHunkAndRefresh }));
 
 const checkout = (anyAgentRunning = false): CheckoutGroup => ({
   cwd: "/repo",
@@ -81,6 +84,8 @@ beforeEach(() => {
   sessionStorage.clear();
   mocks.sendMessage.mockReset();
   mocks.sendMessage.mockResolvedValue({ ok: true, value: undefined });
+  mocks.applyHunkAndRefresh.mockReset();
+  mocks.applyHunkAndRefresh.mockResolvedValue({ ok: true, value: undefined });
   mocks.runGitAction.mockReset();
   mocks.runGitAction.mockResolvedValue({ ok: true, value: undefined });
 });
@@ -243,7 +248,7 @@ describe("Revisao", () => {
     const focused = (screen: { container: HTMLElement }) =>
       screen.container.querySelector('[aria-current="true"]')?.getAttribute("aria-label");
 
-    it("moves across files with J and K, marks with Y and N, and undoes with U", async () => {
+    it("moves across files with J and K, stages with Y, marks a fix by button, and undoes with U", async () => {
       twoFiles();
       await using screen = await render(ui());
       await expect.element(screen.getByText("0 de 3 trechos revisados")).toBeVisible();
@@ -263,7 +268,7 @@ describe("Revisao", () => {
       await expect
         .element(screen.getByLabelText("Trecho 2 de 3 em src/a.ts"))
         .toHaveAttribute("aria-current", "true");
-      press("n");
+      await screen.getByRole("button", { name: "Precisa de ajuste" }).click();
       await expect.element(screen.getByText(/2 de 3 trechos revisados/)).toBeVisible();
       await expect.element(screen.getByText(/1 precisam de ajuste/)).toBeVisible();
       expect(screen.container.querySelector('[data-mark="fix"]')).not.toBeNull();
@@ -273,6 +278,50 @@ describe("Revisao", () => {
         [Object.keys(JSON.parse(sessionStorage.getItem("maestro.review.marks:env:/repo")!))[0]!]:
           "ok",
       });
+    });
+
+    it("stages the focused hunk with Y as a single-hunk patch, then marks it", async () => {
+      twoFiles();
+      await using screen = await render(ui());
+      press("j");
+      await expect
+        .element(screen.getByLabelText("Trecho 2 de 3 em src/a.ts"))
+        .toHaveAttribute("aria-current", "true");
+      press("y");
+      await expect.element(screen.getByText("1 de 3 trechos revisados")).toBeVisible();
+      expect(mocks.applyHunkAndRefresh).toHaveBeenCalledWith(
+        env,
+        "/repo",
+        "diff --git a/src/a.ts b/src/a.ts\nindex 111..222 100644\n--- a/src/a.ts\n+++ b/src/a.ts\n@@ -10,2 +10,2 @@ function b()\n ctx\n-second old\n+second new\n",
+        "stage",
+      );
+    });
+
+    it("shows git's message and leaves the hunk unmarked when staging fails", async () => {
+      mocks.applyHunkAndRefresh.mockResolvedValue({ ok: false, error: "patch does not apply" });
+      await using screen = await render(ui());
+      press("y");
+      await expect.element(screen.getByRole("alert")).toHaveTextContent("patch does not apply");
+      await expect.element(screen.getByText("0 de 1 trechos revisados")).toBeVisible();
+    });
+
+    it("asks before reverting with N, and Cancelar reverts nothing", async () => {
+      await using screen = await render(ui());
+      press("n");
+      await expect.element(screen.getByText("Reverter este trecho?")).toBeVisible();
+      await expect.element(screen.getByText(/será desfeita no arquivo e perdida/)).toBeVisible();
+      await screen.getByRole("button", { name: "Cancelar" }).click();
+      expect(mocks.applyHunkAndRefresh).not.toHaveBeenCalled();
+    });
+
+    it("reverts the hunk after the confirm", async () => {
+      await using screen = await render(ui());
+      press("n");
+      await screen.getByRole("button", { name: "Reverter trecho" }).click();
+      await vi.waitFor(() => expect(mocks.applyHunkAndRefresh).toHaveBeenCalledTimes(1));
+      expect(mocks.applyHunkAndRefresh.mock.calls[0]?.slice(0, 1)).toEqual([env]);
+      expect(mocks.applyHunkAndRefresh.mock.calls[0]?.[3]).toBe("revert");
+      await expect.element(screen.getByText("Reverter este trecho?")).not.toBeInTheDocument();
     });
 
     it("ignores the keys while typing in the commit message", async () => {
@@ -286,7 +335,7 @@ describe("Revisao", () => {
 
     it("quotes the hunk in an editable diff message and sends it to the agent", async () => {
       await using screen = await render(ui());
-      press("n");
+      await screen.getByRole("button", { name: "Precisa de ajuste" }).click();
       await screen.getByRole("button", { name: "Pedir ajuste" }).click();
       const box = screen.getByLabelText(/Mensagem ao agente/);
       await expect
