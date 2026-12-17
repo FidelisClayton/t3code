@@ -23,6 +23,8 @@ export function SideSheet(props: {
         />
         <Dialog.Popup
           aria-label={props.label}
+          // Focusing the search field on a tap would pop up the phone keyboard.
+          initialFocus={(openType) => openType === "keyboard"}
           data-open={open}
           className={cn(
             "sheet sheet-x fixed inset-y-0 z-50 flex w-[min(20rem,88vw)] flex-col bg-popover shadow-[var(--shadow-pop)] data-[open=true]:translate-x-0",
