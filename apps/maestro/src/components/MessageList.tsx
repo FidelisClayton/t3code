@@ -6,6 +6,8 @@ import type { ThreadRef, TimelineRow } from "~/state/thread";
 import { AnswersContext } from "./blocks/context";
 import { Markdown } from "./Markdown";
 import { ToolGroup, type ToolItem } from "./ToolActivity";
+import { splitUserImages } from "~/state/userImages";
+import { UserImages } from "./UserImages";
 import { UserText } from "./UserText";
 
 const BOTTOM_SLACK_PX = 48;
@@ -13,12 +15,21 @@ const BOTTOM_SLACK_PX = 48;
 const Row = memo(function Row({ row, threadRef }: { row: TimelineRow; threadRef: ThreadRef }) {
   const { item } = row;
   switch (item.type) {
-    case "user_message":
+    case "user_message": {
+      const { text, images } = splitUserImages(item);
       return (
-        <p className="m-0 ml-auto max-w-[85%] rounded-xl bg-accent-wash px-3 py-2 text-[14px] break-words whitespace-pre-wrap">
-          <UserText text={item.text} />
-        </p>
+        <div className="ml-auto max-w-[85%] rounded-xl bg-accent-wash px-3 py-2 text-[14px] break-words whitespace-pre-wrap">
+          {images.length > 0 && (
+            <UserImages environmentId={threadRef.environmentId} images={images} />
+          )}
+          {text !== "" && (
+            <p className="m-0">
+              <UserText text={text} />
+            </p>
+          )}
+        </div>
       );
+    }
     case "assistant_message":
       return (
         <div data-message-id={item.messageId}>
