@@ -111,3 +111,22 @@ it("opens again when a new request arrives after Depois", async () => {
   );
   await expect.element(screen.getByText("1 de 3")).toBeVisible();
 });
+
+it("ignores held-down digits and leaves Enter to a focused button", async () => {
+  await using screen = await render(dock(pending));
+  await userEvent.keyboard("1");
+  window.dispatchEvent(new KeyboardEvent("keydown", { key: "2", repeat: true }));
+  await expect
+    .element(screen.getByRole("button", { name: /Invalidar por chave/ }))
+    .toHaveAttribute("aria-pressed", "true");
+  await expect
+    .element(screen.getByRole("button", { name: /Sem cache/ }))
+    .toHaveAttribute("aria-pressed", "false");
+
+  screen
+    .getByRole("button", { name: /Sem cache/ })
+    .element()
+    .focus();
+  await userEvent.keyboard("{Enter}");
+  expect(respondToUserInput).not.toHaveBeenCalled();
+});

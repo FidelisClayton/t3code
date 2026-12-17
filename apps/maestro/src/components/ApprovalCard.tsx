@@ -24,6 +24,13 @@ const FULL_ACCESS_TEXT = {
     "O acesso total dispensa aprovações, mas o agente ainda para em algumas verificações de segurança próprias. Confira o pedido e aprove se for o que você espera.",
 } as const;
 
+const INTERACTIVE = 'button,a,[role^="menuitem"],input,textarea';
+const PAGE_SHORTCUTS = [
+  { key: "1-9", label: "Escolher opção" },
+  { key: "Enter", label: "Enviar" },
+];
+const DOCK_SHORTCUTS = [{ key: "1-9", label: "Escolher opção" }];
+
 export function ApprovalCard({
   approval,
   onRespond,
@@ -59,24 +66,33 @@ export function ApprovalCard({
     }
   }
 
-  useShortcuts((event) => {
-    if (
-      variant === "inline" ||
-      !canRespond ||
-      responding ||
-      event.ctrlKey ||
-      event.metaKey ||
-      event.altKey
-    )
-      return;
-    const option = /^[1-9]$/.test(event.key) ? options[Number(event.key) - 1] : undefined;
-    if (option && dock) void respond(option.decision);
-    else if (option) setPicked(option.decision);
-    else if (event.key === "Enter" && picked) {
-      event.preventDefault();
-      void respond(picked);
-    }
-  });
+  const armed = variant !== "inline" && canRespond && !responding;
+  useShortcuts(
+    (event) => {
+      if (
+        variant === "inline" ||
+        !canRespond ||
+        responding ||
+        event.repeat ||
+        event.ctrlKey ||
+        event.metaKey ||
+        event.altKey
+      )
+        return;
+      const option = /^[1-9]$/.test(event.key) ? options[Number(event.key) - 1] : undefined;
+      if (option && dock) void respond(option.decision);
+      else if (option) setPicked(option.decision);
+      else if (
+        event.key === "Enter" &&
+        picked &&
+        !(event.target instanceof Element && event.target.closest(INTERACTIVE))
+      ) {
+        event.preventDefault();
+        void respond(picked);
+      }
+    },
+    armed ? (dock ? DOCK_SHORTCUTS : PAGE_SHORTCUTS) : undefined,
+  );
 
   return (
     <section

@@ -72,6 +72,8 @@ export function startThread(input: {
   readonly projectId: ProjectId;
   readonly instanceId: string;
   readonly model: string;
+  /** Model options such as the reasoning effort, as the server's descriptors name them. */
+  readonly options?: ReadonlyArray<{ readonly id: string; readonly value: string }>;
   readonly text: string;
   /** Plain agents ask before acting; an orchestrator sets the ceiling for its sub-agents. */
   readonly runtimeMode?: RuntimeMode;
@@ -101,6 +103,7 @@ export function startThread(input: {
           modelSelection: {
             instanceId: ProviderInstanceId.make(input.instanceId),
             model: input.model,
+            ...(input.options?.length ? { options: input.options } : {}),
           },
           runtimeMode,
           interactionMode: NEW_THREAD_INTERACTION_MODE,
@@ -122,6 +125,7 @@ export async function startOrchestrator(input: {
   readonly projectId: ProjectId;
   readonly instanceId: string;
   readonly model: string;
+  readonly options?: ReadonlyArray<{ readonly id: string; readonly value: string }>;
   readonly runtimeMode: RuntimeMode;
   readonly goal: string;
 }): Promise<CommandResult<{ readonly threadId: ThreadId }>> {

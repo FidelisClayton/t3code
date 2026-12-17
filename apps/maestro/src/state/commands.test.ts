@@ -123,6 +123,21 @@ describe("startThread", () => {
     expect(dispatched).toHaveLength(0);
   });
 
+  it("sends the chosen model options in the model selection", async () => {
+    launches.length = 0;
+    await startThread({
+      environmentId: EnvironmentId.make("env-1"),
+      projectId: ProjectId.make("project-1"),
+      instanceId: "codex",
+      model: "gpt-5.1-codex",
+      options: [{ id: "reasoningEffort", value: "high" }],
+      text: "oi",
+    });
+    expect(launches[0]).toMatchObject({
+      modelSelection: { options: [{ id: "reasoningEffort", value: "high" }] },
+    });
+  });
+
   it("returns a readable error when the RPC fails", async () => {
     rpc.failing = true;
     try {

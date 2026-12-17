@@ -36,12 +36,18 @@ export function NewThread(props: {
   const [picked, setPicked] = useState<ProviderChoice | null>(null);
   const first = providers.find((p) => p.available);
   const [orchestrator, setOrchestrator] = useState(false);
+  const [effortPick, setEffortPick] = useState<{ model: string; id: string } | null>(null);
   const [pickedMode, setPickedMode] = useState<RuntimeMode | null>(null);
   const choice =
     picked ?? (first ? (orchestrator ? orchestratorChoice(first) : defaultChoice(first)) : null);
   const current = providers.find((p) => p.instanceId === choice?.instanceId);
   const root = useProjectRoot(environmentId, projectId);
   const model = current?.models.find((entry) => entry.slug === choice?.model);
+  // A pick holds only for the model it was made on, so changing model resets it.
+  const effortId =
+    effortPick && effortPick.model === choice?.model
+      ? effortPick.id
+      : (model?.effort?.defaultId ?? null);
   const modes = current ? offeredRuntimeModes(current) : [];
   const mode: RuntimeMode =
     pickedMode !== null && modes.includes(pickedMode)
@@ -98,7 +104,11 @@ export function NewThread(props: {
             <>
               <ModePicker modes={modes} value={mode} onChange={setPickedMode} />
               <ProviderPicker providers={providers} value={choice} onChange={setPicked} />
-              <EffortPicker effort={model?.effort} />
+              <EffortPicker
+                effort={model?.effort}
+                value={effortId}
+                onChange={(id) => choice && setEffortPick({ model: choice.model, id })}
+              />
               <FolderChip root={root} />
             </>
           )
@@ -111,7 +121,15 @@ export function NewThread(props: {
         blockedReason={providers.length > 0 && !choice ? "Nenhum provedor disponível." : null}
         onSubmit={async (text) => {
           if (!choice) return { ok: false, error: "Escolha um provedor disponível." };
-          const target = { environmentId, projectId, ...choice };
+          const target = {
+            environmentId,
+            projectId,
+            ...choice,
+            // Only an explicit pick is sent; otherwise the server applies its own default.
+            ...(model?.effort && effortPick?.model === choice.model
+              ? { options: [{ id: model.effort.optionId, value: effortPick.id }] }
+              : {}),
+          };
           const result = orchestrator
             ? await startOrchestrator({ ...target, runtimeMode: mode, goal: text })
             : await startThread({ ...target, text, runtimeMode: mode });

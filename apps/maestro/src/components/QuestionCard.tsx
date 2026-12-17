@@ -14,6 +14,12 @@ import {
   type ThreadPendingUserInput,
 } from "~/state/thread";
 
+const INTERACTIVE = 'button,a,[role^="menuitem"],input,textarea';
+const SHORTCUTS = [
+  { key: "1-9", label: "Escolher opção" },
+  { key: "Enter", label: "Enviar" },
+];
+
 export function QuestionCard({
   request,
   onSubmit,
@@ -61,23 +67,33 @@ export function QuestionCard({
     total === 1 &&
     !question?.multiSelect &&
     !submitting;
-  useShortcuts((event) => {
-    if (!keyed || !question || event.ctrlKey || event.metaKey || event.altKey) return;
-    const option = /^[1-9]$/.test(event.key) ? question.options[Number(event.key) - 1] : undefined;
-    if (option) {
-      setDrafts((current) => ({
-        ...current,
-        [question.id]: togglePendingUserInputOptionSelection(
-          question,
-          current[question.id],
-          optionValue(option),
-        ),
-      }));
-    } else if (event.key === "Enter" && answered) {
-      event.preventDefault();
-      void submit();
-    }
-  });
+  useShortcuts(
+    (event) => {
+      if (!keyed || !question || event.repeat || event.ctrlKey || event.metaKey || event.altKey)
+        return;
+      const option = /^[1-9]$/.test(event.key)
+        ? question.options[Number(event.key) - 1]
+        : undefined;
+      if (option) {
+        setDrafts((current) => ({
+          ...current,
+          [question.id]: togglePendingUserInputOptionSelection(
+            question,
+            current[question.id],
+            optionValue(option),
+          ),
+        }));
+      } else if (
+        event.key === "Enter" &&
+        answered &&
+        !(event.target instanceof Element && event.target.closest(INTERACTIVE))
+      ) {
+        event.preventDefault();
+        void submit();
+      }
+    },
+    keyed ? SHORTCUTS : undefined,
+  );
 
   if (!question) return null;
   const update = (next: PendingUserInputDraftAnswer) =>
