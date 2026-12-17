@@ -4,7 +4,7 @@ import {
   type MarkdownNextDefinition,
 } from "@t3tools/shared/markdownBlocks/markdownNext";
 import { parseMarkdownChoiceHref } from "@t3tools/shared/markdownBlocks/markdownChoiceHref";
-import { Check } from "lucide-react";
+import { Check, CircleCheck, Inbox, TriangleAlert } from "lucide-react";
 import { use, useRef, useState } from "react";
 
 import { Button } from "~/components/ui/button";
@@ -27,14 +27,11 @@ const TYPE = {
 };
 const NO_PICKED: ReadonlySet<string> = new Set();
 
-const ACTION =
-  "inline-flex min-h-7 items-center rounded-md border border-line-strong px-2.5 text-[13px] font-medium text-fg aria-pressed:border-accent aria-pressed:ring-1 aria-pressed:ring-accent [@media(hover:hover)_and_(pointer:fine)]:hover:bg-hover";
-const PRIMARY =
-  "border-accent bg-accent text-on-accent [@media(hover:hover)_and_(pointer:fine)]:hover:bg-accent";
-const DANGER =
-  "border-del bg-del text-on-accent [@media(hover:hover)_and_(pointer:fine)]:hover:bg-del";
-const PICKED = "border-working bg-working/10 text-working";
-
+const HOVER = "[@media(hover:hover)_and_(pointer:fine)]:hover";
+const ACTION = `inline-flex min-h-8 items-center rounded-md border border-line-strong bg-surface px-3 text-[13px] font-medium text-fg motion-safe:transition-[transform,background-color,border-color] motion-safe:duration-150 active:scale-[0.97] active:bg-selected ${HOVER}:bg-hover ${HOVER}:border-fg-3`;
+const PRIMARY = `border-accent bg-accent text-on-accent active:bg-[color-mix(in_oklch,var(--accent),var(--fg)_24%)] ${HOVER}:border-accent ${HOVER}:bg-[color-mix(in_oklch,var(--accent),var(--fg)_12%)]`;
+const DANGER = `border-del/50 bg-del/10 text-del active:bg-del/20 ${HOVER}:border-del ${HOVER}:bg-del/15`;
+const PICKED = `border-working bg-working/10 text-working ${HOVER}:border-working ${HOVER}:bg-working/15`;
 const isDangerous = (item: Item) =>
   item.danger === true || item.actions?.some((action) => action.danger) === true;
 
@@ -80,7 +77,7 @@ function OtherAction({ action, picked }: { action: Action; picked: boolean }) {
             onKeyDown={(event) => {
               if (event.key === "Escape") close();
             }}
-            className="resize-none rounded-md bg-hover p-2 text-[13px] text-fg outline-none ring-1 ring-line-strong placeholder:text-fg-3 focus-visible:ring-2 focus-visible:ring-ring"
+            className="resize-none rounded-md bg-window p-2 text-[13px] text-fg outline-none ring-1 ring-line-strong placeholder:text-fg-3 focus-visible:ring-2 focus-visible:ring-ring"
           />
           <span className="flex gap-1.5">
             <Button type="submit" variant="primary">
@@ -107,7 +104,7 @@ function ItemView({ item, picked }: { item: Item; picked: ReadonlySet<string> })
         </Details>
       ) : null}
       {actions.length ? (
-        <div className="flex flex-wrap items-center gap-1.5">
+        <div className="flex flex-wrap items-center gap-2">
           {actions.map((action) => {
             const choice = parseMarkdownChoiceHref(`choice:${action.choice}`)!;
             const isPicked = picked.has(action.choice);
@@ -151,16 +148,17 @@ export function Next({ next }: { next: MarkdownNextDefinition }) {
     const label = pickedLabel(item);
     return (
       <span className="flex items-start gap-2">
-        <span className="mt-0.5 w-20 shrink-0 text-[11px] font-semibold tracking-wide text-fg-3 uppercase">
+        <Chip tone={isDangerous(item) ? "problem" : "neutral"}>
+          {isDangerous(item) ? <TriangleAlert aria-hidden className="size-3" /> : null}
           {TYPE[item.type]}
-        </span>
+        </Chip>
         <span className={cn("min-w-0 flex-1", answered && label !== undefined && "text-fg-2")}>
           <Body text={item.ask} />
         </span>
         {answered && item.actions?.length ? (
           label !== undefined ? (
             <Chip tone="ok">
-              <Check aria-hidden className="me-1 inline size-3 align-[-0.1em]" />
+              <Check aria-hidden className="size-3" />
               {label}
             </Chip>
           ) : (
@@ -171,37 +169,51 @@ export function Next({ next }: { next: MarkdownNextDefinition }) {
     );
   };
   return (
-    <Card label="Próximos passos">
+    <Card label="Próximos passos" className={cn(answered && "border-line bg-window")}>
       <p
         className={cn(
-          "m-0 text-[11px] font-semibold tracking-wide uppercase",
-          !answered ? "text-accent-ink" : complete ? "text-working" : "text-amber-ink",
+          "m-0 flex w-fit items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-medium",
+          !answered
+            ? "bg-accent-wash text-accent-ink"
+            : complete
+              ? "bg-working/10 text-working"
+              : "bg-amber-wash text-amber-ink",
         )}
       >
+        {!answered ? (
+          <Inbox aria-hidden className="size-3.5" />
+        ) : (
+          <CircleCheck aria-hidden className="size-3.5" />
+        )}
         {!answered
           ? "Para você"
           : complete
             ? "Respondido"
             : `${done} de ${counted.length} respondidos`}
       </p>
-      {next.items.map((item, index) => (
-        <div
-          // oxlint-disable-next-line react/no-array-index-key -- the card is immutable for its source
-          key={index}
-          className={cn("flex flex-col gap-2", isDangerous(item) && "border-s-2 border-del ps-2")}
-        >
-          {multiple ? (
-            <Details summary={head(item)} open={!answered && index === 0}>
-              <ItemView item={item} picked={picked} />
-            </Details>
-          ) : (
-            <>
-              {head(item)}
-              <ItemView item={item} picked={picked} />
-            </>
-          )}
-        </div>
-      ))}
+      <div className="flex flex-col divide-y divide-line">
+        {next.items.map((item, index) => (
+          <div
+            // oxlint-disable-next-line react/no-array-index-key -- the card is immutable for its source
+            key={index}
+            className={cn(
+              "flex flex-col gap-2 py-2.5 first:pbs-0 last:pbe-0",
+              isDangerous(item) && "rounded-lg bg-del/5 px-2.5 ring-1 ring-del/20",
+            )}
+          >
+            {multiple ? (
+              <Details summary={head(item)} open={!answered && index === 0}>
+                <ItemView item={item} picked={picked} />
+              </Details>
+            ) : (
+              <>
+                {head(item)}
+                <ItemView item={item} picked={picked} />
+              </>
+            )}
+          </div>
+        ))}
+      </div>
     </Card>
   );
 }

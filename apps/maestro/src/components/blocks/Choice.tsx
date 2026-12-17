@@ -99,7 +99,7 @@ export function ChoiceLink({
   const button = (
     <ChoiceButton
       choice={choice}
-      className="rounded-sm text-accent-ink underline decoration-dotted underline-offset-2 aria-pressed:bg-accent-wash aria-pressed:font-medium aria-pressed:decoration-solid [@media(hover:hover)_and_(pointer:fine)]:hover:bg-hover"
+      className="rounded-sm px-0.5 text-accent-ink underline decoration-dotted underline-offset-2 motion-safe:transition-colors motion-safe:duration-150 aria-pressed:bg-accent-wash aria-pressed:font-medium aria-pressed:decoration-solid [@media(hover:hover)_and_(pointer:fine)]:hover:bg-accent-wash"
     >
       {children}
     </ChoiceButton>

@@ -1,14 +1,16 @@
 import type { MarkdownFormDefinition } from "@t3tools/shared/markdownBlocks/markdownForm";
+import { Check, CircleX } from "lucide-react";
 import { useId, useState } from "react";
 
 import { Button } from "~/components/ui/button";
+import { cn } from "~/lib/utils";
 import { sendMessage, type CommandResult } from "~/state/commands";
 
 import { useMessageSource } from "./context";
-import { Card } from "./parts";
+import { Card, Chip } from "./parts";
 
 const FIELD =
-  "h-7 rounded-md bg-hover px-2 text-[13px] text-fg outline-none ring-1 ring-line-strong focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50";
+  "h-8 rounded-md bg-window px-2.5 text-[13px] text-fg outline-none ring-1 ring-line-strong [@media(hover:hover)_and_(pointer:fine)]:hover:ring-fg-3 focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50";
 
 /** Sends the same text as T3 web: the title, a blank line, the answers as JSON. */
 export function Form({
@@ -28,7 +30,7 @@ export function Form({
   const set = (name: string, value: string) => setValues({ ...values, [name]: value });
 
   return (
-    <Card label={form.title}>
+    <Card label={form.title} className={cn(status === "sent" && "border-line bg-window")}>
       <form
         data-citation-ignore
         className="flex flex-col gap-2"
@@ -50,10 +52,18 @@ export function Form({
           }
         }}
       >
-        <p className="m-0 font-semibold">{form.title}</p>
+        <div className="flex items-start justify-between gap-2">
+          <p className="m-0 text-sm leading-snug font-semibold">{form.title}</p>
+          {status === "sent" ? (
+            <Chip tone="ok">
+              <Check aria-hidden className="size-3" />
+              Respondido
+            </Chip>
+          ) : null}
+        </div>
         {form.fields.map((field, index) => (
           <div key={field.name} className="flex flex-col gap-1">
-            <label htmlFor={`${id}-${index}`} className="text-xs text-fg-2">
+            <label htmlFor={`${id}-${index}`} className="text-xs font-medium text-fg-2">
               {field.label}
               {field.required ? " *" : ""}
             </label>
@@ -85,7 +95,8 @@ export function Form({
           </div>
         ))}
         {error ? (
-          <p role="alert" className="m-0 text-del">
+          <p role="alert" className="m-0 flex items-start gap-1.5 text-del">
+            <CircleX aria-hidden className="size-3.5 shrink-0 mbs-[calc((1lh-14px)/2)]" />
             {error}
           </p>
         ) : null}

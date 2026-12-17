@@ -37,11 +37,14 @@ function HtmlRenderFrame({ source }: { source: string }) {
 
   return (
     <div
-      className="relative my-2 max-w-xl overflow-clip rounded-lg border border-line bg-surface"
+      className="relative my-2 max-w-xl overflow-clip rounded-xl border border-line bg-surface"
       style={{ blockSize: height ?? HTML_RENDER_MIN_HEIGHT }}
     >
       {height === null ? (
-        <p role="status" className="absolute m-0 p-3 text-[13px] text-fg-3">
+        <p
+          role="status"
+          className="absolute inset-0 m-0 grid place-items-center text-[13px] text-fg-3"
+        >
           Carregando…
         </p>
       ) : null}

@@ -1,9 +1,11 @@
 import type { MarkdownRecapDefinition } from "@t3tools/shared/markdownBlocks/markdownRecap";
 
+import { ArrowUpRight, CircleDot, Hammer } from "lucide-react";
+
 import { buildHash, resolveThreadRoute } from "~/router";
 import { useSidebar } from "~/state/shell";
 
-import { Body, Card, Details, Dot } from "./parts";
+import { Body, Card, Details, ToneIcon } from "./parts";
 import { ReferenceLabel } from "./references";
 
 const STATUS = { running: "Em execução", building: "Construindo" };
@@ -20,13 +22,16 @@ export function Recap({ recap }: { recap: MarkdownRecapDefinition }) {
   const sidebar = useSidebar();
   return (
     <Card label="Resumo">
-      <p className="m-0 font-medium">{recap.lead}</p>
-      <ul className="m-0 flex list-none flex-col gap-1.5 p-0">
+      <p className="m-0 text-sm leading-snug font-semibold">{recap.lead}</p>
+      <ul className="m-0 flex list-none flex-col gap-2 p-0">
         {recap.items.map((item) => {
           const route = item.work ? resolveThreadRoute(item.work.ref, sidebar) : null;
           const summary = (
             <span className="flex items-start gap-2">
-              <Dot tone={item.status === "running" ? "info" : "warn"} />
+              <ToneIcon
+                tone={item.status === "running" ? "info" : "warn"}
+                icon={item.status === "running" ? CircleDot : Hammer}
+              />
               <span className="sr-only">{STATUS[item.status]}: </span>
               <span className="min-w-0">
                 <span className="font-medium">
@@ -48,8 +53,12 @@ export function Recap({ recap }: { recap: MarkdownRecapDefinition }) {
                 )}
               </div>
               {item.work && route?.name === "project" ? (
-                <a href={buildHash(route)} className="shrink-0 text-xs">
+                <a
+                  href={buildHash(route)}
+                  className="inline-flex shrink-0 items-center gap-0.5 rounded-md px-1.5 py-0.5 text-xs font-medium text-accent-ink active:opacity-70 [@media(hover:hover)_and_(pointer:fine)]:hover:bg-accent-wash"
+                >
                   {item.work.kind === "thread" ? "Abrir conversa" : "Abrir subagente"}
+                  <ArrowUpRight aria-hidden className="size-3" />
                 </a>
               ) : null}
             </li>
@@ -57,7 +66,7 @@ export function Recap({ recap }: { recap: MarkdownRecapDefinition }) {
         })}
       </ul>
       {recap.next ? (
-        <p className="m-0 text-fg-2">
+        <p className="m-0 border-t border-line pbs-2.5 text-xs text-fg-2">
           <span className="font-medium text-fg">Depois, uma por vez:</span>{" "}
           {recap.next.map((entry, index) => (
             <span key={entry.label}>
