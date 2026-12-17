@@ -11,6 +11,10 @@ vi.mock("@t3tools/client-runtime/state/connections", async (importOriginal) => (
   enabledEnvironmentIds: () => ["env"][Symbol.iterator](),
 }));
 // oxlint-disable-next-line t3code/no-mock-soup-in-tests -- the page needs a live socket; the test scripts the environment and the changes
+vi.mock("~/state/settings", () => ({
+  useClientSessions: () => [{ sessionId: "b", current: true }],
+}));
+// oxlint-disable-next-line t3code/no-mock-soup-in-tests -- the page needs a live socket; the test scripts the environment and the changes
 vi.mock("~/state/fork", () => ({
   loadSettingsChanges: async () => ({ ok: true, value: { changes: rows.value } }),
 }));
@@ -37,17 +41,25 @@ describe("Historico", () => {
       {
         at: "2026-12-16T10:00:00.000Z",
         sessionId: "b",
-        subject: "iPhone",
         key: "locale",
         oldValue: null,
         newValue: null,
       },
+      {
+        at: "2026-12-15T10:00:00.000Z",
+        sessionId: "c",
+        key: "gitEnabled",
+        oldValue: null,
+        newValue: true,
+      },
     ];
     await using screen = await render(<Historico />);
     await expect.element(screen.getByText("Chrome")).toBeVisible();
-    await expect.element(screen.getByText("iPhone")).toBeVisible();
-    await expect.element(screen.getByText('"dark"')).toBeVisible();
-    expect(screen.container.querySelectorAll("ol > li")).toHaveLength(2);
+    await expect.element(screen.getByText("Este dispositivo")).toBeVisible();
+    await expect.element(screen.getByText("Outro dispositivo")).toBeVisible();
+    await expect.element(screen.getByText("dark", { exact: true })).toBeVisible();
+    expect(screen.getByText("theme").elements()).toHaveLength(1);
+    expect(screen.container.querySelectorAll("ol > li")).toHaveLength(3);
   });
 
   it("shows an empty state", async () => {

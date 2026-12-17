@@ -5,14 +5,24 @@ import { useEffect, useState } from "react";
 
 import { environmentCatalog } from "~/state/atoms";
 import { loadSettingsChanges } from "~/state/fork";
-import { Card, Chip, PageHead } from "./ui";
+import { useClientSessions } from "~/state/settings";
+import { Card, PageHead } from "./ui";
 
 type Change = ForkSettingsChangesResult["changes"][number];
 
 const when = new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeStyle: "medium" });
 
+const readable = (value: unknown) =>
+  typeof value === "string"
+    ? value
+    : typeof value === "boolean"
+      ? value
+        ? "sim"
+        : "não"
+      : JSON.stringify(value);
+
 /** One save writes one row per key with the same time and session; show them as one entry. */
-const groupBySave = (changes: ReadonlyArray<Change>) => {
+const groupBySave = (changes: ReadonlyArray<Change>, currentSessionId: string | undefined) => {
   const saves: Array<{ id: string; at: string; who: string; changes: Array<Change> }> = [];
   for (const change of changes) {
     const last = saves.at(-1);
@@ -21,7 +31,11 @@ const groupBySave = (changes: ReadonlyArray<Change>) => {
       saves.push({
         id: change.sessionId ?? "",
         at: change.at,
-        who: change.subject ?? "Desconhecido",
+        who:
+          change.subject ??
+          (currentSessionId !== undefined && change.sessionId === currentSessionId
+            ? "Este dispositivo"
+            : "Outro dispositivo"),
         changes: [change],
       });
   }
@@ -37,7 +51,7 @@ function Values({ changes }: { changes: ReadonlyArray<Change> }) {
         <div key={change.key} className="contents">
           <dt className="text-fg-3">{change.key}</dt>
           <dd className="m-0 min-w-0 break-words font-mono text-fg-2">
-            {JSON.stringify(change.newValue)}
+            {readable(change.newValue)}
           </dd>
         </div>
       ))}
@@ -70,7 +84,10 @@ export function Historico() {
     };
   }, [environmentId]);
 
-  const saves = state.status === "ok" ? groupBySave(state.changes) : [];
+  const currentSessionId = useClientSessions(environmentId)?.find(
+    (session) => session.current,
+  )?.sessionId;
+  const saves = state.status === "ok" ? groupBySave(state.changes, currentSessionId) : [];
 
   return (
     <section className="flex max-w-2xl flex-col gap-4 p-6" aria-labelledby="historico-titulo">
@@ -103,13 +120,6 @@ export function Historico() {
                   <time dateTime={save.at} className="text-xs tabular-nums text-fg-3">
                     {when.format(Date.parse(save.at))}
                   </time>
-                </div>
-                <div className="mbs-1.5 flex flex-wrap gap-1">
-                  {save.changes.map((change) => (
-                    <Chip key={change.key} tone={index === 0 ? "info" : "neutral"}>
-                      {change.key}
-                    </Chip>
-                  ))}
                 </div>
                 {index === 0 ? (
                   <Values changes={save.changes} />

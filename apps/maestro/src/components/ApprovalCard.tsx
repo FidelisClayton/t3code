@@ -2,11 +2,10 @@ import type { ProviderApprovalOption } from "@t3tools/contracts";
 import { ShieldQuestion, TriangleAlert } from "lucide-react";
 import { useState, type ReactNode } from "react";
 
-import { ReplyDraftButton } from "~/components/ReplyDraftButton";
 import { Button } from "~/components/ui/button";
 import { useShortcuts } from "~/lib/keys";
 import { cn } from "~/lib/utils";
-import type { CommandResult, ThreadRef } from "~/state/commands";
+import type { CommandResult } from "~/state/commands";
 import { pushHooksApprovalRows, type ThreadPendingApproval } from "~/state/thread";
 
 type Decision = ProviderApprovalOption["decision"];
@@ -37,7 +36,6 @@ export function ApprovalCard({
   onRespond,
   variant = "inline",
   agents,
-  threadRef,
 }: {
   approval: ThreadPendingApproval;
   onRespond: (decision: Decision) => Promise<CommandResult>;
@@ -48,8 +46,6 @@ export function ApprovalCard({
   variant?: "inline" | "page" | "dock";
   /** On a group card: the agents the answer reaches, with their results. */
   agents?: ReactNode;
-  /** Set where the reply composer for this thread is reachable: adds "Rascunhar resposta". */
-  threadRef?: ThreadRef | undefined;
 }) {
   const [responding, setResponding] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -160,7 +156,6 @@ export function ApprovalCard({
           </li>
         ))}
       </ul>
-      {threadRef && canRespond && <ReplyDraftButton threadRef={threadRef} />}
       {page && (
         <Button
           variant="primary"

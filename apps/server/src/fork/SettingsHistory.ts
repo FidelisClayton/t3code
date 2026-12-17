@@ -1,5 +1,6 @@
 import {
   ForkSettingsHistoryError,
+  type AuthClientMetadata,
   type ForkSettingsChangesInput,
   type ForkSettingsChangesResult,
 } from "@t3tools/contracts";
@@ -26,7 +27,8 @@ export interface SettingsChangeRecord {
   readonly patch: object;
   /** The settings after the write, already through `redactServerSettingsForClient`. */
   readonly redacted: Readonly<Record<string, unknown>>;
-  readonly session: { readonly sessionId: string; readonly subject: string };
+  /** `subject` is the client's device label, the name Configurações → Dispositivos shows. */
+  readonly session: { readonly sessionId: string; readonly subject?: string | undefined };
 }
 
 export class SettingsHistory extends Context.Service<
@@ -39,6 +41,13 @@ export class SettingsHistory extends Context.Service<
     readonly record: (change: SettingsChangeRecord) => Effect.Effect<void>;
   }
 >()("t3/fork/SettingsHistory") {}
+
+/** Mirrors Maestro's `sessionTitle`: the client's own label, else "Chrome em macOS", else its device type. */
+export const clientLabel = (client: AuthClientMetadata) => {
+  if (client.label) return client.label;
+  const parts = [client.browser, client.os].filter(Boolean);
+  return parts.length > 0 ? parts.join(" em ") : client.deviceType;
+};
 
 const valueJson = (value: unknown) => {
   const json = JSON.stringify(value ?? null);
@@ -82,7 +91,7 @@ const make = Effect.gen(function* () {
           for (const key of keys) {
             yield* sql`
               INSERT INTO fork_settings_changes (at, session_id, subject, key, old_json, new_json)
-              VALUES (${at}, ${session.sessionId}, ${session.subject}, ${key}, NULL,
+              VALUES (${at}, ${session.sessionId}, ${session.subject ?? null}, ${key}, NULL,
                 ${valueJson(redacted[key])})
             `;
           }

@@ -76,6 +76,7 @@ describe("ReplyDraft", () => {
       assert.strictEqual(result.text, "Sim, pode remover.");
       assert.include(prompts[0]!, "Posso remover o arquivo?");
       assert.include(prompts[0]!, "user: Limpe os arquivos antigos.");
+      assert.include(prompts[0]!, "language of the user's own messages");
     }).pipe(Effect.provide(layer));
   });
 

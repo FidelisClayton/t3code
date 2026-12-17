@@ -2477,7 +2477,18 @@ export const layerServerConfigWsRpc = (options: {
               ? serverSettings.updateSettings(nextPatch)
               : serverSettings.updateProviderInstance(providerInstanceMutation, nextPatch);
             const redacted = ServerSettings.redactServerSettingsForClient(settings, settingsClient);
-            yield* settingsHistory.record({ patch: nextPatch, redacted, session: currentSession });
+            const clients = yield* serverAuth
+              .listClientSessions(currentSession.sessionId)
+              .pipe(Effect.orElseSucceed(() => []));
+            const client = clients.find((entry) => entry.current)?.client;
+            yield* settingsHistory.record({
+              patch: nextPatch,
+              redacted,
+              session: {
+                sessionId: currentSession.sessionId,
+                subject: client && SettingsHistory.clientLabel(client),
+              },
+            });
             return sparseResult === true &&
               settingsDefaultsDigest === SERVER_SETTINGS_DEFAULTS_DIGEST
               ? { ...redacted, sparseWire: true as const }

@@ -100,7 +100,6 @@ export function DecisionDock(props: {
         <ApprovalCard
           key={open.approval.requestId}
           variant="dock"
-          threadRef={threadRef}
           approval={open.approval}
           onRespond={(decision) => onApprove(open.approval.requestId, decision)}
         />

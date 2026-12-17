@@ -185,3 +185,17 @@ it("shows a draft error inline and registers R as the shortcut", async () => {
   await userEvent.keyboard("r");
   await expect.element(screen.getByRole("alert")).toHaveTextContent("Sem pedido pendente.");
 });
+
+it("offers no reply draft for an approval", async () => {
+  await using screen = await render(
+    <DecisionDock
+      pending={{ userInputs: [], approvals: pending.approvals }}
+      threadRef={threadRef}
+      onApprove={respondToApproval}
+      onAnswer={respondToUserInput}
+    />,
+  );
+  await expect
+    .element(screen.getByRole("button", { name: /Rascunhar resposta/ }))
+    .not.toBeInTheDocument();
+});
