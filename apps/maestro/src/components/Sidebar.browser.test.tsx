@@ -98,4 +98,52 @@ describe("Sidebar", () => {
     await userEvent.click(screen.getByRole("button", { name: "Nova conversa em Cobrança" }));
     expect(onNewThread).toHaveBeenCalledWith({ environmentId, projectId: "p2" });
   });
+
+  it("lists only agents matching a status filter, under every tarefa", async () => {
+    const base = view("p1", "Relatórios", ["Corrigir filtro", "Revisar"]);
+    const mixed = {
+      ...base,
+      agents: base.agents.map((a, i) => (i === 1 ? { ...a, status: "waiting" as const } : a)),
+    };
+    await using screen = await render(ui({ projects: [mixed, projects[1]!] }));
+    await expect
+      .element(screen.getByRole("button", { name: /^Trabalhando.*Cobrança/ }))
+      .toBeVisible();
+    await userEvent.click(screen.getByRole("button", { name: "Filtros" }));
+    await userEvent.click(screen.getByRole("tab", { name: /^Status/ }));
+    await userEvent.click(screen.getByRole("checkbox", { name: "Aguardando você" }));
+    await expect.element(screen.getByText("Revisar")).toBeVisible();
+    await expect.element(screen.getByText("Corrigir filtro")).not.toBeInTheDocument();
+    await expect
+      .element(screen.getByRole("button", { name: /^Trabalhando.*Cobrança/ }))
+      .not.toBeInTheDocument();
+  });
+
+  it("lists projects alphabetically in the filter and narrows them by search", async () => {
+    const three = [view("p1", "Zeta", []), view("p2", "álamo", []), view("p3", "Beta", [])];
+    await using screen = await render(ui({ projects: three }));
+    await userEvent.click(screen.getByRole("button", { name: "Filtros" }));
+    const names = () =>
+      Array.from(document.querySelectorAll<HTMLElement>("[role=tabpanel] label span.truncate"))
+        .map((l) => l.textContent)
+        .slice(0, 3);
+    expect(names()).toEqual(["álamo", "Beta", "Zeta"]);
+    await userEvent.type(screen.getByLabelText("Buscar projeto"), "et");
+    expect(names().filter(Boolean)).toEqual(["Beta", "Zeta"]);
+    await userEvent.click(screen.getByRole("button", { name: "Nenhum" }));
+    await userEvent.clear(screen.getByLabelText("Buscar projeto"));
+    await expect.element(screen.getByRole("checkbox", { name: "álamo" })).toBeChecked();
+    await expect.element(screen.getByRole("checkbox", { name: "Beta" })).not.toBeChecked();
+  });
+
+  it("shows only the selected filter category's options", async () => {
+    await using screen = await render(ui());
+    await userEvent.click(screen.getByRole("button", { name: "Filtros" }));
+    await expect.element(screen.getByLabelText("Buscar projeto")).toBeVisible();
+    await userEvent.click(screen.getByRole("tab", { name: /^Atividade/ }));
+    await expect.element(screen.getByRole("radio", { name: "Última hora" })).toBeVisible();
+    await expect.element(screen.getByLabelText("Buscar projeto")).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("tab", { name: /^Status/ }));
+    await expect.element(screen.getByRole("checkbox", { name: "Aguardando você" })).toBeVisible();
+  });
 });

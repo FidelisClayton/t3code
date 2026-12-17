@@ -17,13 +17,6 @@ vi.mock("~/state/projects", () => ({
   useProject: (ref: { projectId: string }) =>
     (state.projects as ProjectView[]).find((p) => p.project.id === ref.projectId) ?? null,
 }));
-vi.mock("~/state/review", () => ({
-  useCheckouts: () => [{ cwd: "/w/p1", agents: [], anyAgentRunning: false }],
-  useGitStatus: () => ({
-    isRepo: true,
-    workingTree: { files: [{ path: "src/a.ts", insertions: 3, deletions: 1 }] },
-  }),
-}));
 vi.mock("~/state/pullRequests", () => ({ usePullRequests: () => state.prs }));
 
 function view(id: string, title: string, agents: Array<[string, ProjectView["status"]]>) {
@@ -88,7 +81,6 @@ describe("Inspector", () => {
     const waiting = screen.getByRole("region", { name: "Espera você" });
     await userEvent.click(waiting.getByRole("button", { name: /Corrigir filtro/ }));
     expect(window.location.hash).toBe("#/caixa/env/p1-a0");
-    await expect.element(screen.getByText("src/a.ts")).toBeVisible();
     await expect.element(screen.getByText("2 de 5 passos · Rodar testes").first()).toBeVisible();
   });
 

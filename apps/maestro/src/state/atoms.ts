@@ -23,7 +23,7 @@ import { connectionAtomRuntime } from "../connection/runtime";
 // The atom graph the hooks in this folder read, wired as apps/mobile/src/state/{shell,threads,server,presentation}.ts do.
 export const environmentCatalog = createEnvironmentCatalogAtoms(connectionAtomRuntime);
 export const environmentShell = createEnvironmentShellAtoms(connectionAtomRuntime);
-const environmentSession = createEnvironmentSessionAtoms(connectionAtomRuntime);
+export const environmentSession = createEnvironmentSessionAtoms(connectionAtomRuntime);
 
 // Same options as the Connection layer in connection/runtime.ts. On-demand catalogs only
 // move slash commands and skills out of the config; provider models stay in it.

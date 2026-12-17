@@ -7,7 +7,6 @@ import { cn } from "~/lib/utils";
 import { navigate, type Route } from "~/router";
 import { useProject, useProjects, type AgentView } from "~/state/projects";
 import { usePullRequests } from "~/state/pullRequests";
-import { useCheckouts, useGitStatus, type CheckoutGroup } from "~/state/review";
 import { ageText } from "~/state/supervisor";
 
 const link = "rounded text-left text-accent-ink underline decoration-accent/40 underline-offset-4";
@@ -79,28 +78,6 @@ function PlanRow({ agent }: { agent: AgentView }) {
   );
 }
 
-function Files({
-  environmentId,
-  group,
-}: {
-  environmentId: AgentView["environmentId"];
-  group: CheckoutGroup;
-}) {
-  const status = useGitStatus(environmentId, group.cwd);
-  if (status === null || !status.isRepo || status.workingTree.files.length === 0) return null;
-  return (
-    <ul className="divide-y divide-line border-y border-line">
-      {status.workingTree.files.map((file) => (
-        <li key={file.path} className="flex items-baseline gap-2 py-1.5">
-          <span className="min-w-0 flex-1 truncate font-mono text-xs text-fg">{file.path}</span>
-          <span className="text-xs text-working">+{file.insertions}</span>
-          <span className="text-xs text-del">−{file.deletions}</span>
-        </li>
-      ))}
-    </ul>
-  );
-}
-
 const PR_STATE = { open: "Aberto", closed: "Fechado", merged: "Integrado" } as const;
 const CHECKS = { passing: "Passando", failing: "Falhando", pending: "Em andamento" } as const;
 const REVIEW: Record<string, string> = {
@@ -142,7 +119,6 @@ function PullRequests({ agent }: { agent: AgentView }) {
 
 function TarefaDetails({ view }: { view: NonNullable<ReturnType<typeof useProject>> }) {
   const { project, agents } = view;
-  const checkouts = useCheckouts({ environmentId: project.environmentId, projectId: project.id });
   const waiting = agents.filter((a) => a.status === "waiting");
   return (
     <div className="space-y-6">
@@ -177,13 +153,6 @@ function TarefaDetails({ view }: { view: NonNullable<ReturnType<typeof useProjec
           </List>
         )}
       </Section>
-      {checkouts.length > 0 && (
-        <Section title="Arquivos alterados">
-          {checkouts.map((group) => (
-            <Files key={group.cwd} environmentId={project.environmentId} group={group} />
-          ))}
-        </Section>
-      )}
       {agents.length > 0 && (
         <Section title="Plano">
           <ul className="divide-y divide-line border-y border-line">
