@@ -3,7 +3,7 @@ import { withAssistantCitationComment } from "@t3tools/shared/assistantCitations
 import { choiceRows } from "@t3tools/shared/markdownBlocks/markdownChoiceDraft";
 import type { MarkdownChoice } from "@t3tools/shared/markdownBlocks/markdownChoiceHref";
 import { Check } from "lucide-react";
-import type { ComponentProps, ReactNode } from "react";
+import { use, type ComponentProps, type ReactNode } from "react";
 
 import { selectorForElement } from "~/lib/citation";
 import { cn } from "~/lib/utils";
@@ -14,7 +14,7 @@ import {
   useSetComposerDraft,
 } from "~/state/composerDraft";
 
-import { useMessageSource } from "./context";
+import { AnswersContext, useMessageSource } from "./context";
 
 /**
  * A choice's state is its row in the composer draft: selecting writes the row, a single choice
@@ -25,9 +25,16 @@ export function useChoice(choice: MarkdownChoice) {
   const source = { environmentId, threadId, messageId };
   const key = `${choice.group}/${choice.value}`;
   const draft = draftKey(source);
-  const selected = choiceRows(useComposerDraft(draft).answers, source).some(
+  const drafted = choiceRows(useComposerDraft(draft).answers, source).some(
     (row) => row.selected && row.key === key,
   );
+  // A sent reply settles the choice: its group is locked, and a single group has one pick.
+  const sent = use(AnswersContext).get(messageId)?.picked;
+  const group = `${choice.group}/`;
+  const selected = drafted || sent?.has(key) === true;
+  const locked =
+    sent !== undefined &&
+    (choice.mode === "single" ? [...sent].some((k) => k.startsWith(group)) : sent.has(key));
   const setDraft = useSetComposerDraft(draft);
   const set = (target: HTMLElement, select: boolean, comment?: string) => {
     const selector = selectorForElement(target);
@@ -50,7 +57,7 @@ export function useChoice(choice: MarkdownChoice) {
       }),
     );
   };
-  return { selected, set };
+  return { selected, locked, set };
 }
 
 type ButtonProps = Omit<ComponentProps<"button">, "onClick">;
@@ -66,10 +73,11 @@ export function ChoiceButton({
   choice: MarkdownChoice;
   onActivate?: (target: HTMLButtonElement, selected: boolean) => void;
 }) {
-  const { selected, set } = useChoice(choice);
+  const { selected, locked, set } = useChoice(choice);
   return (
     <button
       type="button"
+      disabled={locked}
       aria-pressed={selected}
       onClick={(event) =>
         onActivate ? onActivate(event.currentTarget, selected) : set(event.currentTarget, !selected)

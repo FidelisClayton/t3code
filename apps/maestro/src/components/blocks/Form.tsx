@@ -5,7 +5,9 @@ import { useId, useState } from "react";
 import { Button } from "~/components/ui/button";
 import { cn } from "~/lib/utils";
 import { sendMessage, type CommandResult } from "~/state/commands";
+import { useThread } from "~/state/thread";
 
+import { sentFormValues } from "./answered";
 import { useMessageSource } from "./context";
 import { Card, Chip } from "./parts";
 
@@ -16,17 +18,22 @@ const FIELD =
 export function Form({
   form,
   onSend,
+  sent,
 }: {
   form: MarkdownFormDefinition;
   onSend: (text: string) => Promise<CommandResult>;
+  /** The values a later user message already submitted; the form then reads as answered. */
+  sent?: Record<string, string> | undefined;
 }) {
   const id = useId();
   const [values, setValues] = useState<Record<string, string>>(() =>
     Object.fromEntries(form.fields.map((field) => [field.name, ""])),
   );
-  const [status, setStatus] = useState<"idle" | "pending" | "sent">("idle");
+  const [localStatus, setStatus] = useState<"idle" | "pending" | "sent">("idle");
+  const status = sent ? "sent" : localStatus;
   const [error, setError] = useState<string | null>(null);
   const disabled = status !== "idle";
+  const shown = sent ?? values;
   const set = (name: string, value: string) => setValues({ ...values, [name]: value });
 
   return (
@@ -72,7 +79,7 @@ export function Form({
                 id={`${id}-${index}`}
                 className={FIELD}
                 disabled={disabled}
-                value={values[field.name]}
+                value={shown[field.name]}
                 onChange={(event) => set(field.name, event.target.value)}
               />
             ) : (
@@ -80,7 +87,7 @@ export function Form({
                 id={`${id}-${index}`}
                 className={FIELD}
                 disabled={disabled}
-                value={values[field.name]}
+                value={shown[field.name]}
                 onChange={(event) => set(field.name, event.target.value)}
               >
                 <option value="">Escolha uma opção</option>
@@ -115,8 +122,28 @@ export function Form({
 }
 
 export function ThreadForm({ form }: { form: MarkdownFormDefinition }) {
-  const { environmentId, threadId } = useMessageSource();
+  const { environmentId, threadId, messageId } = useMessageSource();
+  const { rows } = useThread({ environmentId, threadId });
+  const sent = sentFormValues(
+    rows.flatMap(({ item }) =>
+      item.type === "user_message" || item.type === "assistant_message"
+        ? [
+            {
+              role: item.type === "user_message" ? "user" : "assistant",
+              id: item.messageId,
+              text: item.text,
+            },
+          ]
+        : [],
+    ),
+    messageId,
+    form,
+  );
   return (
-    <Form form={form} onSend={(text) => sendMessage({ environmentId, threadId }, text, "queue")} />
+    <Form
+      form={form}
+      sent={sent}
+      onSend={(text) => sendMessage({ environmentId, threadId }, text, "queue")}
+    />
   );
 }

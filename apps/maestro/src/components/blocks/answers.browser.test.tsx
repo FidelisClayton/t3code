@@ -8,6 +8,7 @@ import { render } from "../../../test/render";
 import { Composer } from "../Composer";
 import { Markdown } from "../Markdown";
 import { UserText } from "../UserText";
+import { sentFormValues } from "./answered";
 import { AnswersContext } from "./context";
 import { Form } from "./Form";
 
@@ -171,6 +172,56 @@ describe("answering from chat blocks", () => {
       </AnswersContext>,
     );
     await expect.element(screen.getByText("Respondido")).toBeVisible();
+  });
+
+  it("a choice is pressed and disabled once a later user message selects it", async () => {
+    const { ref, messageId, source } = thread();
+    const row = `Selected color/red: [Assistant quote](t3-citation://v1/${ref.environmentId}/${ref.threadId}/${messageId}?text=Red&start=0&end=3&prefix=&suffix=)`;
+    const answers = deriveMarkdownAnswers(
+      [
+        { role: "assistant", id: messageId, text: "" },
+        { role: "user", id: MessageId.make("u1"), text: row },
+      ],
+      ref,
+    );
+    await using screen = await render(
+      <AnswersContext value={answers}>
+        <div data-message-id={messageId}>
+          <Markdown
+            text="Cor: [Red](choice:color/red) ou [Blue](choice:color/blue)."
+            source={source}
+          />
+        </div>
+      </AnswersContext>,
+    );
+    const red = screen.getByRole("button", { name: "Red", exact: true });
+    await expect.element(red).toHaveAttribute("aria-pressed", "true");
+    await expect.element(red).toBeDisabled();
+    await expect.element(screen.getByRole("button", { name: "Blue", exact: true })).toBeDisabled();
+  });
+
+  it("a form reads Respondido with the sent values once a later message submits it", async () => {
+    const form = {
+      title: "Contato",
+      fields: [{ type: "text" as const, name: "nome", label: "Nome" }],
+    };
+    const messageId = MessageId.make("m1");
+    const sent = sentFormValues(
+      [
+        { role: "assistant", id: messageId, text: "" },
+        { role: "user", id: MessageId.make("u1"), text: 'Contato\n\n{\n  "nome": "Ana"\n}' },
+      ],
+      messageId,
+      form,
+    );
+    expect(sent).toEqual({ nome: "Ana" });
+    expect(
+      sentFormValues([{ role: "user", id: MessageId.make("u0"), text: "oi" }], messageId, form),
+    ).toBeUndefined();
+    await using screen = await render(<Form form={form} sent={sent} onSend={vi.fn()} />);
+    await expect.element(screen.getByText("Respondido")).toBeVisible();
+    await expect.element(screen.getByLabelText("Nome")).toHaveValue("Ana");
+    await expect.element(screen.getByLabelText("Nome")).toBeDisabled();
   });
 
   it("a sent message shows its citations as quote chips, not links", async () => {
