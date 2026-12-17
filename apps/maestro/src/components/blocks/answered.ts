@@ -1,10 +1,9 @@
-import type { MessageId } from "@t3tools/contracts";
 import type { MarkdownFormDefinition } from "@t3tools/shared/markdownBlocks/markdownForm";
 
 /** The values of the latest user message after `messageId` that is this form's submission, if any. */
 export function sentFormValues(
-  messages: ReadonlyArray<{ role: string; id: MessageId; text: string }>,
-  messageId: MessageId,
+  messages: ReadonlyArray<{ role: string; id: string; text: string }>,
+  messageId: string,
   form: MarkdownFormDefinition,
 ): Record<string, string> | undefined {
   const from = messages.findIndex((message) => message.id === messageId);

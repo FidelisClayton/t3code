@@ -224,6 +224,24 @@ describe("answering from chat blocks", () => {
     await expect.element(screen.getByLabelText("Nome")).toBeDisabled();
   });
 
+  it("a queued form reply counts as answered, so a remount cannot send it twice", async () => {
+    const form = {
+      title: "Contato",
+      fields: [{ type: "text" as const, name: "nome", label: "Nome" }],
+    };
+    const sent = sentFormValues(
+      [
+        { role: "assistant", id: "m1", text: "" },
+        { role: "user", id: "run1", text: 'Contato\n\n{\n  "nome": "Ana"\n}' },
+      ],
+      "m1",
+      form,
+    );
+    await using screen = await render(<Form form={form} sent={sent} onSend={vi.fn()} />);
+    await expect.element(screen.getByText("Respondido")).toBeVisible();
+    await expect.element(screen.getByLabelText("Nome")).toHaveValue("Ana");
+  });
+
   it("a sent message shows its citations as quote chips, not links", async () => {
     const text =
       "Selected pick/yes: [Assistant quote](t3-citation://v1/env/t/m?text=Aprovar&start=0&end=7&prefix=&suffix=)";

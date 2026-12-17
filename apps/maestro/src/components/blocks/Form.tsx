@@ -7,6 +7,7 @@ import { cn } from "~/lib/utils";
 import { sendMessage, type CommandResult } from "~/state/commands";
 import { useThread } from "~/state/thread";
 
+import { useQueuedRuns } from "../composer/useQueuedRuns";
 import { sentFormValues } from "./answered";
 import { useMessageSource } from "./context";
 import { Card, Chip } from "./parts";
@@ -124,18 +125,22 @@ export function Form({
 export function ThreadForm({ form }: { form: MarkdownFormDefinition }) {
   const { environmentId, threadId, messageId } = useMessageSource();
   const { rows } = useThread({ environmentId, threadId });
+  const queued = useQueuedRuns({ environmentId, threadId });
   const sent = sentFormValues(
-    rows.flatMap(({ item }) =>
-      item.type === "user_message" || item.type === "assistant_message"
-        ? [
-            {
-              role: item.type === "user_message" ? "user" : "assistant",
-              id: item.messageId,
-              text: item.text,
-            },
-          ]
-        : [],
-    ),
+    [
+      ...rows.flatMap(({ item }): Array<{ role: string; id: string; text: string }> =>
+        item.type === "user_message" || item.type === "assistant_message"
+          ? [
+              {
+                role: item.type === "user_message" ? "user" : "assistant",
+                id: item.messageId,
+                text: item.text,
+              },
+            ]
+          : [],
+      ),
+      ...queued.map(({ id, text }) => ({ role: "user", id, text })),
+    ],
     messageId,
     form,
   );
