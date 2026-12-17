@@ -32,7 +32,11 @@ export interface ActivityEntry {
   readonly verb: string;
   /** The file, command, pattern or URL, shown as code. */
   readonly arg: string | undefined;
+  readonly delta: { readonly additions: number; readonly deletions: number } | null;
+  readonly durationMs: number | null;
   readonly failed: boolean;
+  /** The last line of a failed call's output. */
+  readonly failure: string | null;
   readonly thread: ActivityThread;
 }
 
@@ -79,7 +83,13 @@ export function toActivityEntry(item: FeedItem): ActivityEntry {
     at: DateTime.toEpochMillis(DateTime.makeUnsafe(item.updatedAt)),
     verb,
     arg,
-    failed: item.status === "failed",
+    delta:
+      item.additions !== undefined && item.deletions !== undefined
+        ? { additions: item.additions, deletions: item.deletions }
+        : null,
+    durationMs: item.durationMs ?? null,
+    failed: item.status === "failed" || item.failure !== undefined,
+    failure: item.failure ?? null,
     thread: { id: item.threadId, title: item.threadTitle },
   };
 }

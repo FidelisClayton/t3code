@@ -79,6 +79,33 @@ it.effect("upgrades an existing database on a read-write worker connection", () 
   }).pipe(Effect.provide(NodeServices.layer)),
 );
 
+it.effect("adds the fork tables to a database whose migrations are already current", () =>
+  Effect.gen(function* () {
+    const fs = yield* FileSystem.FileSystem;
+    const path = yield* Path.Path;
+    const tempDir = yield* fs.makeTempDirectoryScoped({ prefix: "t3-sqlite-fork-" });
+    const dbPath = path.join(tempDir, "state.sqlite");
+    yield* Effect.gen(function* () {
+      const sql = yield* SqlClient.SqlClient;
+      yield* runMigrations();
+      yield* sql`DROP TABLE fork_scheduled_task_runs`;
+      yield* sql`DROP TABLE fork_settings_changes`;
+    }).pipe(Effect.provide(NodeSqliteClient.layer({ filename: dbPath })));
+
+    const tables = yield* Effect.gen(function* () {
+      const sql = yield* SqlClient.SqlClient;
+      return yield* sql<{ readonly name: string }>`
+        SELECT name FROM sqlite_schema WHERE name IN ('fork_scheduled_task_runs', 'fork_settings_changes')
+      `;
+    }).pipe(
+      Effect.provide(
+        SqlitePersistence.layerFromPath(dbPath).pipe(Layer.provide(NodeServices.layer)),
+      ),
+    );
+    assert.strictEqual(tables.length, 2);
+  }).pipe(Effect.provide(NodeServices.layer)),
+);
+
 const ownT3Home = Effect.fn(function* () {
   const { serverRuntimeStatePath } = yield* ServerConfig.ServerConfig;
   // An empty home, so no boot service installed on this machine is read.

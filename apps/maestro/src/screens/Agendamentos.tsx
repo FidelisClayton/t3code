@@ -4,6 +4,7 @@ import { ChevronRight, FastForward, Pause, Play } from "lucide-react";
 import { useState } from "react";
 
 import { Button } from "~/components/ui/button";
+import { formatDuration } from "~/lib/format";
 import { cn } from "~/lib/utils";
 import { buildHash } from "~/router";
 import type { CommandResult } from "~/state/commands";
@@ -168,6 +169,11 @@ function RunHistory({
                     <span className={outcome?.tone ?? "text-fg-2"}>
                       {outcome?.text ?? run.outcome}
                     </span>
+                    {run.finishedAt ? (
+                      <span className="tabular-nums text-fg-3">
+                        {formatDuration(Date.parse(run.finishedAt) - Date.parse(run.startedAt))}
+                      </span>
+                    ) : null}
                     {run.threadId ? (
                       <a
                         href={buildHash({

@@ -16,6 +16,7 @@ import {
   isDatabaseBusy,
   runMigrations,
 } from "./Migrations.ts";
+import { ensureForkIndexes, ensureForkTables } from "./forkSchema.ts";
 import { missingDatabaseError } from "./databaseMigrationHead.ts";
 import { initializeV2Database } from "./initializeV2Database.ts";
 import * as ServerConfig from "../config.ts";
@@ -100,6 +101,10 @@ const makeLayerSetup = <E, R>(migrate: Effect.Effect<unknown, E, R>) =>
         // Index builds sort the entire history. Let SQLite spill to disk on the writer worker.
         yield* sql`PRAGMA temp_store = FILE;`;
         yield* migrate;
+      } else {
+        // A current database never reaches runMigrations, so fork tables added later need this.
+        yield* ensureForkIndexes();
+        yield* ensureForkTables();
       }
       yield* sql`PRAGMA temp_store = MEMORY;`;
       // Collecting stats scans every page, and stale small-table stats cause scans after growth; use indexes by default.

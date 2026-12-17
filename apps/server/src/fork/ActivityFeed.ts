@@ -23,16 +23,31 @@ interface Row {
   readonly updated_at: string;
   readonly tool_name: string | null;
   readonly arg: string | null;
+  readonly additions: number | null;
+  readonly deletions: number | null;
+  readonly duration_ms: number | null;
+  readonly failure_tail: string | null;
 }
 
-const oneLine = (text: string | null) => {
-  const line =
+const cap = (line: string) =>
+  line.length > SUMMARY_MAX ? `${line.slice(0, SUMMARY_MAX - 1)}…` : line;
+
+const oneLine = (text: string | null) =>
+  cap(
     (text ?? "")
       .split("\n")
       .find((part) => part.trim() !== "")
-      ?.trim() ?? "";
-  return line.length > SUMMARY_MAX ? `${line.slice(0, SUMMARY_MAX - 1)}…` : line;
-};
+      ?.trim() ?? "",
+  );
+
+/** Errors land on the last non-empty line of the output. */
+const lastLine = (text: string | null) =>
+  cap(
+    (text ?? "")
+      .split("\n")
+      .findLast((part) => part.trim() !== "")
+      ?.trim() ?? "",
+  );
 
 export class ActivityFeed extends Context.Service<
   ActivityFeed,
@@ -73,11 +88,33 @@ const make = Effect.gen(function* () {
             json_extract(i.payload_json, '$.prompt')
           ),
           1, 600
-        ) AS arg
+        ) AS arg,
+        json_extract(i.payload_json, '$.additions') AS additions,
+        json_extract(i.payload_json, '$.deletions') AS deletions,
+        CASE WHEN json_extract(i.payload_json, '$.startedAt') IS NOT NULL
+              AND json_extract(i.payload_json, '$.completedAt') IS NOT NULL
+          THEN MAX(0, CAST(ROUND((
+            julianday(json_extract(i.payload_json, '$.completedAt'))
+            - julianday(json_extract(i.payload_json, '$.startedAt'))
+          ) * 86400000) AS INTEGER)) END AS duration_ms,
+        CASE WHEN i.status = 'failed'
+              OR COALESCE(json_extract(i.payload_json, '$.exitCode'), 0) != 0
+              OR json_extract(i.payload_json, '$.outputIndicatesFailure') = 1
+          THEN substr(
+            CASE
+              WHEN i.type = 'subagent' THEN json_extract(i.payload_json, '$.result')
+              WHEN json_type(i.payload_json, '$.output') = 'text'
+                THEN json_extract(i.payload_json, '$.output')
+            END,
+            -600
+          ) END AS failure_tail
       FROM orchestration_v2_projection_turn_items i
       JOIN orchestration_v2_projection_threads t ON t.thread_id = i.thread_id
       WHERE i.type IN ${sql.in(types)}
         AND t.deleted_at IS NULL
+        -- The server marks the workspace setup step only by this exact command input.
+        AND NOT (i.type = 'command_execution'
+          AND json_extract(i.payload_json, '$.input') = 'Preparing workspace')
         ${project}
         ${before}
       ORDER BY i.updated_at DESC, i.turn_item_id DESC
@@ -89,6 +126,7 @@ const make = Effect.gen(function* () {
     const result: ForkActivityFeedResult = {
       items: page.map((row) => {
         const summary = oneLine(row.arg);
+        const failure = lastLine(row.failure_tail);
         return {
           id: row.turn_item_id,
           threadId: ThreadId.make(row.thread_id),
@@ -99,6 +137,10 @@ const make = Effect.gen(function* () {
           status: row.status,
           updatedAt: row.updated_at,
           summary,
+          ...(row.additions === null ? {} : { additions: row.additions }),
+          ...(row.deletions === null ? {} : { deletions: row.deletions }),
+          ...(row.duration_ms === null ? {} : { durationMs: row.duration_ms }),
+          ...(failure === "" ? {} : { failure }),
         };
       }),
       ...(rows.length > input.limit && last

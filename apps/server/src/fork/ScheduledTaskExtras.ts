@@ -61,6 +61,20 @@ export const recordRunStart = Effect.fn("ScheduledTaskExtras.recordRunStart")(
   (effect) => Effect.ignore(effect),
 );
 
+/** The moment a run's turn ended, whatever its outcome. */
+export const recordRunFinish = Effect.fn("ScheduledTaskExtras.recordRunFinish")(
+  function* (
+    sql: SqlClient.SqlClient,
+    run: { readonly taskId: string; readonly startedAt: string },
+  ) {
+    yield* sql`
+    UPDATE fork_scheduled_task_runs SET finished_at = ${DateTime.formatIso(DateTime.nowUnsafe())}
+    WHERE task_id = ${run.taskId} AND started_at = ${run.startedAt} AND finished_at IS NULL
+  `;
+  },
+  (effect) => Effect.ignore(effect),
+);
+
 /** A run the thread's turn later reported as failed. */
 export const recordRunFailure = Effect.fn("ScheduledTaskExtras.recordRunFailure")(
   function* (
@@ -68,7 +82,9 @@ export const recordRunFailure = Effect.fn("ScheduledTaskExtras.recordRunFailure"
     run: { readonly taskId: string; readonly startedAt: string; readonly error: string },
   ) {
     yield* sql`
-    UPDATE fork_scheduled_task_runs SET outcome = 'failed', error = ${run.error}
+    UPDATE fork_scheduled_task_runs
+    SET outcome = 'failed', error = ${run.error},
+      finished_at = COALESCE(finished_at, ${DateTime.formatIso(DateTime.nowUnsafe())})
     WHERE task_id = ${run.taskId} AND started_at = ${run.startedAt}
   `;
   },
@@ -132,8 +148,9 @@ const make = Effect.gen(function* () {
       readonly thread_id: string | null;
       readonly outcome: string;
       readonly error: string | null;
+      readonly finished_at: string | null;
     }>`
-      SELECT started_at, thread_id, outcome, error FROM fork_scheduled_task_runs
+      SELECT started_at, thread_id, outcome, error, finished_at FROM fork_scheduled_task_runs
       WHERE task_id = ${input.taskId}
       ORDER BY started_at DESC, id DESC
       LIMIT ${input.limit}
@@ -144,6 +161,7 @@ const make = Effect.gen(function* () {
         outcome: row.outcome,
         ...(row.thread_id === null ? {} : { threadId: ThreadId.make(row.thread_id) }),
         ...(row.error === null ? {} : { error: row.error }),
+        ...(row.finished_at === null ? {} : { finishedAt: row.finished_at }),
       })),
     };
   });

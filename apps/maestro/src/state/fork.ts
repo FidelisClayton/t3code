@@ -16,13 +16,33 @@ import type {
   ForkSettingsChangesInput,
 } from "@t3tools/contracts";
 
-import { orchestrationEnvironment } from "./atoms";
+import { environmentPresentations, orchestrationEnvironment } from "./atoms";
 import type { CommandResult } from "./commands";
 import { appAtomRegistry } from "./registry";
+import { waitUntil } from "./serverChecks";
 
 const fork = orchestrationEnvironment.fork;
 
-async function run<W, A, E>(command: AtomCommand<W, A, E>, input: W): Promise<CommandResult<A>> {
+const CONNECT_TIMEOUT_MS = 10_000;
+
+/** A fresh page load calls before the socket is up; wait for it, and let the call report if it never comes. */
+const untilConnected = (environmentId: EnvironmentId) =>
+  waitUntil(
+    (onValue) =>
+      appAtomRegistry.subscribe(
+        environmentPresentations.connectionPhaseAtom(environmentId),
+        (phase) => onValue(phase === "connected"),
+        { immediate: true },
+      ),
+    CONNECT_TIMEOUT_MS,
+    "timeout",
+  ).catch(() => undefined);
+
+async function run<A, E, I>(
+  command: AtomCommand<{ environmentId: EnvironmentId; input: I }, A, E>,
+  input: { environmentId: EnvironmentId; input: I },
+): Promise<CommandResult<A>> {
+  await untilConnected(input.environmentId);
   const result = await runAtomCommand(appAtomRegistry, command, input, { reportFailure: false });
   return result._tag === "Success"
     ? { ok: true, value: result.value }

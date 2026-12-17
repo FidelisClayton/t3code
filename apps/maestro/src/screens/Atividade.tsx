@@ -1,6 +1,7 @@
 import { FilePen, Terminal, Wrench } from "lucide-react";
 import { useState } from "react";
 
+import { formatDuration } from "~/lib/format";
 import { cn } from "~/lib/utils";
 import { useActivityFeed } from "~/state/activity";
 import {
@@ -72,11 +73,21 @@ function Row({ entry }: { entry: ActivityEntry }) {
               {entry.arg}
             </code>
           ) : null}
+          {entry.delta ? (
+            <span className="shrink-0 text-xs tabular-nums">
+              <span className="text-working">+{entry.delta.additions}</span>{" "}
+              <span className="text-del">−{entry.delta.deletions}</span>
+            </span>
+          ) : null}
         </p>
         <p className="m-0 flex min-w-0 gap-2 text-xs text-fg-3">
           {entry.failed ? <span className="shrink-0 font-medium text-del">Falhou</span> : null}
           <span className="truncate">{entry.thread.title}</span>
+          {entry.durationMs !== null && entry.durationMs >= 1000 ? (
+            <span className="shrink-0 tabular-nums">{formatDuration(entry.durationMs)}</span>
+          ) : null}
         </p>
+        {entry.failure ? <p className="m-0 truncate text-xs text-del">{entry.failure}</p> : null}
       </div>
     </li>
   );

@@ -1240,6 +1240,7 @@ export const layer = Layer.effect(
             RETURNING task_id
           `;
           if (cleared || unqueued || removed.length > 0) yield* notifyChanged;
+          yield* ScheduledTaskExtras.recordRunFinish(sql, { taskId, startedAt: startedAtIso });
           return yield* finished;
         }
         // A cancelled queued run never delivered its message, so it fails like any other end.

@@ -1,4 +1,8 @@
-import type { ForkListInstructionsResult, ThreadId } from "@t3tools/contracts";
+import type {
+  ForkListInstructionsResult,
+  ForkReadInstructionResult,
+  ThreadId,
+} from "@t3tools/contracts";
 import { useEffect, useState } from "react";
 
 import { Markdown } from "~/components/Markdown";
@@ -19,7 +23,8 @@ export interface MemoriaThread {
 }
 
 const SCOPES = [
-  { scope: "project", title: "Do projeto" },
+  { scope: "folder", title: "Da pasta" },
+  { scope: "repo", title: "Do repositório" },
   { scope: "user", title: "Do usuário" },
 ] as const;
 
@@ -50,7 +55,7 @@ export function MemoriaView({
   openPath: string | null;
   onOpen: (path: string) => void;
   /** Null while loading. */
-  content: CommandResult<{ content: string }> | null;
+  content: CommandResult<ForkReadInstructionResult> | null;
 }) {
   return (
     <>
@@ -116,7 +121,12 @@ export function MemoriaView({
             ) : content.value.content === "" ? (
               <p className="text-fg-2">Arquivo vazio.</p>
             ) : (
-              <Markdown text={content.value.content} />
+              <>
+                {content.value.truncated ? (
+                  <p className="text-xs text-amber">Arquivo truncado em 256 KB.</p>
+                ) : null}
+                <Markdown text={content.value.content} />
+              </>
             )}
           </div>
         </Card>
@@ -178,7 +188,7 @@ export function Memoria() {
   const threadId = picked ?? threads[0]?.id ?? null;
   const [opened, setOpened] = useState<{ threadId: ThreadId; path: string } | null>(null);
   const [files, setFiles] = useState<Load<ForkListInstructionsResult> | null>(null);
-  const [text, setText] = useState<Load<{ content: string }> | null>(null);
+  const [text, setText] = useState<Load<ForkReadInstructionResult> | null>(null);
 
   const openPath = opened !== null && opened.threadId === threadId ? opened.path : null;
   useEffect(() => {

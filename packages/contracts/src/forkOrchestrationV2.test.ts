@@ -2,7 +2,7 @@ import { describe, expect, it } from "vite-plus/test";
 import * as Exit from "effect/Exit";
 import * as Schema from "effect/Schema";
 
-import { FORK_ORCHESTRATION_V2_WS_METHODS } from "./forkOrchestrationV2.ts";
+import { FORK_ORCHESTRATION_V2_WS_METHODS, ForkActivityFeedResult } from "./forkOrchestrationV2.ts";
 import { WsRpcGroup } from "./rpc.ts";
 
 const decoders = new Map(
@@ -36,5 +36,26 @@ describe("fork WebSocket RPC contracts", () => {
     expect(isValid("settingsChanges", { limit: 201 })).toBe(false);
     expect(isValid("applyHunk", { cwd: "/repo", patch: "x", mode: "discard" })).toBe(false);
     expect(isValid("applyHunk", { cwd: "/repo", patch: "x", mode: "stage" })).toBe(true);
+  });
+
+  it("caps the failure text of a feed row", () => {
+    const decode = Schema.decodeUnknownExit(ForkActivityFeedResult);
+    const row = (failure: string) => ({
+      items: [
+        {
+          id: "a",
+          threadId: "t",
+          threadTitle: "T",
+          projectId: null,
+          type: "command_execution",
+          status: "failed",
+          updatedAt: "2026-12-10T10:00:00.000Z",
+          summary: "make",
+          failure,
+        },
+      ],
+    });
+    expect(Exit.isSuccess(decode(row("x".repeat(200))))).toBe(true);
+    expect(Exit.isFailure(decode(row("x".repeat(201))))).toBe(true);
   });
 });

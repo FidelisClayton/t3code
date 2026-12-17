@@ -123,6 +123,11 @@ export const ForkActivityFeedResult = Schema.Struct({
       status: Schema.String,
       updatedAt: IsoDateTime,
       summary: Schema.String,
+      additions: Schema.optional(NonNegativeInt),
+      deletions: Schema.optional(NonNegativeInt),
+      durationMs: Schema.optional(NonNegativeInt),
+      /** Last output line of a failed call, at most 200 characters. */
+      failure: Schema.optional(Schema.String.check(Schema.isMaxLength(200))),
     }),
   ),
   next: Schema.optional(ActivityFeedCursor),
@@ -151,6 +156,7 @@ export const ForkScheduledTaskRunsResult = Schema.Struct({
       threadId: Schema.optional(ThreadId),
       outcome: Schema.String,
       error: Schema.optional(Schema.String),
+      finishedAt: Schema.optional(IsoDateTime),
     }),
   ),
 });
@@ -171,7 +177,7 @@ export const ForkListInstructionsResult = Schema.Struct({
   files: Schema.Array(
     Schema.Struct({
       path: Schema.String,
-      scope: Schema.Literals(["project", "user"]),
+      scope: Schema.Literals(["user", "repo", "folder"]),
       sizeBytes: NonNegativeInt,
       mtimeMs: Schema.Number,
     }),
@@ -186,6 +192,7 @@ export const ForkReadInstructionInput = Schema.Struct({
 export type ForkReadInstructionInput = typeof ForkReadInstructionInput.Type;
 export const ForkReadInstructionResult = Schema.Struct({
   content: Schema.String.check(Schema.isMaxLength(262_144)),
+  truncated: Schema.Boolean,
 });
 export type ForkReadInstructionResult = typeof ForkReadInstructionResult.Type;
 

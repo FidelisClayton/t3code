@@ -49,6 +49,7 @@ const view = (
             {
               startedAt: "2026-12-10T09:00:00.000Z",
               outcome: "succeeded",
+              finishedAt: "2026-12-10T09:02:14.000Z",
               threadId: ThreadId.make("t-1"),
             },
             { startedAt: "2026-12-03T09:00:00.000Z", outcome: "failed", error: "sem créditos" },
@@ -111,6 +112,7 @@ describe("Agendamentos", () => {
     const runs = screen.getByRole("list", { name: "Execuções de Limpar branches" });
     await expect.element(runs.getByText("Falhou")).toBeVisible();
     await expect.element(runs.getByText("sem créditos")).toBeVisible();
+    await expect.element(runs.getByText("2 min 14 s")).toBeVisible();
     await expect.element(runs.getByRole("link", { name: "Abrir conversa" })).toBeVisible();
   });
 });

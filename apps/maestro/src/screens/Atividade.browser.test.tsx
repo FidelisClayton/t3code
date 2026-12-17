@@ -22,7 +22,11 @@ const entry = (id: string, thread: string, over: Record<string, unknown> = {}) =
 
 const view = (over: Partial<Parameters<typeof AtividadeView>[0]> = {}) => {
   const props = {
-    entries: [entry("a", "t1"), entry("b", "t2", { status: "failed" })],
+    entries: [
+      entry("a", "t1"),
+      entry("b", "t2", { status: "failed", failure: "exit 2: boom", durationMs: 134_000 }),
+      entry("c", "t3", { type: "file_change", additions: 7, deletions: 2 }),
+    ],
     kind: null,
     onKind: vi.fn(),
     loading: false,
@@ -40,6 +44,10 @@ describe("Atividade", () => {
     await using screen = await render(view().ui);
     await expect.element(screen.getByText("cmd a")).toBeVisible();
     await expect.element(screen.getByText("Falhou")).toBeVisible();
+    await expect.element(screen.getByText("exit 2: boom")).toBeVisible();
+    await expect.element(screen.getByText("2 min 14 s")).toBeVisible();
+    await expect.element(screen.getByText("+7")).toBeVisible();
+    await expect.element(screen.getByText("−2")).toBeVisible();
     await userEvent.selectOptions(screen.getByRole("combobox"), "t2");
     await expect.element(screen.getByText("cmd a")).not.toBeInTheDocument();
     await expect.element(screen.getByText("cmd b")).toBeVisible();

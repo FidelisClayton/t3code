@@ -16,9 +16,8 @@ import * as NodeOS from "node:os";
 
 type InstructionFile = ForkListInstructionsResult["files"][number];
 
-// The wire schema caps content at 262144 characters; the marker must fit under it.
-const MAX_BYTES = 262_144 - 64;
-export const TRUNCATED_MARKER = "\n\n[… arquivo truncado em 256 KB]";
+// The wire schema caps content at 262144 characters, and a character is at least one byte.
+const MAX_BYTES = 262_144;
 const PROJECT_FILES = [["CLAUDE.md"], ["CLAUDE.local.md"], ["AGENTS.md"], [".claude", "CLAUDE.md"]];
 
 const nonNull = <T>(items: ReadonlyArray<T | null>) =>
@@ -59,7 +58,7 @@ export const scanInstructions = Effect.fn("Instructions.scan")(function* (
     ...folders.flatMap((dir) =>
       PROJECT_FILES.map((parts) => ({
         path: path.join(dir, ...parts),
-        scope: "project" as const,
+        scope: dir === folders.at(-1) ? ("repo" as const) : ("folder" as const),
         roots: projectRoots,
       })),
     ),
@@ -102,7 +101,7 @@ export const readInstructionFile = Effect.fn("Instructions.readFile")(function* 
         () => new Uint8Array(),
       );
       const text = new TextDecoder().decode(chunk.subarray(0, MAX_BYTES));
-      return chunk.length > MAX_BYTES ? text + TRUNCATED_MARKER : text;
+      return { content: text, truncated: chunk.length > MAX_BYTES };
     }),
   );
 });
@@ -151,14 +150,14 @@ const make = Effect.gen(function* () {
 
   const read = Effect.fn("Instructions.read")(function* (input: ForkReadInstructionInput) {
     const folder = yield* folderOf(input.threadId);
-    const content = yield* readInstructionFile(folder, input.path).pipe(
+    const read = yield* readInstructionFile(folder, input.path).pipe(
       Effect.provideContext(context),
       Effect.mapError(fail),
     );
-    if (content === null) {
+    if (read === null) {
       return yield* new ForkInstructionsError({ message: "Arquivo fora da lista de instruções" });
     }
-    return { content };
+    return read;
   });
 
   return Instructions.of({ list, read });

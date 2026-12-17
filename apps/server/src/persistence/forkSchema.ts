@@ -64,9 +64,16 @@ export const ensureForkTables = Effect.fn("forkSchema.ensureForkTables")(functio
       started_at TEXT NOT NULL,
       thread_id TEXT,
       outcome TEXT NOT NULL,
-      error TEXT
+      error TEXT,
+      finished_at TEXT
     )
   `;
+  const columns = yield* sql<{
+    readonly name: string;
+  }>`PRAGMA table_info(fork_scheduled_task_runs)`;
+  if (!columns.some((column) => column.name === "finished_at")) {
+    yield* sql`ALTER TABLE fork_scheduled_task_runs ADD COLUMN finished_at TEXT`;
+  }
   yield* sql`
     CREATE INDEX IF NOT EXISTS fork_scheduled_task_runs_task_started_idx
     ON fork_scheduled_task_runs(task_id, started_at)

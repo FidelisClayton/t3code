@@ -4,7 +4,7 @@ import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Path from "effect/Path";
 
-import { readInstructionFile, scanInstructions, TRUNCATED_MARKER } from "./Instructions.ts";
+import { readInstructionFile, scanInstructions } from "./Instructions.ts";
 
 const fixture = Effect.gen(function* () {
   const fileSystem = yield* FileSystem.FileSystem;
@@ -32,8 +32,8 @@ it.effect("walks up to the repo root and adds the user files, never going above"
       assert.deepStrictEqual(
         files.map((file) => [file.path, file.scope]),
         [
-          [path.join(sub, ".claude", "CLAUDE.md"), "project"],
-          [path.join(repo, "AGENTS.md"), "project"],
+          [path.join(sub, ".claude", "CLAUDE.md"), "folder"],
+          [path.join(repo, "AGENTS.md"), "repo"],
           [path.join(home, ".claude", "CLAUDE.md"), "user"],
         ],
       );
@@ -60,10 +60,10 @@ it.effect("reads a listed path and refuses an unlisted one", () =>
   Effect.scoped(
     Effect.gen(function* () {
       const { path, base, home, repo, sub } = yield* fixture;
-      assert.strictEqual(
-        yield* readInstructionFile(sub, path.join(repo, "AGENTS.md"), home),
-        "repo agents",
-      );
+      assert.deepStrictEqual(yield* readInstructionFile(sub, path.join(repo, "AGENTS.md"), home), {
+        content: "repo agents",
+        truncated: false,
+      });
       assert.isNull(yield* readInstructionFile(sub, path.join(base, "secret.md"), home));
       assert.isNull(yield* readInstructionFile(sub, "/etc/passwd", home));
     }),
@@ -75,9 +75,9 @@ it.effect("truncates a large file and says so", () =>
     Effect.gen(function* () {
       const { fileSystem, path, home, repo, sub } = yield* fixture;
       yield* fileSystem.writeFileString(path.join(repo, "CLAUDE.md"), "a".repeat(300_000));
-      const content = yield* readInstructionFile(sub, path.join(repo, "CLAUDE.md"), home);
-      assert.isTrue(content?.endsWith(TRUNCATED_MARKER));
-      assert.isAtMost(content?.length ?? 0, 262_144);
+      const read = yield* readInstructionFile(sub, path.join(repo, "CLAUDE.md"), home);
+      assert.isTrue(read?.truncated);
+      assert.isAtMost(read?.content.length ?? 0, 262_144);
     }),
   ).pipe(Effect.provide(NodeServices.layer)),
 );

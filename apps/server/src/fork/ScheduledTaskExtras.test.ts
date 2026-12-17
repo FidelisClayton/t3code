@@ -86,6 +86,14 @@ layer("ScheduledTaskExtras", (it) => {
       assert.equal(runs[0]?.outcome, "failed");
       assert.equal(runs[0]?.error, "boom");
       assert.equal(runs[0]?.threadId, "thread-1");
+      assert.isDefined(runs[0]?.finishedAt);
+      assert.isUndefined(runs[1]?.finishedAt);
+      yield* ScheduledTaskExtras.recordRunFinish(sql, {
+        taskId,
+        startedAt: "2026-12-01T00:53:00.000Z",
+      });
+      const again = yield* extras.runs({ taskId, limit: 2 });
+      assert.isDefined(again.runs[1]?.finishedAt);
       assert.equal(runs[49]?.startedAt, "2026-12-01T00:05:00.000Z");
       assert.isUndefined(runs[1]?.threadId);
     }),

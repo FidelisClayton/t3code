@@ -81,4 +81,29 @@ describe("runMigrations", () => {
       assert.deepStrictEqual(yield* names, created);
     }).pipe(Effect.provide(NodeSqliteClient.layer({ filename: ":memory:" }))),
   );
+
+  it.effect("adds finished_at to a scheduled run table that lacks it, once", () =>
+    Effect.gen(function* () {
+      const sql = yield* SqlClient.SqlClient;
+      yield* sql`
+        CREATE TABLE fork_scheduled_task_runs (
+          id INTEGER PRIMARY KEY,
+          task_id TEXT NOT NULL,
+          started_at TEXT NOT NULL,
+          thread_id TEXT,
+          outcome TEXT NOT NULL,
+          error TEXT
+        )
+      `;
+      const columns = Effect.gen(function* () {
+        const rows = yield* sql<{ readonly name: string }>`
+          PRAGMA table_info(fork_scheduled_task_runs)
+        `;
+        return rows.filter((row) => row.name === "finished_at").length;
+      });
+      yield* ensureForkTables();
+      yield* ensureForkTables();
+      assert.strictEqual(yield* columns, 1);
+    }).pipe(Effect.provide(NodeSqliteClient.layer({ filename: ":memory:" }))),
+  );
 });

@@ -13,8 +13,14 @@ const files = {
     files: [
       {
         path: "/repo/AGENTS.md",
-        scope: "project" as const,
+        scope: "repo" as const,
         sizeBytes: 2048,
+        mtimeMs: 1_700_000_000_000,
+      },
+      {
+        path: "/repo/app/CLAUDE.md",
+        scope: "folder" as const,
+        sizeBytes: 5,
         mtimeMs: 1_700_000_000_000,
       },
       {
@@ -38,13 +44,15 @@ describe("Memoria", () => {
         files={files}
         openPath="/repo/AGENTS.md"
         onOpen={onOpen}
-        content={{ ok: true, value: { content: "# Regras\n\nUse tabs." } }}
+        content={{ ok: true, value: { content: "# Regras\n\nUse tabs.", truncated: true } }}
       />,
     );
-    await expect.element(screen.getByText("Do projeto")).toBeVisible();
+    await expect.element(screen.getByText("Do repositório")).toBeVisible();
+    await expect.element(screen.getByText("Da pasta")).toBeVisible();
+    await expect.element(screen.getByText("Arquivo truncado em 256 KB.")).toBeVisible();
     await expect.element(screen.getByText("Do usuário")).toBeVisible();
     await expect.element(screen.getByText("Use tabs.")).toBeVisible();
-    await userEvent.click(screen.getByRole("button", { name: /CLAUDE\.md/ }));
+    await userEvent.click(screen.getByRole("button", { name: /\.claude/ }));
     expect(onOpen).toHaveBeenCalledWith("/home/u/.claude/CLAUDE.md");
   });
 
