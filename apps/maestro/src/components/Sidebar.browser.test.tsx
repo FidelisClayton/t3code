@@ -1,4 +1,5 @@
 import type { EnvironmentId, ProjectId, ThreadId } from "@t3tools/contracts";
+import { useState } from "react";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 
@@ -170,8 +171,18 @@ describe("Sidebar", () => {
   it("opens Filtros as a bottom sheet below the shell breakpoint", async () => {
     await page.viewport(500, 800);
     try {
-      await using screen = await render(ui());
-      await userEvent.click(screen.getByRole("button", { name: "Filtros" }));
+      function Harness() {
+        const [open, setOpen] = useState(false);
+        return (
+          <>
+            <button onClick={() => setOpen(true)}>Menu</button>
+            {ui({ sheetOpen: open, onSheetOpenChange: setOpen })}
+          </>
+        );
+      }
+      await using screen = await render(<Harness />);
+      await userEvent.click(screen.getByRole("button", { name: "Menu" }));
+      await userEvent.click(page.getByRole("button", { name: "Filtros" }));
       const sheet = page.getByRole("dialog", { name: "Filtros" });
       await expect.element(sheet).toBeVisible();
       expect(document.querySelector(".sheet-y")?.getAttribute("data-open")).toBe("true");

@@ -216,7 +216,7 @@ function Actions({
 }) {
   const variant = size === "compact" ? "ghost" : "outline";
   return (
-    <div className="flex shrink-0 items-center gap-1.5">
+    <div className="flex shrink-0 flex-wrap items-center gap-1.5">
       <Button variant={variant} disabled={busy || !item.canOperate} onClick={onRun}>
         <Play aria-hidden className="size-3.5" />
         Rodar agora

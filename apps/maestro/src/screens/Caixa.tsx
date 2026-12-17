@@ -440,14 +440,14 @@ export function Caixa({ selected }: { selected: ThreadRef | null }) {
   );
 
   return (
-    <div className="flex h-full">
+    <div className="flex h-full flex-col min-[52rem]:flex-row">
       <ProjectsPane
         projects={projects}
         total={entries.length}
         active={scope}
         onPick={pickProject}
       />
-      <div className="w-[260px] shrink-0 overflow-y-auto border-e border-line min-[900px]:w-[300px]">
+      <div className="max-h-[45%] w-full shrink-0 overflow-y-auto border-be border-line min-[52rem]:max-h-none min-[52rem]:w-[260px] min-[52rem]:border-be-0 min-[52rem]:border-e min-[900px]:w-[300px]">
         <div
           role="listbox"
           aria-label="Pedidos"
@@ -461,7 +461,7 @@ export function Caixa({ selected }: { selected: ThreadRef | null }) {
         </div>
         {heldToggle}
       </div>
-      <div className="min-w-0 flex-1 overflow-y-auto p-6 scrollbar-gutter-both">
+      <div className="min-h-0 min-w-0 flex-1 overflow-y-auto p-4 scrollbar-gutter-both min-[52rem]:p-6">
         <p role="status" aria-live="polite" className="m-0 mb-3 text-xs text-fg-3">
           {resolvedElsewhere ? "Respondido em outro lugar" : ""}
         </p>

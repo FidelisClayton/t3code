@@ -146,7 +146,7 @@ export function Board({
     projects.flatMap((view) => view.agents.map((agent) => [agent.id, view] as const)),
   );
   return (
-    <div className="grid grid-cols-[repeat(auto-fit,minmax(15rem,1fr))] gap-3">
+    <div className="grid grid-cols-[repeat(auto-fit,minmax(min(15rem,100%),1fr))] gap-3">
       {boardColumns(projects).map((column, columnIndex) => (
         <section key={column.status} aria-label={column.title} className="min-w-0 space-y-2">
           <h3

@@ -15,13 +15,15 @@ import {
   Search,
   Settings,
 } from "lucide-react";
-import { useId, useState, useSyncExternalStore, type KeyboardEvent } from "react";
+import { useId, useState, type KeyboardEvent } from "react";
 
 import { Segments, StatusGlyph } from "~/components/parts";
 import { ProjectIcon } from "~/components/ProjectIcon";
 import { STATUS_LABEL } from "~/components/StatusIcon";
+import { SideSheet } from "~/components/SideSheet";
 import { Button } from "~/components/ui/button";
 import { compareProjectTitles } from "~/lib/projectIdentity";
+import { useNarrow } from "~/lib/useNarrow";
 import { cn } from "~/lib/utils";
 import { navigate, type Route } from "~/router";
 import type { AgentView, ProjectView } from "~/state/projects";
@@ -142,19 +144,6 @@ const ACTIVITY_SHORT: Record<ActivityWindow, string | null> = {
   day: "24 h",
   week: "7 d",
 };
-
-const NARROW = "(width < 52rem)";
-
-function useNarrow() {
-  return useSyncExternalStore(
-    (notify) => {
-      const media = matchMedia(NARROW);
-      media.addEventListener("change", notify);
-      return () => media.removeEventListener("change", notify);
-    },
-    () => matchMedia(NARROW).matches,
-  );
-}
 
 /** The category tabs and their panel, shared by the popover (side rail) and the bottom sheet (segmented row). */
 function FilterContent(props: {
@@ -514,12 +503,16 @@ export function Sidebar(props: {
   projects: ReadonlyArray<ProjectView>;
   route: Route;
   inboxCount: number;
+  /** Narrow screens show the sidebar as a sheet. */
+  sheetOpen?: boolean;
+  onSheetOpenChange?: (open: boolean) => void;
   onNewThread: (target: {
     environmentId: ProjectView["project"]["environmentId"];
     projectId: ProjectView["project"]["id"];
   }) => void;
 }) {
   const { ready, projects, route, inboxCount, onNewThread } = props;
+  const narrow = useNarrow();
   const [query, setQuery] = useState("");
   const [filters, setFilters] = useState(loadFilters);
   // shortcut: the activity window is measured from mount or the last filter change, not on a timer.
@@ -540,10 +533,13 @@ export function Sidebar(props: {
   });
   const open = route.name === "project" ? route : null;
 
-  return (
+  const aside = (
     <aside
       aria-label="Barra lateral"
-      className="flex h-full w-[260px] shrink-0 flex-col border-r border-line bg-sidebar"
+      className={cn(
+        "flex h-full flex-col bg-sidebar",
+        narrow ? "min-h-0 w-full" : "w-[260px] shrink-0 border-r border-line",
+      )}
     >
       <div className="flex items-center gap-1 px-3 pt-3 pb-2">
         <label className="flex h-8 min-w-0 flex-1 items-center gap-2 rounded-md bg-hover px-2.5 text-fg-3 focus-within:outline-2 focus-within:outline-ring">
@@ -707,5 +703,16 @@ export function Sidebar(props: {
         </div>
       </div>
     </aside>
+  );
+  if (!narrow) return aside;
+  return (
+    <SideSheet
+      open={props.sheetOpen ?? false}
+      onOpenChange={props.onSheetOpenChange ?? (() => {})}
+      label="Menu"
+      side="start"
+    >
+      {aside}
+    </SideSheet>
   );
 }

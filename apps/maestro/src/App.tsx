@@ -4,9 +4,11 @@ import { ConnectionBanner } from "~/components/ConnectionBanner";
 import { Inspector } from "~/components/Inspector";
 import { ResumeCard } from "~/components/ResumeCard";
 import { Shortcuts } from "~/components/Shortcuts";
+import { SideSheet } from "~/components/SideSheet";
 import { Sidebar } from "~/components/Sidebar";
 import { Toolbar } from "~/components/Toolbar";
 import { useShortcuts } from "~/lib/keys";
+import { useNarrow } from "~/lib/useNarrow";
 import { buildHash, navigate, resolveThreadRoute, useRoute, type Route } from "~/router";
 import { Caixa } from "~/screens/Caixa";
 import { Agendamentos } from "~/screens/Agendamentos";
@@ -66,13 +68,20 @@ export function App() {
   const connection = useConnection();
   const [inspectorOpen, setInspectorOpen] = useState(readInspectorOpen);
   const [resumeOpen, setResumeOpen] = useState(false);
+  const narrow = useNarrow();
+  // Narrow screens show the sidebar and the live panel as sheets, both closed until asked for.
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [liveOpen, setLiveOpen] = useState(false);
   // "Nova conversa" is a state of the Tarefa route, tied to the hash it was opened on.
   const [newThreadAt, setNewThreadAt] = useState<string | null>(null);
   const hash = buildHash(route);
   const [seenHash, setSeenHash] = useState(hash);
   // Leaving the hash it was opened on closes the form, so Back does not bring it back.
   if (newThreadAt !== null && newThreadAt !== hash && seenHash !== hash) setNewThreadAt(null);
-  if (seenHash !== hash) setSeenHash(hash);
+  if (seenHash !== hash) {
+    setSeenHash(hash);
+    setMenuOpen(false);
+  }
 
   useEffect(() => trackResume(), []);
   useEffect(() => startBrowserSupervisor(), []);
@@ -100,6 +109,8 @@ export function App() {
         projects={projects}
         route={route}
         inboxCount={inboxCount}
+        sheetOpen={menuOpen}
+        onSheetOpenChange={setMenuOpen}
         onNewThread={(target) => {
           const next: Route = { name: "project", ...target, tab: "conversa", threadId: null };
           navigate(next);
@@ -109,8 +120,10 @@ export function App() {
       <div className="flex min-w-0 flex-1 flex-col">
         <Toolbar
           title={titleOf(route, projects)}
-          inspectorOpen={inspectorOpen}
+          inspectorOpen={narrow ? liveOpen : inspectorOpen}
+          onOpenMenu={() => setMenuOpen(true)}
           onToggleInspector={() => {
+            if (narrow) return setLiveOpen(!liveOpen);
             const next = !inspectorOpen;
             setInspectorOpen(next);
             try {
@@ -152,13 +165,19 @@ export function App() {
               />
             )}
           </main>
-          <div
-            className="panel shrink-0 border-l border-line bg-window"
-            style={{ width: inspectorOpen ? 300 : 0 }}
-            inert={!inspectorOpen}
-          >
-            <Inspector route={route} />
-          </div>
+          {narrow ? (
+            <SideSheet open={liveOpen} onOpenChange={setLiveOpen} label="Painel ao vivo" side="end">
+              <Inspector route={route} />
+            </SideSheet>
+          ) : (
+            <div
+              className="panel shrink-0 border-l border-line bg-window"
+              style={{ width: inspectorOpen ? 300 : 0 }}
+              inert={!inspectorOpen}
+            >
+              <Inspector route={route} />
+            </div>
+          )}
         </div>
       </div>
       <ResumeCard open={resumeOpen} onClose={() => setResumeOpen(false)} />

@@ -227,7 +227,7 @@ function MoreAgents({
         <div
           role="menu"
           aria-label="Outros agentes"
-          className="absolute top-8 left-0 z-10 flex min-w-56 flex-col gap-0.5 rounded-lg bg-popover p-1 shadow-pop ring-1 ring-line-strong"
+          className="absolute inset-bs-8 inset-s-0 z-10 flex min-w-56 flex-col gap-0.5 rounded-lg bg-popover p-1 shadow-pop ring-1 ring-line-strong"
         >
           {agents.map((agent) => (
             <button
