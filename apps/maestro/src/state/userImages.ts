@@ -19,7 +19,11 @@ export interface UserImage {
 export function splitUserImages(message: {
   readonly text: string;
   readonly context?: OrchestrationMessageContext | undefined;
-  readonly attachments: ReadonlyArray<{ readonly id: string; readonly name: string }>;
+  readonly attachments: ReadonlyArray<{
+    readonly id: string;
+    readonly name: string;
+    readonly type: string;
+  }>;
 }) {
   const images: UserImage[] = [];
   const text = replaceComposerContextReferences(message.text, (reference) => {
@@ -36,5 +40,11 @@ export function splitUserImages(message: {
     });
     return "";
   }).trim();
+  // Clients that attach without an inline reference (the web composer) still sent the image.
+  for (const attachment of message.attachments) {
+    if (attachment.type !== "image") continue;
+    if (images.some(({ attachmentId }) => attachmentId === attachment.id)) continue;
+    images.push({ attachmentId: attachment.id, name: attachment.name });
+  }
   return { text, images };
 }
