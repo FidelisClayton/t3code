@@ -5,7 +5,13 @@ import * as Schema from "effect/Schema";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { vcsActionManager } from "./atoms";
-import { runGitAction, sendMessage, startOrchestrator, startThread } from "./commands";
+import {
+  rollbackToCheckpoint,
+  runGitAction,
+  sendMessage,
+  startOrchestrator,
+  startThread,
+} from "./commands";
 
 const launches = vi.hoisted(() => [] as Array<Record<string, unknown>>);
 const dispatched = vi.hoisted(() => [] as Array<Record<string, unknown>>);
@@ -194,6 +200,25 @@ describe("sendMessage", () => {
       "oi",
     );
     expect(result).toEqual({ ok: false, error: "Esta conversa não está mais disponível." });
+  });
+});
+
+describe("rollbackToCheckpoint", () => {
+  it("dispatches a rollback that restores the files", async () => {
+    dispatched.length = 0;
+    const result = await rollbackToCheckpoint(
+      { environmentId: EnvironmentId.make("env-1"), threadId: ThreadId.make("t-1") },
+      { checkpointId: "cp-1", scopeId: "scope-1" },
+    );
+    expect(result.ok).toBe(true);
+    expect(dispatched).toHaveLength(1);
+    expect(dispatched[0]).toMatchObject({
+      type: "checkpoint.rollback",
+      threadId: "t-1",
+      checkpointId: "cp-1",
+      scopeId: "scope-1",
+      restoreFiles: true,
+    });
   });
 });
 

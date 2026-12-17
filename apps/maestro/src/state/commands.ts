@@ -178,6 +178,18 @@ export async function interruptThread(ref: ThreadRef): Promise<CommandResult> {
   return result.ok ? { ok: true, value: undefined } : result;
 }
 
+/** Rewinds the thread to a checkpoint and rewrites the files on disk to that point. */
+export async function rollbackToCheckpoint(
+  ref: ThreadRef,
+  checkpoint: { readonly checkpointId: string; readonly scopeId: string },
+): Promise<CommandResult> {
+  const result = await run(threadEnvironment.revertCheckpoint, {
+    environmentId: ref.environmentId,
+    input: { threadId: ref.threadId, ...checkpoint, restoreFiles: true },
+  });
+  return result.ok ? { ok: true, value: undefined } : result;
+}
+
 export async function respondToApproval(
   ref: ThreadRef,
   requestId: RuntimeRequestId,

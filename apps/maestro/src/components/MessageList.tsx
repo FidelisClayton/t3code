@@ -5,6 +5,9 @@ import { memo, useLayoutEffect, useRef } from "react";
 import type { ThreadRef, TimelineRow } from "~/state/thread";
 import { AnswersContext } from "./blocks/context";
 import { Markdown } from "./Markdown";
+import { useRunTimes, type RunTimes } from "./conversa/runInfo";
+import { summarizeTools } from "./conversa/summary";
+import { LiveMarker, StepActions } from "./conversa/TurnMarker";
 import { ToolGroup, type ToolItem } from "./ToolActivity";
 import { splitUserImages } from "~/state/userImages";
 import { UserImages } from "./UserImages";
@@ -47,8 +50,10 @@ const Row = memo(function Row({ row, threadRef }: { row: TimelineRow; threadRef:
     case "reasoning":
       return item.text ? (
         <details className="text-xs text-fg-3">
-          <summary className="cursor-default">Raciocínio</summary>
-          <p className="m-0 mt-1 whitespace-pre-wrap">{item.text}</p>
+          <summary className="cursor-default rounded px-1 py-1 outline-offset-2 focus-visible:outline-2 focus-visible:outline-ring">
+            {item.streaming ? <span className="text-running">Raciocinando…</span> : "Raciocínio"}
+          </summary>
+          <p className="m-0 mt-1 ms-3 border-s border-line ps-2 whitespace-pre-wrap">{item.text}</p>
         </details>
       ) : null;
     case "error":
@@ -75,7 +80,8 @@ const isTool = (row: TimelineRow): row is TimelineRow & { item: ToolItem } =>
 
 type Block =
   | { kind: "header"; key: string; time: string }
-  | { kind: "tools"; key: string; items: ToolItem[] }
+  | { kind: "tools"; key: string; runId: string | null; items: ToolItem[] }
+  | { kind: "actions"; key: string; runId: string; items: ToolItem[] }
   | { kind: "row"; row: TimelineRow };
 
 const timeOf = (row: TimelineRow) =>
@@ -85,15 +91,30 @@ const timeOf = (row: TimelineRow) =>
     minute: "2-digit",
   });
 
-/** A header opens each agent turn; the tool rows in a run become one collapsible block. */
+/**
+ * A header opens each agent turn; the tool rows in a run become one collapsible block, and a
+ * finished run that used tools ends with its step actions.
+ */
 function toBlocks(rows: ReadonlyArray<TimelineRow>): Block[] {
   const blocks: Block[] = [];
   let inTurn = false;
+  let run = null as { id: string; key: string; tools: ToolItem[] } | null;
+  const endRun = () => {
+    if (run && run.tools.length > 0)
+      blocks.push({ kind: "actions", key: `a-${run.key}`, runId: run.id, items: run.tools });
+    run = null;
+  };
   for (const row of rows) {
     if (row.item.type === "user_message") {
+      endRun();
       inTurn = false;
       blocks.push({ kind: "row", row });
       continue;
+    }
+    const runId = row.item.runId;
+    if (runId !== null && runId !== run?.id) {
+      endRun();
+      run = { id: runId, key: row.sourceItemId, tools: [] };
     }
     if (!inTurn && row.item.type !== "system_notice" && row.item.type !== "error") {
       inTurn = true;
@@ -101,14 +122,19 @@ function toBlocks(rows: ReadonlyArray<TimelineRow>): Block[] {
     }
     const last = blocks.at(-1);
     if (isTool(row)) {
+      run?.tools.push(row.item);
       if (last?.kind === "tools") last.items.push(row.item);
-      else blocks.push({ kind: "tools", key: row.sourceItemId, items: [row.item] });
+      else blocks.push({ kind: "tools", key: row.sourceItemId, runId, items: [row.item] });
     } else {
       blocks.push({ kind: "row", row });
     }
   }
+  endRun();
   return blocks;
 }
+
+const workMsOf = (run: RunTimes | undefined) =>
+  run?.completedAt ? run.completedAt - run.startedAt : undefined;
 
 /** Oldest first. Follows new content while the reader is at the bottom; scrolling up stops it. */
 export function MessageList({
@@ -122,6 +148,8 @@ export function MessageList({
 }) {
   const scroller = useRef<HTMLDivElement>(null);
   const following = useRef(true);
+  const runs = useRunTimes(threadRef);
+  const activeSince = [...runs.values()].find((run) => run.active)?.startedAt;
   const answers = deriveMarkdownAnswers(
     rows.flatMap(({ item }) =>
       item.type === "user_message" || item.type === "assistant_message"
@@ -160,11 +188,26 @@ export function MessageList({
               <span className="font-medium text-fg-2">{agentName}</span> · {block.time}
             </p>
           ) : block.kind === "tools" ? (
-            <ToolGroup key={block.key} items={block.items} />
+            <ToolGroup
+              key={block.key}
+              items={block.items}
+              threadRef={threadRef}
+              workMs={workMsOf(block.runId === null ? undefined : runs.get(block.runId))}
+            />
+          ) : block.kind === "actions" ? (
+            runs.get(block.runId)?.active === false && (
+              <StepActions
+                key={block.key}
+                threadRef={threadRef}
+                summary={summarizeTools(block.items)}
+                rewind={runs.get(block.runId)?.rewind ?? null}
+              />
+            )
           ) : (
             <Row key={block.row.sourceItemId} row={block.row} threadRef={threadRef} />
           ),
         )}
+        {activeSince !== undefined && <LiveMarker since={activeSince} />}
       </AnswersContext>
     </div>
   );
