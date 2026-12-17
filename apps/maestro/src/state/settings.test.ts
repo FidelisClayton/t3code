@@ -1,14 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import {
-  DEFAULT_NOTIFICATION_PREFS,
-  RUNTIME_PRESETS,
-  parseMcpDraft,
-  parseNotificationPrefs,
-  recordChange,
-  sameSet,
-  setDisabled,
-} from "./settings";
+import { RUNTIME_PRESETS, parseMcpDraft, recordChange, sameSet, setDisabled } from "./settings";
 
 describe("settings helpers", () => {
   it("explains all four runtime modes once", () => {
@@ -54,15 +46,6 @@ describe("settings helpers", () => {
     });
     expect(parseMcpDraft({ kind: "stdio", name: "fs", command: "  " }, [])).toMatchObject({
       ok: false,
-    });
-  });
-
-  it("reads notification prefs, falling back per field", () => {
-    expect(parseNotificationPrefs(null)).toEqual(DEFAULT_NOTIFICATION_PREFS);
-    expect(parseNotificationPrefs("{oops")).toEqual(DEFAULT_NOTIFICATION_PREFS);
-    expect(parseNotificationPrefs('{"finished":true,"failed":"x"}')).toEqual({
-      ...DEFAULT_NOTIFICATION_PREFS,
-      finished: true,
     });
   });
 });

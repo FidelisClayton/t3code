@@ -13,6 +13,7 @@ import {
   hasUnpriced,
   heatmap,
   hourlyInput,
+  lastDaysInput,
   type LimitBar,
   limitBars,
   monthInput,
@@ -27,10 +28,11 @@ import {
   writeBudget,
 } from "~/state/usage";
 
-const HOURLY_DAYS = 14;
+const MODEL_DAYS = 14;
 const MODEL_COLORS = ["var(--c1)", "var(--c2)", "var(--c3)", "var(--c4)"];
 const OTHER_COLOR = "var(--c5)";
 const CLOCK = new Intl.DateTimeFormat("pt-BR", { hour: "2-digit", minute: "2-digit" });
+const WEEKDAY = new Intl.DateTimeFormat("pt-BR", { weekday: "short" });
 const DAY = new Intl.DateTimeFormat("pt-BR", { weekday: "short", day: "numeric", month: "short" });
 
 const CARD = "min-w-0 rounded-xl border border-line bg-surface p-4";
@@ -65,7 +67,8 @@ function UsoBody({ environmentId }: { environmentId: EnvironmentId }) {
   const [offset, setOffset] = useState<0 | -1>(0);
   const window = monthWindow(now, offset);
   const month = useUsageWindow(environmentId, monthInput(window));
-  const hourly = useUsageWindow(environmentId, hourlyInput(now, HOURLY_DAYS));
+  const hourly = useUsageWindow(environmentId, hourlyInput(now));
+  const daily = useUsageWindow(environmentId, lastDaysInput(now, MODEL_DAYS));
   const config = useAtomValue(serverEnvironment.configValueAtom(environmentId));
   const limits = limitBars(config?.providers ?? [], now);
 
@@ -88,7 +91,7 @@ function UsoBody({ environmentId }: { environmentId: EnvironmentId }) {
         <LimitsCard bars={limits} now={now} />
       </div>
       <div className="grid gap-4 md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
-        <ModelsCard data={hourly} untilDay={hourlyInput(now, 0).untilDay} />
+        <ModelsCard data={daily} untilDay={lastDaysInput(now, 1).untilDay} />
         <HeatmapCard data={hourly} />
       </div>
     </>
@@ -369,7 +372,7 @@ function LimitsCard({ bars, now }: { bars: LimitBar[]; now: number }) {
                     : `Renova ${resetText(bar.resetsAt, now)}`}
                 </span>
                 {bar.runsOutAt !== null && (
-                  <span className="text-amber-ink">acaba às {CLOCK.format(bar.runsOutAt)}</span>
+                  <span className="text-amber-ink">acaba {clockText(bar.runsOutAt, now)}</span>
                 )}
               </div>
             </li>
@@ -379,6 +382,9 @@ function LimitsCard({ bars, now }: { bars: LimitBar[]; now: number }) {
     </section>
   );
 }
+
+const clockText = (at: number, now: number) =>
+  sameDay(at, now) ? `às ${CLOCK.format(at)}` : `${WEEKDAY.format(at)}, ${CLOCK.format(at)}`;
 
 function resetText(iso: string, now: number): string {
   const at = Date.parse(iso);
@@ -396,7 +402,7 @@ function ModelsCard({
   const models = tokensByModel(data.buckets);
   const shown = models.slice(0, MODEL_COLORS.length).map((entry) => entry.model);
   const color = (model: string) => MODEL_COLORS[shown.indexOf(model)] ?? OTHER_COLOR;
-  const series = dailyModelTokens(data.buckets, untilDay, HOURLY_DAYS);
+  const series = dailyModelTokens(data.buckets, untilDay, MODEL_DAYS);
   const peak = Math.max(
     1,
     ...series.map((entry) => [...entry.byModel.values()].reduce((a, b) => a + b, 0)),
@@ -410,14 +416,14 @@ function ModelsCard({
           Tokens por modelo
         </h2>
         <span className={cn(META, "tabular-nums")}>
-          últimos {HOURLY_DAYS} dias{total > 0 ? ` · ${formatTokens(total)}` : ""}
+          últimos {MODEL_DAYS} dias{total > 0 ? ` · ${formatTokens(total)}` : ""}
         </span>
       </div>
       {data.pending || data.error ? (
         <Unavailable error={data.error} />
       ) : total === 0 ? (
         <p className="m-0 text-sm text-fg-3">
-          Nenhum token registrado nos últimos {HOURLY_DAYS} dias.
+          Nenhum token registrado nos últimos {MODEL_DAYS} dias.
         </p>
       ) : (
         <>
@@ -473,12 +479,12 @@ function HeatmapCard({ data }: { data: ReturnType<typeof useUsageWindow> }) {
         <h2 id="uso-ritmo" className={CARD_TITLE}>
           Horários de maior uso
         </h2>
-        <span className={META}>últimos {HOURLY_DAYS} dias, por hora local</span>
+        <span className={META}>últimas 24 h, por hora local</span>
       </div>
       {data.pending || data.error ? (
         <Unavailable error={data.error} />
       ) : map.busiest === null ? (
-        <p className="m-0 text-sm text-fg-3">Sem uso por hora nos últimos {HOURLY_DAYS} dias.</p>
+        <p className="m-0 text-sm text-fg-3">Sem uso por hora nas últimas 24 h.</p>
       ) : (
         <>
           <p className="m-0 mb-3 text-[13px] text-fg-2">

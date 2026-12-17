@@ -59,17 +59,27 @@ export const monthInput = (window: MonthWindow): UsageSummaryInput => ({
   timeZone: localTimeZone(),
 });
 
-/** The server only groups by hour inside an explicit window, so ask for the last `days` days. */
-export function hourlyInput(nowMs: number, days: number): UsageSummaryInput {
-  const now = new Date(nowMs);
-  const since = new Date(nowMs - days * DAY_MS);
+const dayOf = (at: Date) => dayString(at.getFullYear(), at.getMonth(), at.getDate());
+
+/** The server rejects an hourly window longer than 24 h, so hourly reads cover the last day only. */
+export function hourlyInput(nowMs: number): UsageSummaryInput {
+  const since = new Date(nowMs - DAY_MS);
   return {
-    sinceDay: dayString(since.getFullYear(), since.getMonth(), since.getDate()),
-    untilDay: dayString(now.getFullYear(), now.getMonth(), now.getDate()),
+    sinceDay: dayOf(since),
+    untilDay: dayOf(new Date(nowMs)),
     timeZone: localTimeZone(),
     resolution: "hour",
     sinceTime: since.toISOString(),
-    untilTime: now.toISOString(),
+    untilTime: new Date(nowMs).toISOString(),
+  };
+}
+
+/** Daily buckets for the last `days` days, today included. */
+export function lastDaysInput(nowMs: number, days: number): UsageSummaryInput {
+  return {
+    sinceDay: dayOf(new Date(nowMs - (days - 1) * DAY_MS)),
+    untilDay: dayOf(new Date(nowMs)),
+    timeZone: localTimeZone(),
   };
 }
 
@@ -222,7 +232,7 @@ export interface LimitBar {
   readonly label: string;
   readonly usedPercent: number;
   readonly resetsAt: string | null;
-  /** When the window runs out at the current rate, if that comes before it resets. */
+  /** When the window reaches 100% at its pace so far, only if that comes before it resets and the window's start and length are known. */
   readonly runsOutAt: number | null;
 }
 

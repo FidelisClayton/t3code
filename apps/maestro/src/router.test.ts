@@ -36,6 +36,7 @@ describe("router", () => {
     expect(buildHash({ name: "config", page: "skills" })).toBe("#/config/skills");
     expect(buildHash({ name: "uso" })).toBe("#/uso");
     expect(parseHash("#/config")).toEqual({ name: "config", page: "permissoes" });
+    expect(parseHash("#/config/notificacoes")).toEqual({ name: "config", page: "permissoes" });
     expect(parseHash("#/config/nope")).toEqual({ name: "home" });
   });
 

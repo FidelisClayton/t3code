@@ -5,14 +5,12 @@ import { CONFIG_PAGES, buildHash, type ConfigPage } from "~/router";
 import { Diagnostico } from "./config/Diagnostico";
 import { Dispositivos } from "./config/Dispositivos";
 import { Mcp } from "./config/Mcp";
-import { Notificacoes } from "./config/Notificacoes";
 import { Permissoes } from "./config/Permissoes";
 import { Provedores } from "./config/Provedores";
 import { Skills } from "./config/Skills";
 
 const LABELS: Record<ConfigPage, string> = {
   permissoes: "Permissões",
-  notificacoes: "Notificações",
   provedores: "Provedores e modelos",
   dispositivos: "Dispositivos",
   skills: "Skills",
@@ -22,7 +20,6 @@ const LABELS: Record<ConfigPage, string> = {
 
 const PAGES: Record<ConfigPage, () => ReactNode> = {
   permissoes: () => <Permissoes />,
-  notificacoes: () => <Notificacoes />,
   provedores: () => <Provedores />,
   dispositivos: () => <Dispositivos />,
   skills: () => <Skills />,

@@ -37,26 +37,43 @@ async function fresh<A, E>(atom: Atom.Atom<AsyncResult.AsyncResult<A, E>>): Prom
   return result.value;
 }
 
-function untilSynced(environmentId: EnvironmentId): Promise<void> {
-  const atom = environmentShell.hasSnapshotAtom(environmentId);
+/** `subscribe` may emit before it returns, so `unsubscribe` is only called once assigned. */
+export function waitUntil(
+  subscribe: (onValue: (ready: boolean) => void) => () => void,
+  timeoutMs: number,
+  message: string,
+): Promise<void> {
   return new Promise((resolve, reject) => {
+    let unsubscribe: (() => void) | null = null;
+    let done = false;
+    const finish = () => {
+      done = true;
+      clearTimeout(timer);
+      unsubscribe?.();
+    };
     // oxlint-disable-next-line effecttsgo/global-timers -- plain promise outside an Effect runtime, bounded by a wall-clock timeout
     const timer = setTimeout(() => {
-      unsubscribe();
-      reject(new Error("O servidor não enviou o estado das tarefas em 10 s."));
-    }, SYNC_TIMEOUT_MS);
-    const unsubscribe = appAtomRegistry.subscribe(
-      atom,
-      (has) => {
-        if (!has) return;
-        clearTimeout(timer);
-        unsubscribe();
-        resolve();
-      },
-      { immediate: true },
-    );
+      finish();
+      reject(new Error(message));
+    }, timeoutMs);
+    unsubscribe = subscribe((ready) => {
+      if (!ready || done) return;
+      finish();
+      resolve();
+    });
+    if (done) unsubscribe();
   });
 }
+
+const untilSynced = (environmentId: EnvironmentId) =>
+  waitUntil(
+    (onValue) =>
+      appAtomRegistry.subscribe(environmentShell.hasSnapshotAtom(environmentId), onValue, {
+        immediate: true,
+      }),
+    SYNC_TIMEOUT_MS,
+    "O servidor não enviou o estado das tarefas em 10 s.",
+  );
 
 const kb = (bytes: number) => `${Math.round(bytes / 1_048_576)} MB`;
 

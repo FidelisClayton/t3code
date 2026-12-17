@@ -59,7 +59,7 @@ export function PermissoesView({
               aria-checked={on}
               onClick={() => setPicked(mode)}
               className={cn(
-                "grid cursor-default gap-1.5 rounded-xl border p-3 text-start outline-offset-2 focus-visible:outline-2 focus-visible:outline-ring active:scale-[0.985] motion-safe:transition-transform motion-safe:duration-150",
+                "grid cursor-default content-start gap-1.5 rounded-xl border p-3 text-start outline-offset-2 focus-visible:outline-2 focus-visible:outline-ring active:scale-[0.985] motion-safe:transition-transform motion-safe:duration-150",
                 on
                   ? "border-[color-mix(in_oklch,var(--accent)_65%,transparent)] bg-accent-wash"
                   : "border-line bg-surface [@media(hover:hover)_and_(pointer:fine)]:hover:bg-hover",

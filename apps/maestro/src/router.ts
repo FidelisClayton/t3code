@@ -8,7 +8,6 @@ export type Tab = (typeof TABS)[number];
 
 export const CONFIG_PAGES = [
   "permissoes",
-  "notificacoes",
   "provedores",
   "dispositivos",
   "skills",
@@ -53,6 +52,10 @@ export function parseHash(hash: string): Route {
       };
     }
     if (head === "config" && parts.length === 1) return { name: "config", page: "permissoes" };
+    // The Notificações page was removed; old links land on Permissões.
+    if (head === "config" && parts.length === 2 && a === "notificacoes") {
+      return { name: "config", page: "permissoes" };
+    }
     if (head === "config" && parts.length === 2 && isConfigPage(a)) {
       return { name: "config", page: a };
     }

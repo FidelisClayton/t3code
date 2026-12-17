@@ -126,41 +126,6 @@ export function parseMcpDraft(
   };
 }
 
-export interface NotificationPrefs {
-  readonly decisions: boolean;
-  readonly finished: boolean;
-  readonly failed: boolean;
-}
-
-export const DEFAULT_NOTIFICATION_PREFS: NotificationPrefs = {
-  decisions: true,
-  finished: false,
-  failed: true,
-};
-
-const NOTIFICATIONS_KEY = "maestro.notifications";
-
-export function parseNotificationPrefs(raw: string | null): NotificationPrefs {
-  try {
-    const value: unknown = JSON.parse(raw ?? "null");
-    if (typeof value !== "object" || value === null) return DEFAULT_NOTIFICATION_PREFS;
-    const read = (key: keyof NotificationPrefs) => {
-      const entry = (value as Record<string, unknown>)[key];
-      return typeof entry === "boolean" ? entry : DEFAULT_NOTIFICATION_PREFS[key];
-    };
-    return { decisions: read("decisions"), finished: read("finished"), failed: read("failed") };
-  } catch {
-    return DEFAULT_NOTIFICATION_PREFS;
-  }
-}
-
-export const readNotificationPrefs = () =>
-  parseNotificationPrefs(window.localStorage.getItem(NOTIFICATIONS_KEY));
-
-export function writeNotificationPrefs(prefs: NotificationPrefs): void {
-  window.localStorage.setItem(NOTIFICATIONS_KEY, JSON.stringify(prefs));
-}
-
 /** "Chrome em macOS", or the label the client sent, or its device type. */
 export function sessionTitle(client: AuthClientSession["client"]): string {
   if (client.label) return client.label;

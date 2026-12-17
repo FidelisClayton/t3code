@@ -6,6 +6,7 @@ import {
   dailyCost,
   heatmap,
   hourlyInput,
+  lastDaysInput,
   limitBars,
   monthWindow,
   pace,
@@ -73,10 +74,20 @@ describe("tokens and heatmap", () => {
     expect(result.cells[1]![9]).toBe(3);
   });
 
-  it("asks for an explicit hourly window", () => {
-    expect(hourlyInput(new Date(2026, 11, 17, 10).getTime(), 14)).toMatchObject({
-      resolution: "hour",
-      sinceDay: "2026-12-03",
+  it("asks for an hourly window of at most 24 h", () => {
+    const now = new Date(2026, 11, 17, 10).getTime();
+    const input = hourlyInput(now);
+    expect(input).toMatchObject({ resolution: "hour", sinceDay: "2026-12-16" });
+    expect(Date.parse(input.untilTime!) - Date.parse(input.sinceTime!)).toBeLessThanOrEqual(
+      86_400_000,
+    );
+  });
+
+  it("asks for daily buckets over the last days", () => {
+    expect(lastDaysInput(new Date(2026, 11, 17, 10).getTime(), 14)).toEqual({
+      sinceDay: "2026-12-04",
+      untilDay: "2026-12-17",
+      timeZone: expect.any(String),
     });
   });
 });
@@ -108,5 +119,44 @@ describe("limitBars", () => {
     );
     expect(bar!.label).toBe("Claude · janela de 5 h");
     expect(bar!.runsOutAt).toBe(Date.parse("2026-12-17T17:00:00Z"));
+  });
+
+  const bar = (window: Record<string, unknown>, now: string) =>
+    limitBars(
+      [
+        {
+          instanceId: ProviderInstanceId.make("claudeAgent"),
+          displayName: "Claude",
+          usageLimits: {
+            checkedAt: now,
+            windows: [{ id: "w", kind: "weekly", label: "semana", ...window }] as never,
+          },
+        },
+      ],
+      Date.parse(now),
+    )[0]!;
+  const WEEK = 7 * 24 * 60;
+
+  it("projects a weekly window from its pace so far", () => {
+    // 3.5 days in at 70% -> 100% after 5 days, 2 days before the reset.
+    const result = bar(
+      { usedPercent: 70, resetsAt: "2026-12-22T00:00:00Z", windowDurationMins: WEEK },
+      "2026-12-18T12:00:00Z",
+    );
+    expect(result.runsOutAt).toBe(Date.parse("2026-12-20T00:00:00Z"));
+  });
+
+  it("shows no projection when usage lasts past the reset", () => {
+    const result = bar(
+      { usedPercent: 20, resetsAt: "2026-12-22T00:00:00Z", windowDurationMins: WEEK },
+      "2026-12-18T12:00:00Z",
+    );
+    expect(result.runsOutAt).toBeNull();
+  });
+
+  it("does not project without a known window start or length", () => {
+    const now = "2026-12-18T12:00:00Z";
+    expect(bar({ usedPercent: 70, resetsAt: "2026-12-22T00:00:00Z" }, now).runsOutAt).toBeNull();
+    expect(bar({ usedPercent: 70, windowDurationMins: WEEK }, now).runsOutAt).toBeNull();
   });
 });
