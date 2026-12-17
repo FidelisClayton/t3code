@@ -1,15 +1,8 @@
 // oxlint-disable effecttsgo/global-date -- Pure local-time formatting, outside an Effect runtime.
-import type { EnvironmentId, ThreadId } from "@t3tools/contracts";
+import type { ForkActivityFeedResult } from "@t3tools/contracts";
 import * as DateTime from "effect/DateTime";
 
-import {
-  errorLine,
-  lineDelta,
-  summarizeTools,
-  toolKind,
-  type ToolItem,
-} from "~/components/conversa/summary";
-import type { TimelineRow } from "./thread";
+import { toolKind, type ToolItem } from "~/components/conversa/summary";
 
 export type ActivityKind = "comandos" | "edicoes" | "ferramentas";
 
@@ -19,25 +12,27 @@ export const KIND_LABEL: Record<ActivityKind, string> = {
   ferramentas: "Ferramentas",
 };
 
+/** The turn item types the feed filters on, per chip. */
+export const KIND_TYPES: Record<ActivityKind, ReadonlyArray<string>> = {
+  comandos: ["command_execution"],
+  edicoes: ["file_change"],
+  ferramentas: ["dynamic_tool", "subagent"],
+};
+
 export interface ActivityThread {
-  readonly environmentId: EnvironmentId;
-  readonly id: ThreadId;
+  readonly id: string;
   readonly title: string;
 }
 
 export interface ActivityEntry {
   readonly key: string;
   readonly kind: ActivityKind;
-  /** Epoch ms the call started. */
+  /** Epoch ms of the item's last update. */
   readonly at: number;
   readonly verb: string;
   /** The file, command, pattern or URL, shown as code. */
   readonly arg: string | undefined;
-  readonly delta: { readonly additions: number; readonly deletions: number } | null;
-  readonly durationMs: number | null;
   readonly failed: boolean;
-  /** The last line of a failed call's output. */
-  readonly failure: string | null;
   readonly thread: ActivityThread;
 }
 
@@ -50,91 +45,50 @@ const VERBS = {
   agent: "Delegou a um subagente",
   other: "Usou",
 } as const;
-const FILE_VERBS = { create: "Criou", delete: "Apagou", move: "Moveu", edit: "Editou" } as const;
 
-const isTool = (item: TimelineRow["item"]): item is ToolItem =>
-  item.type === "command_execution" ||
-  item.type === "file_change" ||
-  item.type === "dynamic_tool" ||
-  item.type === "subagent";
+type FeedItem = ForkActivityFeedResult["items"][number];
 
-function isFailed(item: ToolItem): boolean {
-  if (
-    item.type === "command_execution" &&
-    (item.outputIndicatesFailure || (item.exitCode ?? 0) !== 0)
-  )
-    return true;
-  return item.status === "failed";
-}
-
-const ms = DateTime.toEpochMillis;
-
-function wording(item: ToolItem, kind: keyof typeof VERBS, arg: string | undefined) {
-  if (item.type === "file_change") return { verb: FILE_VERBS[item.operation ?? "edit"], arg };
-  if (kind === "agent") return { verb: VERBS.agent, arg: undefined };
-  if (kind === "other" && item.type === "dynamic_tool" && item.toolName) {
-    return { verb: `Usou ${item.toolName}`, arg };
+function wording(item: FeedItem): { verb: string; arg: string | undefined } {
+  const arg = item.summary || undefined;
+  switch (item.type) {
+    case "command_execution":
+      return { verb: VERBS.run, arg };
+    case "file_change":
+      return { verb: VERBS.edit, arg };
+    case "subagent":
+      return { verb: VERBS.agent, arg: undefined };
   }
-  if (arg === undefined) return { verb: summarizeTools([item]), arg };
+  // toolKind reads only the type, name and input of a dynamic tool.
+  const { kind } = toolKind({
+    type: "dynamic_tool",
+    toolName: item.toolName ?? null,
+    input: item.summary,
+  } as unknown as ToolItem);
+  if (kind === "other" || !arg) return { verb: `Usou ${item.toolName ?? "uma ferramenta"}`, arg };
   return { verb: VERBS[kind], arg };
 }
 
-/** The commands, file edits and tool calls among a thread's timeline rows. Inherited rows belong to another thread. */
-export function extractActivity(
-  thread: ActivityThread,
-  rows: ReadonlyArray<TimelineRow>,
-): ReadonlyArray<ActivityEntry> {
-  return rows.flatMap((row) => {
-    const item = row.item;
-    if (row.visibility !== "local" || !isTool(item)) return [];
-    const { kind, arg } = toolKind(item);
-    const failed = isFailed(item);
-    const { verb, arg: shown } = wording(item, kind, arg);
-    return [
-      {
-        key: `${thread.environmentId}:${thread.id}:${item.id}`,
-        kind: kind === "run" ? "comandos" : kind === "edit" ? "edicoes" : "ferramentas",
-        at: ms(item.startedAt ?? item.updatedAt),
-        verb,
-        arg: shown,
-        delta: lineDelta(item),
-        durationMs:
-          item.startedAt && item.completedAt ? ms(item.completedAt) - ms(item.startedAt) : null,
-        failed,
-        failure: failed ? errorLine(item) : null,
-        thread,
-      } satisfies ActivityEntry,
-    ];
-  });
-}
-
-export interface ActivityFilter {
-  readonly kind: ActivityKind | null;
-  /** `${environmentId}:${threadId}`, or null for all. */
-  readonly thread: string | null;
-}
-
-export const threadValue = (thread: ActivityThread) => `${thread.environmentId}:${thread.id}`;
-
-/** Newest first. */
-export const sortActivity = (entries: ReadonlyArray<ActivityEntry>) =>
-  entries.toSorted((a, b) => b.at - a.at);
-
-export function filterActivity(
-  entries: ReadonlyArray<ActivityEntry>,
-  filter: ActivityFilter,
-): ReadonlyArray<ActivityEntry> {
-  return entries.filter(
-    (entry) =>
-      (filter.kind === null || entry.kind === filter.kind) &&
-      (filter.thread === null || threadValue(entry.thread) === filter.thread),
+export function toActivityEntry(item: FeedItem): ActivityEntry {
+  const { verb, arg } = wording(item);
+  const kind = (Object.keys(KIND_TYPES) as ActivityKind[]).find((k) =>
+    KIND_TYPES[k].includes(item.type),
   );
+  return {
+    key: item.id,
+    kind: kind ?? "ferramentas",
+    at: DateTime.toEpochMillis(DateTime.makeUnsafe(item.updatedAt)),
+    verb,
+    arg,
+    failed: item.status === "failed",
+    thread: { id: item.threadId, title: item.threadTitle },
+  };
 }
 
-export function countByKind(entries: ReadonlyArray<ActivityEntry>): Record<ActivityKind, number> {
-  const counts = { comandos: 0, edicoes: 0, ferramentas: 0 };
-  for (const entry of entries) counts[entry.kind] += 1;
-  return counts;
+export function filterByThread(
+  entries: ReadonlyArray<ActivityEntry>,
+  thread: string | null,
+): ReadonlyArray<ActivityEntry> {
+  return thread === null ? entries : entries.filter((entry) => entry.thread.id === thread);
 }
 
 const dayFormat = new Intl.DateTimeFormat("pt-BR", { day: "numeric", month: "long" });

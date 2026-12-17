@@ -1,12 +1,38 @@
 import {
-  FORK_NOT_IMPLEMENTED_MESSAGE,
   ForkActivityFeedError,
+  ProjectId,
+  ThreadId,
   type ForkActivityFeedInput,
   type ForkActivityFeedResult,
 } from "@t3tools/contracts";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
+import * as SqlClient from "effect/sql/SqlClient";
+
+const TOOL_TYPES = ["command_execution", "file_change", "dynamic_tool", "subagent"];
+const SUMMARY_MAX = 200;
+
+interface Row {
+  readonly turn_item_id: string;
+  readonly thread_id: string;
+  readonly title: string;
+  readonly project_id: string;
+  readonly type: string;
+  readonly status: string;
+  readonly updated_at: string;
+  readonly tool_name: string | null;
+  readonly arg: string | null;
+}
+
+const oneLine = (text: string | null) => {
+  const line =
+    (text ?? "")
+      .split("\n")
+      .find((part) => part.trim() !== "")
+      ?.trim() ?? "";
+  return line.length > SUMMARY_MAX ? `${line.slice(0, SUMMARY_MAX - 1)}…` : line;
+};
 
 export class ActivityFeed extends Context.Service<
   ActivityFeed,
@@ -17,12 +43,72 @@ export class ActivityFeed extends Context.Service<
   }
 >()("t3/fork/ActivityFeed") {}
 
-const make = Effect.succeed(
-  ActivityFeed.of({
-    list: Effect.fn("ActivityFeed.list")(function* (_input: ForkActivityFeedInput) {
-      return yield* new ForkActivityFeedError({ message: FORK_NOT_IMPLEMENTED_MESSAGE });
-    }),
-  }),
-);
+const make = Effect.gen(function* () {
+  const sql = yield* SqlClient.SqlClient;
+
+  const list = Effect.fn("ActivityFeed.list")(function* (input: ForkActivityFeedInput) {
+    const requested = input.kinds?.filter((kind) => TOOL_TYPES.includes(kind)) ?? TOOL_TYPES;
+    const types = requested.length > 0 ? requested : TOOL_TYPES;
+    const project = input.projectId ? sql`AND t.project_id = ${input.projectId}` : sql``;
+    const before = input.before
+      ? sql`AND (i.updated_at, i.turn_item_id) < (${input.before.updatedAt}, ${input.before.id})`
+      : sql``;
+    // The argument is cut in SQL so a large command or prompt never leaves the database.
+    const rows = yield* sql<Row>`
+      SELECT
+        i.turn_item_id, i.thread_id, t.title, t.project_id, i.type, i.status, i.updated_at,
+        json_extract(i.payload_json, '$.toolName') AS tool_name,
+        substr(
+          COALESCE(
+            json_extract(i.payload_json, '$.fileName'),
+            json_extract(i.payload_json, '$.input.file_path'),
+            json_extract(i.payload_json, '$.input.path'),
+            json_extract(i.payload_json, '$.input.pattern'),
+            json_extract(i.payload_json, '$.input.query'),
+            json_extract(i.payload_json, '$.input.command'),
+            json_extract(i.payload_json, '$.input.url'),
+            json_extract(i.payload_json, '$.input.notebook_path'),
+            CASE WHEN json_type(i.payload_json, '$.input') = 'text'
+              THEN json_extract(i.payload_json, '$.input') END,
+            json_extract(i.payload_json, '$.prompt')
+          ),
+          1, 600
+        ) AS arg
+      FROM orchestration_v2_projection_turn_items i
+      JOIN orchestration_v2_projection_threads t ON t.thread_id = i.thread_id
+      WHERE i.type IN ${sql.in(types)}
+        AND t.deleted_at IS NULL
+        ${project}
+        ${before}
+      ORDER BY i.updated_at DESC, i.turn_item_id DESC
+      LIMIT ${input.limit + 1}
+    `.pipe(Effect.mapError((cause) => new ForkActivityFeedError({ message: String(cause) })));
+
+    const page = rows.slice(0, input.limit);
+    const last = page.at(-1);
+    const result: ForkActivityFeedResult = {
+      items: page.map((row) => {
+        const summary = oneLine(row.arg);
+        return {
+          id: row.turn_item_id,
+          threadId: ThreadId.make(row.thread_id),
+          threadTitle: row.title,
+          projectId: ProjectId.make(row.project_id),
+          type: row.type,
+          ...(row.tool_name ? { toolName: row.tool_name } : {}),
+          status: row.status,
+          updatedAt: row.updated_at,
+          summary,
+        };
+      }),
+      ...(rows.length > input.limit && last
+        ? { next: { updatedAt: last.updated_at, id: last.turn_item_id } }
+        : {}),
+    };
+    return result;
+  });
+
+  return ActivityFeed.of({ list });
+});
 
 export const layer = Layer.effect(ActivityFeed, make);

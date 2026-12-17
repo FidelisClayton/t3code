@@ -1,12 +1,10 @@
 import { FilePen, Terminal, Wrench } from "lucide-react";
 import { useState } from "react";
 
-import { formatDuration } from "~/lib/format";
 import { cn } from "~/lib/utils";
-import { useProjectActivity } from "~/state/activity";
+import { useActivityFeed } from "~/state/activity";
 import {
-  countByKind,
-  filterActivity,
+  filterByThread,
   groupByDay,
   KIND_LABEL,
   type ActivityEntry,
@@ -74,49 +72,49 @@ function Row({ entry }: { entry: ActivityEntry }) {
               {entry.arg}
             </code>
           ) : null}
-          {entry.delta ? (
-            <span className="shrink-0 text-xs tabular-nums">
-              <span className="text-working">+{entry.delta.additions}</span>{" "}
-              <span className="text-del">−{entry.delta.deletions}</span>
-            </span>
-          ) : null}
         </p>
         <p className="m-0 flex min-w-0 gap-2 text-xs text-fg-3">
           {entry.failed ? <span className="shrink-0 font-medium text-del">Falhou</span> : null}
           <span className="truncate">{entry.thread.title}</span>
-          {entry.durationMs !== null && entry.durationMs >= 1000 ? (
-            <span className="shrink-0 tabular-nums">{formatDuration(entry.durationMs)}</span>
-          ) : null}
         </p>
-        {entry.failure ? <p className="m-0 truncate text-xs text-del">{entry.failure}</p> : null}
       </div>
     </li>
   );
 }
 
-function Log({
-  environmentId,
-  projectId,
+export function AtividadeView({
+  entries,
+  kind,
+  onKind,
+  loading,
+  error,
+  more,
+  onLoadMore,
+  onRetry,
 }: {
-  environmentId: Parameters<typeof useProjectActivity>[0];
-  projectId: Parameters<typeof useProjectActivity>[1];
+  entries: ReadonlyArray<ActivityEntry>;
+  kind: ActivityKind | null;
+  onKind: (kind: ActivityKind | null) => void;
+  loading: boolean;
+  error: string | null;
+  more: boolean;
+  onLoadMore: () => void;
+  onRetry: () => void;
 }) {
-  const { threads, entries, truncated } = useProjectActivity(environmentId, projectId);
-  const [kind, setKind] = useState<ActivityKind | null>(null);
   const [thread, setThread] = useState<string | null>(null);
   const [now] = useState(() => DateTime.toEpochMillis(DateTime.nowUnsafe()));
-  const counts = countByKind(entries);
-  const shown = filterActivity(entries, { kind, thread });
+  const threads = [...new Map(entries.map((e) => [e.thread.id, e.thread.title]))];
+  const shown = filterByThread(entries, thread);
 
   return (
     <>
       <div role="group" aria-label="Filtros" className="flex flex-wrap items-center gap-2">
-        <Chip pressed={kind === null} onClick={() => setKind(null)}>
-          Tudo <span className="text-fg-3 tabular-nums">{entries.length}</span>
+        <Chip pressed={kind === null} onClick={() => onKind(null)}>
+          Tudo
         </Chip>
         {KINDS.map((k) => (
-          <Chip key={k} pressed={kind === k} onClick={() => setKind(kind === k ? null : k)}>
-            {KIND_LABEL[k]} <span className="text-fg-3 tabular-nums">{counts[k]}</span>
+          <Chip key={k} pressed={kind === k} onClick={() => onKind(kind === k ? null : k)}>
+            {KIND_LABEL[k]}
           </Chip>
         ))}
         <label className="ms-auto">
@@ -127,26 +125,24 @@ function Log({
             onChange={(event) => setThread(event.target.value || null)}
           >
             <option value="">Todas as threads</option>
-            {threads.map((t) => (
-              <option key={t.key} value={t.key}>
-                {t.title}
+            {threads.map(([id, title]) => (
+              <option key={id} value={id}>
+                {title}
               </option>
             ))}
           </select>
         </label>
       </div>
-      {shown.length === 0 ? (
+      {shown.length === 0 && !loading && !error ? (
         <p className="m-0 text-fg-3">
           {entries.length === 0
-            ? "Nenhum comando, edição ou chamada de ferramenta nas threads carregadas."
-            : "Nada com esses filtros."}
+            ? "Nenhum comando, edição ou chamada de ferramenta neste projeto."
+            : "Nada com esses filtros nas ações carregadas."}
         </p>
       ) : (
         groupByDay(shown, now).map((group) => (
           <section key={group.label} aria-label={group.label} className="flex flex-col gap-1.5">
-            <h2 className="m-0 text-xs font-semibold text-fg-2">
-              {group.label} <span className="font-normal text-fg-3">{group.entries.length}</span>
-            </h2>
+            <h2 className="m-0 text-xs font-semibold text-fg-2">{group.label}</h2>
             <ul className="m-0 list-none overflow-clip rounded-xl bg-surface p-0 ring-1 ring-line">
               {group.entries.map((entry) => (
                 <Row key={entry.key} entry={entry} />
@@ -155,10 +151,48 @@ function Log({
           </section>
         ))
       )}
-      {truncated ? (
-        <p className="m-0 text-xs text-fg-3">Mostrando as 200 ações mais recentes.</p>
+      {error ? (
+        <p role="alert" className="m-0 flex items-center gap-2 text-del">
+          {error}
+          <button type="button" className={cn(control, "cursor-default")} onClick={onRetry}>
+            Tentar de novo
+          </button>
+        </p>
+      ) : null}
+      {loading ? <p className="m-0 text-xs text-fg-3">Carregando…</p> : null}
+      {more && !loading && !error ? (
+        <button
+          type="button"
+          className={cn(control, "cursor-default self-start active:scale-[0.97]")}
+          onClick={onLoadMore}
+        >
+          Carregar mais
+        </button>
       ) : null}
     </>
+  );
+}
+
+function Log({
+  environmentId,
+  projectId,
+}: {
+  environmentId: Parameters<typeof useActivityFeed>[0];
+  projectId: Parameters<typeof useActivityFeed>[1];
+}) {
+  const [kind, setKind] = useState<ActivityKind | null>(null);
+  const feed = useActivityFeed(environmentId, projectId, kind);
+  return (
+    <AtividadeView
+      entries={feed.entries}
+      kind={kind}
+      onKind={setKind}
+      loading={feed.loading}
+      error={feed.error}
+      more={feed.more}
+      onLoadMore={feed.loadMore}
+      onRetry={feed.retry}
+    />
   );
 }
 
@@ -173,10 +207,6 @@ export function Atividade() {
       <div className="mx-auto flex max-w-[880px] flex-col gap-4 p-6">
         <header>
           <h1 className="m-0 text-lg font-semibold text-fg">Atividade</h1>
-          <p className="m-0 mt-1 text-fg-3">
-            O servidor ainda não tem um feed único: aqui entram só as 12 threads mais recentes do
-            projeto, as que este aparelho carrega.
-          </p>
         </header>
         {projects.length > 1 ? (
           <label className="flex items-center gap-2 text-xs text-fg-2">

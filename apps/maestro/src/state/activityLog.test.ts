@@ -1,83 +1,61 @@
 // oxlint-disable effecttsgo/global-date -- Builds local-time fixtures, outside an Effect runtime.
-import { EnvironmentId, ThreadId } from "@t3tools/contracts";
-import * as DateTime from "effect/DateTime";
+import { ProjectId, ThreadId } from "@t3tools/contracts";
 import { describe, expect, it } from "vite-plus/test";
 
-import {
-  countByKind,
-  extractActivity,
-  filterActivity,
-  groupByDay,
-  sortActivity,
-  threadValue,
-} from "./activityLog";
-import type { TimelineRow } from "./thread";
+import { filterByThread, groupByDay, toActivityEntry } from "./activityLog";
 
-const thread = { environmentId: EnvironmentId.make("env"), id: ThreadId.make("t1"), title: "T1" };
-const utc = (iso: string) => DateTime.makeUnsafe(iso);
-const row = (item: Record<string, unknown>, visibility = "local") =>
-  ({
-    visibility,
-    item: { id: "i", status: "completed", updatedAt: utc("2026-12-17T10:00:00Z"), ...item },
-  }) as unknown as TimelineRow;
-
-const rows = [
-  row({ id: "a", type: "assistant_message" }),
-  row({
-    id: "b",
+const feedItem = (over: Record<string, unknown>) =>
+  toActivityEntry({
+    id: "i",
+    threadId: ThreadId.make("t1"),
+    threadTitle: "T1",
+    projectId: ProjectId.make("p"),
     type: "command_execution",
-    input: "vp test",
-    startedAt: utc("2026-12-17T10:00:00Z"),
-    completedAt: utc("2026-12-17T10:00:03Z"),
-  }),
-  row({ id: "c", type: "file_change", fileName: "a.ts", additions: 4, deletions: 1 }),
-  row({ id: "d", type: "dynamic_tool", toolName: "Read", input: { file_path: "b.ts" } }),
-  row({ id: "e", type: "command_execution", input: "rm x", exitCode: 1, output: "x\nnegado\n" }),
-  row({ id: "f", type: "command_execution", input: "inherited" }, "inherited"),
-];
+    status: "completed",
+    updatedAt: "2026-12-17T10:00:00.000Z",
+    summary: "",
+    ...over,
+  });
 
-describe("extractActivity", () => {
-  const entries = extractActivity(thread, rows);
-
-  it("keeps local commands, edits and tool calls only", () => {
+describe("toActivityEntry", () => {
+  it("words each item from its type, tool name and summary", () => {
+    const entries = [
+      feedItem({ summary: "vp test" }),
+      feedItem({ type: "file_change", summary: "a.ts" }),
+      feedItem({ type: "dynamic_tool", toolName: "Read", summary: "b.ts" }),
+      feedItem({ type: "dynamic_tool", toolName: "mcp__x__do", summary: "" }),
+      feedItem({ type: "subagent", summary: "Investigar" }),
+    ];
     expect(entries.map((e) => [e.kind, e.verb, e.arg])).toEqual([
       ["comandos", "Rodou", "vp test"],
       ["edicoes", "Editou", "a.ts"],
       ["ferramentas", "Leu", "b.ts"],
-      ["comandos", "Rodou", "rm x"],
+      ["ferramentas", "Usou mcp__x__do", undefined],
+      ["ferramentas", "Delegou a um subagente", undefined],
     ]);
   });
 
-  it("reads time, line counts and failure from the item", () => {
-    expect(entries[0]?.durationMs).toBe(3000);
-    expect(entries[1]?.delta).toEqual({ additions: 4, deletions: 1 });
-    expect(entries[3]).toMatchObject({ failed: true, failure: "negado" });
+  it("flags failed items", () => {
+    expect(feedItem({ status: "failed" }).failed).toBe(true);
+    expect(feedItem({}).failed).toBe(false);
   });
 });
 
-describe("filters", () => {
-  const other = { ...thread, id: ThreadId.make("t2") };
-  const all = sortActivity([...extractActivity(thread, rows), ...extractActivity(other, rows)]);
+describe("filterByThread and groupByDay", () => {
+  const a = feedItem({ id: "a" });
+  const b = feedItem({ id: "b", threadId: ThreadId.make("t2"), updatedAt: "2026-12-10T10:00:00Z" });
 
-  it("filters by kind and by thread, and counts by kind", () => {
-    expect(filterActivity(all, { kind: "edicoes", thread: null })).toHaveLength(2);
-    expect(filterActivity(all, { kind: null, thread: threadValue(other) })).toHaveLength(4);
-    expect(filterActivity(all, { kind: "comandos", thread: threadValue(thread) })).toHaveLength(2);
-    expect(countByKind(all)).toEqual({ comandos: 4, edicoes: 2, ferramentas: 2 });
+  it("filters by thread id", () => {
+    expect(filterByThread([a, b], "t2").map((e) => e.key)).toEqual(["b"]);
+    expect(filterByThread([a, b], null)).toHaveLength(2);
   });
-});
 
-describe("groupByDay", () => {
-  it("labels today and yesterday and keeps the order", () => {
-    const now = new Date(2026, 11, 17, 15).getTime();
-    const groups = groupByDay(
-      [
-        { at: new Date(2026, 11, 17, 9).getTime() },
-        { at: new Date(2026, 11, 16, 23).getTime() },
-        { at: new Date(2026, 11, 10, 9).getTime() },
-      ] as never,
-      now,
-    );
-    expect(groups.map((g) => g.label)).toEqual(["Hoje", "Ontem", "10 de dezembro"]);
+  it("groups under Hoje, Ontem or the date, keeping order", () => {
+    const now = new Date("2026-12-17T15:00:00").getTime();
+    const groups = groupByDay([a, b], now);
+    expect(groups.map((g) => [g.label, g.entries.length])).toEqual([
+      ["Hoje", 1],
+      ["10 de dezembro", 1],
+    ]);
   });
 });
