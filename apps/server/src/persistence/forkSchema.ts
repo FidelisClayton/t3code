@@ -37,3 +37,38 @@ export const ensureForkIndexes = Effect.fn("forkSchema.ensureForkIndexes")(funct
     WHERE type = 'thread_created'
   `;
 });
+
+export const ensureForkTables = Effect.fn("forkSchema.ensureForkTables")(function* () {
+  const sql = yield* SqlClient.SqlClient;
+  if (yield* tableExists("orchestration_v2_projection_turn_items")) {
+    yield* sql`
+      CREATE INDEX IF NOT EXISTS orchestration_v2_projection_turn_items_type_updated_idx
+      ON orchestration_v2_projection_turn_items(type, updated_at)
+    `;
+  }
+  yield* sql`
+    CREATE TABLE IF NOT EXISTS fork_settings_changes (
+      id INTEGER PRIMARY KEY,
+      at TEXT NOT NULL,
+      session_id TEXT,
+      subject TEXT,
+      key TEXT NOT NULL,
+      old_json TEXT,
+      new_json TEXT
+    )
+  `;
+  yield* sql`
+    CREATE TABLE IF NOT EXISTS fork_scheduled_task_runs (
+      id INTEGER PRIMARY KEY,
+      task_id TEXT NOT NULL,
+      started_at TEXT NOT NULL,
+      thread_id TEXT,
+      outcome TEXT NOT NULL,
+      error TEXT
+    )
+  `;
+  yield* sql`
+    CREATE INDEX IF NOT EXISTS fork_scheduled_task_runs_task_started_idx
+    ON fork_scheduled_task_runs(task_id, started_at)
+  `;
+});

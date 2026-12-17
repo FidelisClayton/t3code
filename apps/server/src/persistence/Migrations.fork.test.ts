@@ -3,6 +3,7 @@ import * as NodeSqliteClient from "@t3tools/shared/nodeSqliteClient";
 import * as Effect from "effect/Effect";
 import * as SqlClient from "effect/sql/SqlClient";
 
+import { ensureForkTables } from "./forkSchema.ts";
 import { migrationManifest, runMigrations } from "./Migrations.ts";
 
 const history = Effect.gen(function* () {
@@ -55,5 +56,29 @@ describe("runMigrations", () => {
           "orchestration_v2_projection_turn_items_created_idx",
         ]);
       }).pipe(Effect.provide(NodeSqliteClient.layer({ filename: ":memory:" }))),
+  );
+
+  it.effect("creates the Phase 2 tables and index, and leaves them alone on a second run", () =>
+    Effect.gen(function* () {
+      const sql = yield* SqlClient.SqlClient;
+      const names = Effect.gen(function* () {
+        const rows = yield* sql<{ readonly name: string }>`
+          SELECT name FROM sqlite_master
+          WHERE name IN (
+            'fork_settings_changes',
+            'fork_scheduled_task_runs',
+            'fork_scheduled_task_runs_task_started_idx',
+            'orchestration_v2_projection_turn_items_type_updated_idx'
+          )
+          ORDER BY name
+        `;
+        return rows.map((row) => row.name);
+      });
+      yield* runMigrations();
+      const created = yield* names;
+      assert.strictEqual(created.length, 4);
+      yield* ensureForkTables();
+      assert.deepStrictEqual(yield* names, created);
+    }).pipe(Effect.provide(NodeSqliteClient.layer({ filename: ":memory:" }))),
   );
 });

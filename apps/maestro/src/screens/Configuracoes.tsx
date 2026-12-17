@@ -4,7 +4,9 @@ import { cn } from "~/lib/utils";
 import { CONFIG_PAGES, buildHash, type ConfigPage } from "~/router";
 import { Diagnostico } from "./config/Diagnostico";
 import { Dispositivos } from "./config/Dispositivos";
+import { Historico } from "./config/Historico";
 import { Mcp } from "./config/Mcp";
+import { Memoria } from "./config/Memoria";
 import { Permissoes } from "./config/Permissoes";
 import { Provedores } from "./config/Provedores";
 import { Skills } from "./config/Skills";
@@ -16,6 +18,8 @@ const LABELS: Record<ConfigPage, string> = {
   skills: "Skills",
   mcp: "MCP",
   diagnostico: "Diagnóstico",
+  memoria: "Memória",
+  historico: "Histórico de ajustes",
 };
 
 const PAGES: Record<ConfigPage, () => ReactNode> = {
@@ -25,6 +29,8 @@ const PAGES: Record<ConfigPage, () => ReactNode> = {
   skills: () => <Skills />,
   mcp: () => <Mcp />,
   diagnostico: () => <Diagnostico />,
+  memoria: () => <Memoria />,
+  historico: () => <Historico />,
 };
 
 export function Configuracoes({ page }: { page: ConfigPage }) {

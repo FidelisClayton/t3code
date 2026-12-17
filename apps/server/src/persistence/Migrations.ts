@@ -15,7 +15,7 @@ import {
   reconciledV2PreviewHistory,
   reconcileV2PreviewMigration,
 } from "./reconcileV2PreviewMigration.ts";
-import { ensureForkIndexes, releaseForkMigrationRows } from "./forkSchema.ts";
+import { ensureForkIndexes, ensureForkTables, releaseForkMigrationRows } from "./forkSchema.ts";
 
 const migrationEntries = [
   [1, "OrchestrationEvents", () => import("./Migrations/001_OrchestrationEvents.ts")],
@@ -600,6 +600,7 @@ export const runMigrations = Effect.fn("runMigrations")(function* ({
     Effect.ensuring(Option.isSome(progress) ? Ref.set(progress.value.current, null) : Effect.void),
   );
   if (includesV2) yield* ensureForkIndexes();
+  if (includesV2) yield* ensureForkTables();
   const migrations = executedMigrations.map(([id, name]) => `${id}_${name}`);
   yield* migrations.length === 0
     ? Effect.logDebug("Database schema is current")

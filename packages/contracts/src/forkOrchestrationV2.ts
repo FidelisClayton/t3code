@@ -2,12 +2,28 @@ import * as Schema from "effect/Schema";
 import * as Rpc from "effect/rpc/Rpc";
 
 import { EnvironmentAuthorizationError } from "./auth.ts";
-import { RunId, ThreadId } from "./baseSchemas.ts";
+import {
+  IsoDateTime,
+  NonNegativeInt,
+  ProjectId,
+  RunId,
+  ScheduledTaskId,
+  ThreadId,
+  TrimmedNonEmptyString,
+} from "./baseSchemas.ts";
 import { OrchestrationV2GetThreadProjectionError } from "./orchestrationV2.ts";
 
 export const FORK_ORCHESTRATION_V2_WS_METHODS = {
   getMarkdownReference: "orchestration.getMarkdownReference",
   getCreatedThreads: "orchestration.getCreatedThreads",
+  activityFeed: "fork.activityFeed",
+  generateReplyDraft: "fork.generateReplyDraft",
+  scheduledTaskSkipNext: "fork.scheduledTaskSkipNext",
+  scheduledTaskRuns: "fork.scheduledTaskRuns",
+  applyHunk: "fork.applyHunk",
+  listInstructions: "fork.listInstructions",
+  readInstruction: "fork.readInstruction",
+  settingsChanges: "fork.settingsChanges",
 } as const;
 
 const MarkdownReferenceId = Schema.String.check(
@@ -47,6 +63,150 @@ export const OrchestrationV2GetCreatedThreadsResult = Schema.Struct({
 export type OrchestrationV2GetCreatedThreadsResult =
   typeof OrchestrationV2GetCreatedThreadsResult.Type;
 
+export class ForkActivityFeedError extends Schema.TaggedError<ForkActivityFeedError>()(
+  "ForkActivityFeedError",
+  {
+    message: Schema.String,
+  },
+) {}
+export class ForkReplyDraftError extends Schema.TaggedError<ForkReplyDraftError>()(
+  "ForkReplyDraftError",
+  {
+    message: Schema.String,
+  },
+) {}
+export class ForkScheduledTaskExtrasError extends Schema.TaggedError<ForkScheduledTaskExtrasError>()(
+  "ForkScheduledTaskExtrasError",
+  {
+    message: Schema.String,
+  },
+) {}
+/** `message` carries git's own output. */
+export class ForkHunkApplyError extends Schema.TaggedError<ForkHunkApplyError>()(
+  "ForkHunkApplyError",
+  {
+    message: Schema.String,
+  },
+) {}
+export class ForkInstructionsError extends Schema.TaggedError<ForkInstructionsError>()(
+  "ForkInstructionsError",
+  {
+    message: Schema.String,
+  },
+) {}
+export class ForkSettingsHistoryError extends Schema.TaggedError<ForkSettingsHistoryError>()(
+  "ForkSettingsHistoryError",
+  {
+    message: Schema.String,
+  },
+) {}
+
+export const FORK_NOT_IMPLEMENTED_MESSAGE = "Not implemented";
+
+export const ActivityFeedCursor = Schema.Struct({ updatedAt: IsoDateTime, id: Schema.String });
+export const ForkActivityFeedInput = Schema.Struct({
+  projectId: Schema.optional(ProjectId),
+  kinds: Schema.optional(Schema.Array(Schema.String).check(Schema.isMaxLength(32))),
+  before: Schema.optional(ActivityFeedCursor),
+  limit: Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 100 })),
+});
+export type ForkActivityFeedInput = typeof ForkActivityFeedInput.Type;
+export const ForkActivityFeedResult = Schema.Struct({
+  items: Schema.Array(
+    Schema.Struct({
+      id: Schema.String,
+      threadId: ThreadId,
+      threadTitle: Schema.String,
+      projectId: Schema.NullOr(ProjectId),
+      type: Schema.String,
+      toolName: Schema.optional(Schema.String),
+      status: Schema.String,
+      updatedAt: IsoDateTime,
+      summary: Schema.String,
+    }),
+  ),
+  next: Schema.optional(ActivityFeedCursor),
+});
+export type ForkActivityFeedResult = typeof ForkActivityFeedResult.Type;
+
+export const ForkGenerateReplyDraftInput = Schema.Struct({ threadId: ThreadId });
+export type ForkGenerateReplyDraftInput = typeof ForkGenerateReplyDraftInput.Type;
+export const ForkGenerateReplyDraftResult = Schema.Struct({ text: Schema.String });
+export type ForkGenerateReplyDraftResult = typeof ForkGenerateReplyDraftResult.Type;
+
+export const ForkScheduledTaskSkipNextInput = Schema.Struct({ taskId: ScheduledTaskId });
+export type ForkScheduledTaskSkipNextInput = typeof ForkScheduledTaskSkipNextInput.Type;
+export const ForkScheduledTaskSkipNextResult = Schema.Struct({ nextRunAt: IsoDateTime });
+export type ForkScheduledTaskSkipNextResult = typeof ForkScheduledTaskSkipNextResult.Type;
+
+export const ForkScheduledTaskRunsInput = Schema.Struct({
+  taskId: ScheduledTaskId,
+  limit: Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 50 })),
+});
+export type ForkScheduledTaskRunsInput = typeof ForkScheduledTaskRunsInput.Type;
+export const ForkScheduledTaskRunsResult = Schema.Struct({
+  runs: Schema.Array(
+    Schema.Struct({
+      startedAt: IsoDateTime,
+      threadId: Schema.optional(ThreadId),
+      outcome: Schema.String,
+      error: Schema.optional(Schema.String),
+    }),
+  ),
+});
+export type ForkScheduledTaskRunsResult = typeof ForkScheduledTaskRunsResult.Type;
+
+export const ForkApplyHunkInput = Schema.Struct({
+  cwd: TrimmedNonEmptyString,
+  patch: Schema.String.check(Schema.isMinLength(1)),
+  mode: Schema.Literals(["stage", "revert"]),
+});
+export type ForkApplyHunkInput = typeof ForkApplyHunkInput.Type;
+export const ForkApplyHunkResult = Schema.Struct({ ok: Schema.Literal(true) });
+export type ForkApplyHunkResult = typeof ForkApplyHunkResult.Type;
+
+export const ForkListInstructionsInput = Schema.Struct({ threadId: ThreadId });
+export type ForkListInstructionsInput = typeof ForkListInstructionsInput.Type;
+export const ForkListInstructionsResult = Schema.Struct({
+  files: Schema.Array(
+    Schema.Struct({
+      path: Schema.String,
+      scope: Schema.Literals(["project", "user"]),
+      sizeBytes: NonNegativeInt,
+      mtimeMs: Schema.Number,
+    }),
+  ),
+});
+export type ForkListInstructionsResult = typeof ForkListInstructionsResult.Type;
+
+export const ForkReadInstructionInput = Schema.Struct({
+  threadId: ThreadId,
+  path: TrimmedNonEmptyString,
+});
+export type ForkReadInstructionInput = typeof ForkReadInstructionInput.Type;
+export const ForkReadInstructionResult = Schema.Struct({
+  content: Schema.String.check(Schema.isMaxLength(262_144)),
+});
+export type ForkReadInstructionResult = typeof ForkReadInstructionResult.Type;
+
+export const ForkSettingsChangesInput = Schema.Struct({
+  limit: Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 200 })),
+});
+export type ForkSettingsChangesInput = typeof ForkSettingsChangesInput.Type;
+export const ForkSettingsChangesResult = Schema.Struct({
+  changes: Schema.Array(
+    Schema.Struct({
+      at: IsoDateTime,
+      sessionId: Schema.optional(Schema.String),
+      subject: Schema.optional(Schema.String),
+      key: Schema.String,
+      oldValue: Schema.Unknown,
+      newValue: Schema.Unknown,
+    }),
+  ),
+});
+export type ForkSettingsChangesResult = typeof ForkSettingsChangesResult.Type;
+
 const ForkOrchestrationV2RpcSchemas = {
   getMarkdownReference: {
     input: OrchestrationV2GetMarkdownReferenceInput,
@@ -56,6 +216,17 @@ const ForkOrchestrationV2RpcSchemas = {
     input: OrchestrationV2GetCreatedThreadsInput,
     output: OrchestrationV2GetCreatedThreadsResult,
   },
+  activityFeed: { input: ForkActivityFeedInput, output: ForkActivityFeedResult },
+  generateReplyDraft: { input: ForkGenerateReplyDraftInput, output: ForkGenerateReplyDraftResult },
+  scheduledTaskSkipNext: {
+    input: ForkScheduledTaskSkipNextInput,
+    output: ForkScheduledTaskSkipNextResult,
+  },
+  scheduledTaskRuns: { input: ForkScheduledTaskRunsInput, output: ForkScheduledTaskRunsResult },
+  applyHunk: { input: ForkApplyHunkInput, output: ForkApplyHunkResult },
+  listInstructions: { input: ForkListInstructionsInput, output: ForkListInstructionsResult },
+  readInstruction: { input: ForkReadInstructionInput, output: ForkReadInstructionResult },
+  settingsChanges: { input: ForkSettingsChangesInput, output: ForkSettingsChangesResult },
 } as const;
 
 const WsOrchestrationV2GetMarkdownReferenceRpc = Rpc.make(
@@ -76,7 +247,66 @@ const WsOrchestrationV2GetCreatedThreadsRpc = Rpc.make(
   },
 );
 
+const WsForkActivityFeedRpc = Rpc.make(FORK_ORCHESTRATION_V2_WS_METHODS.activityFeed, {
+  payload: ForkOrchestrationV2RpcSchemas.activityFeed.input,
+  success: ForkOrchestrationV2RpcSchemas.activityFeed.output,
+  error: Schema.Union([ForkActivityFeedError, EnvironmentAuthorizationError]),
+});
+
+const WsForkGenerateReplyDraftRpc = Rpc.make(FORK_ORCHESTRATION_V2_WS_METHODS.generateReplyDraft, {
+  payload: ForkOrchestrationV2RpcSchemas.generateReplyDraft.input,
+  success: ForkOrchestrationV2RpcSchemas.generateReplyDraft.output,
+  error: Schema.Union([ForkReplyDraftError, EnvironmentAuthorizationError]),
+});
+
+const WsForkScheduledTaskSkipNextRpc = Rpc.make(
+  FORK_ORCHESTRATION_V2_WS_METHODS.scheduledTaskSkipNext,
+  {
+    payload: ForkOrchestrationV2RpcSchemas.scheduledTaskSkipNext.input,
+    success: ForkOrchestrationV2RpcSchemas.scheduledTaskSkipNext.output,
+    error: Schema.Union([ForkScheduledTaskExtrasError, EnvironmentAuthorizationError]),
+  },
+);
+
+const WsForkScheduledTaskRunsRpc = Rpc.make(FORK_ORCHESTRATION_V2_WS_METHODS.scheduledTaskRuns, {
+  payload: ForkOrchestrationV2RpcSchemas.scheduledTaskRuns.input,
+  success: ForkOrchestrationV2RpcSchemas.scheduledTaskRuns.output,
+  error: Schema.Union([ForkScheduledTaskExtrasError, EnvironmentAuthorizationError]),
+});
+
+const WsForkApplyHunkRpc = Rpc.make(FORK_ORCHESTRATION_V2_WS_METHODS.applyHunk, {
+  payload: ForkOrchestrationV2RpcSchemas.applyHunk.input,
+  success: ForkOrchestrationV2RpcSchemas.applyHunk.output,
+  error: Schema.Union([ForkHunkApplyError, EnvironmentAuthorizationError]),
+});
+
+const WsForkListInstructionsRpc = Rpc.make(FORK_ORCHESTRATION_V2_WS_METHODS.listInstructions, {
+  payload: ForkOrchestrationV2RpcSchemas.listInstructions.input,
+  success: ForkOrchestrationV2RpcSchemas.listInstructions.output,
+  error: Schema.Union([ForkInstructionsError, EnvironmentAuthorizationError]),
+});
+
+const WsForkReadInstructionRpc = Rpc.make(FORK_ORCHESTRATION_V2_WS_METHODS.readInstruction, {
+  payload: ForkOrchestrationV2RpcSchemas.readInstruction.input,
+  success: ForkOrchestrationV2RpcSchemas.readInstruction.output,
+  error: Schema.Union([ForkInstructionsError, EnvironmentAuthorizationError]),
+});
+
+const WsForkSettingsChangesRpc = Rpc.make(FORK_ORCHESTRATION_V2_WS_METHODS.settingsChanges, {
+  payload: ForkOrchestrationV2RpcSchemas.settingsChanges.input,
+  success: ForkOrchestrationV2RpcSchemas.settingsChanges.output,
+  error: Schema.Union([ForkSettingsHistoryError, EnvironmentAuthorizationError]),
+});
+
 export const ForkOrchestrationV2Rpcs = [
   WsOrchestrationV2GetMarkdownReferenceRpc,
   WsOrchestrationV2GetCreatedThreadsRpc,
+  WsForkActivityFeedRpc,
+  WsForkGenerateReplyDraftRpc,
+  WsForkScheduledTaskSkipNextRpc,
+  WsForkScheduledTaskRunsRpc,
+  WsForkApplyHunkRpc,
+  WsForkListInstructionsRpc,
+  WsForkReadInstructionRpc,
+  WsForkSettingsChangesRpc,
 ] as const;

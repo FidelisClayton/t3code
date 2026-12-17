@@ -13,6 +13,8 @@ export const CONFIG_PAGES = [
   "skills",
   "mcp",
   "diagnostico",
+  "memoria",
+  "historico",
 ] as const;
 export type ConfigPage = (typeof CONFIG_PAGES)[number];
 const isConfigPage = (value: string | undefined): value is ConfigPage =>

@@ -37,6 +37,7 @@ import { EnvironmentRpcUnavailableError, request } from "../rpc/client.ts";
 import type { EnvironmentShellState } from "./shell.ts";
 import { fetchEnvironmentThreadTranscript } from "./threadTranscriptHttp.ts";
 import { FORK_ORCHESTRATION_V2_WS_METHODS } from "@t3tools/contracts";
+import { createForkEnvironmentAtoms } from "./forkOrchestration.ts";
 
 export function createOrchestrationEnvironmentAtoms<R, E>(
   runtime: Atom.AtomRuntime<EnvironmentRegistry | HttpClient.HttpClient | R, E>,
@@ -209,6 +210,7 @@ export function createOrchestrationEnvironmentAtoms<R, E>(
       label: "environment-data:orchestration:force-stop-thread",
       tag: ORCHESTRATION_V2_WS_METHODS.forceStopThread,
     }),
+    fork: createForkEnvironmentAtoms(runtime),
     markdownReference: createEnvironmentRpcQueryAtomFamily(runtime, {
       label: "environment-data:orchestration:markdown-reference",
       tag: FORK_ORCHESTRATION_V2_WS_METHODS.getMarkdownReference,

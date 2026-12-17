@@ -5,6 +5,18 @@ import * as Schema from "effect/Schema";
 import { FORK_ORCHESTRATION_V2_WS_METHODS } from "./forkOrchestrationV2.ts";
 import { WsRpcGroup } from "./rpc.ts";
 
+const decoders = new Map(
+  (["activityFeed", "scheduledTaskRuns", "settingsChanges", "applyHunk"] as const).map((method) => {
+    const request = WsRpcGroup.requests.get(FORK_ORCHESTRATION_V2_WS_METHODS[method]);
+    if (request === undefined) throw new Error(`${method} is not registered`);
+    return [method, Schema.decodeUnknownExit(request.payloadSchema)] as const;
+  }),
+);
+const isValid = (
+  method: "activityFeed" | "scheduledTaskRuns" | "settingsChanges" | "applyHunk",
+  input: unknown,
+) => Exit.isSuccess(decoders.get(method)!(input));
+
 describe("fork WebSocket RPC contracts", () => {
   it("bounds Markdown reference IDs at the read RPC boundary", () => {
     const request = WsRpcGroup.requests.get(FORK_ORCHESTRATION_V2_WS_METHODS.getMarkdownReference);
@@ -14,5 +26,15 @@ describe("fork WebSocket RPC contracts", () => {
     for (const id of ["linear/a/b", "linear/E-406\n", "linear/" + "a".repeat(65)]) {
       expect(Exit.isFailure(decode({ threadId: "thread-1", id }))).toBe(true);
     }
+  });
+
+  it("caps the page and reply sizes of the Phase 2 RPCs", () => {
+    expect(isValid("activityFeed", { limit: 100 })).toBe(true);
+    expect(isValid("activityFeed", { limit: 101 })).toBe(false);
+    expect(isValid("scheduledTaskRuns", { taskId: "task-1", limit: 51 })).toBe(false);
+    expect(isValid("settingsChanges", { limit: 200 })).toBe(true);
+    expect(isValid("settingsChanges", { limit: 201 })).toBe(false);
+    expect(isValid("applyHunk", { cwd: "/repo", patch: "x", mode: "discard" })).toBe(false);
+    expect(isValid("applyHunk", { cwd: "/repo", patch: "x", mode: "stage" })).toBe(true);
   });
 });
