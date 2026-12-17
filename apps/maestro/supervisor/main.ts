@@ -10,6 +10,7 @@ import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 
 import { makeBudget } from "./budget.ts";
+import { makeCodexRunner, parseSupervisorModel } from "./codex.ts";
 import { makeCliRunner } from "./haiku.ts";
 import { makeHandler, sessionChecker } from "./http.ts";
 import { makePipeline } from "./pipeline.ts";
@@ -42,7 +43,11 @@ const program = Effect.gen(function* () {
   const transitions = makeTransitions(store);
   const mirror = makeShellMirror();
   const reader = makeThreadReader();
-  const haiku = makeCliRunner({ env: process.env });
+  const supervisorModel = parseSupervisorModel(process.env.MAESTRO_SUPERVISOR_MODEL);
+  const haiku =
+    supervisorModel.provider === "codex"
+      ? makeCodexRunner({ env: process.env, model: supervisorModel.model })
+      : makeCliRunner({ env: process.env, model: supervisorModel.model });
   const budget = yield* makeBudget({ now: Date.now, setPause: store.setHaikuPause });
   const pipeline = yield* makePipeline({
     store,
