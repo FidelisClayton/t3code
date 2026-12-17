@@ -1,3 +1,4 @@
+import { EnvironmentId, MessageId, ThreadId } from "@t3tools/contracts";
 import { describe, expect, it } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 
@@ -6,9 +7,9 @@ import { render } from "../../../test/render";
 import { Markdown, type MarkdownSource } from "../Markdown";
 
 const source = (streaming = false): MarkdownSource => ({
-  environmentId: "env",
-  threadId: "thread",
-  messageId: "msg",
+  environmentId: EnvironmentId.make("env"),
+  threadId: ThreadId.make("thread"),
+  messageId: MessageId.make("msg"),
   streaming,
 });
 
@@ -65,11 +66,11 @@ describe("custom chat blocks", () => {
     expect(screen.container.querySelector("details")?.open).toBe(false);
   });
 
-  it("keeps next, form and html render readable as code for now", async () => {
+  it("keeps html render readable as code for now", async () => {
     await using screen = await render(
-      <Markdown text={'```next\n{"items":[]}\n```'} source={source()} />,
+      <Markdown text={"```html render\n<p>oi</p>\n```"} source={source()} />,
     );
-    await expect.element(screen.getByText('{"items":[]}')).toBeVisible();
+    await expect.element(screen.getByText("<p>oi</p>")).toBeVisible();
   });
 
   it("registers reference titles and shows them on ref: links without rendering the fence", async () => {

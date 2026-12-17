@@ -1,9 +1,12 @@
+import { deriveMarkdownAnswers } from "@t3tools/shared/markdownBlocks/markdownAnswers";
 import * as DateTime from "effect/DateTime";
 import { memo, useLayoutEffect, useRef } from "react";
 
 import type { ThreadRef, TimelineRow } from "~/state/thread";
+import { AnswersContext } from "./blocks/context";
 import { Markdown } from "./Markdown";
 import { ToolGroup, type ToolItem } from "./ToolActivity";
+import { UserText } from "./UserText";
 
 const BOTTOM_SLACK_PX = 48;
 
@@ -13,7 +16,7 @@ const Row = memo(function Row({ row, threadRef }: { row: TimelineRow; threadRef:
     case "user_message":
       return (
         <p className="m-0 ml-auto max-w-[85%] rounded-xl bg-accent-wash px-3 py-2 text-[14px] break-words whitespace-pre-wrap">
-          {item.text}
+          <UserText text={item.text} />
         </p>
       );
     case "assistant_message":
@@ -108,6 +111,20 @@ export function MessageList({
 }) {
   const scroller = useRef<HTMLDivElement>(null);
   const following = useRef(true);
+  const answers = deriveMarkdownAnswers(
+    rows.flatMap(({ item }) =>
+      item.type === "user_message" || item.type === "assistant_message"
+        ? [
+            {
+              role: item.type === "user_message" ? "user" : "assistant",
+              id: item.messageId,
+              text: item.text,
+            },
+          ]
+        : [],
+    ),
+    threadRef,
+  );
 
   // Streamed text arrives as a new `rows` array each tick, so [rows] keeps auto-follow working.
   useLayoutEffect(() => {
@@ -125,17 +142,19 @@ export function MessageList({
       }}
       className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 py-4"
     >
-      {toBlocks(rows).map((block) =>
-        block.kind === "header" ? (
-          <p key={`h-${block.key}`} className="m-0 -mb-1.5 text-xs text-fg-3">
-            <span className="font-medium text-fg-2">{agentName}</span> · {block.time}
-          </p>
-        ) : block.kind === "tools" ? (
-          <ToolGroup key={block.key} items={block.items} />
-        ) : (
-          <Row key={block.row.sourceItemId} row={block.row} threadRef={threadRef} />
-        ),
-      )}
+      <AnswersContext value={answers}>
+        {toBlocks(rows).map((block) =>
+          block.kind === "header" ? (
+            <p key={`h-${block.key}`} className="m-0 -mb-1.5 text-xs text-fg-3">
+              <span className="font-medium text-fg-2">{agentName}</span> · {block.time}
+            </p>
+          ) : block.kind === "tools" ? (
+            <ToolGroup key={block.key} items={block.items} />
+          ) : (
+            <Row key={block.row.sourceItemId} row={block.row} threadRef={threadRef} />
+          ),
+        )}
+      </AnswersContext>
     </div>
   );
 }

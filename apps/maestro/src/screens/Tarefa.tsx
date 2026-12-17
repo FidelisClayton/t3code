@@ -261,6 +261,7 @@ function ThreadScreen({ threadRef }: { threadRef: ThreadRef }) {
       composer={
         <Composer
           onSubmit={(text) => sendMessage(threadRef, text)}
+          threadRef={threadRef}
           blockedReason={blocked ? "Responda o cartão acima primeiro." : null}
           autoFocus
         />

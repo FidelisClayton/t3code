@@ -143,7 +143,11 @@ export async function startOrchestrator(input: {
 }
 
 /** A follow-up in an existing thread: it keeps the thread's model and modes. */
-export function sendMessage(ref: ThreadRef, text: string): Promise<CommandResult> {
+export function sendMessage(
+  ref: ThreadRef,
+  text: string,
+  dispatchMode?: "queue",
+): Promise<CommandResult> {
   const thread = appAtomRegistry.get(environmentThreadShells.threadShellAtom(ref));
   if (thread === null) {
     return Promise.resolve({ ok: false, error: "Esta conversa não está mais disponível." });
@@ -160,6 +164,7 @@ export function sendMessage(ref: ThreadRef, text: string): Promise<CommandResult
       },
       runtimeMode: thread.runtimeMode,
       interactionMode: thread.interactionMode,
+      ...(dispatchMode ? { dispatchMode } : {}),
     },
   }).then((result) => (result.ok ? { ok: true, value: undefined } : result));
 }

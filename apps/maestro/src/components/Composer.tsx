@@ -1,30 +1,53 @@
-import { ArrowUp } from "lucide-react";
-import { useState } from "react";
+import { ArrowUp, X } from "lucide-react";
+import { useId, useState } from "react";
 
 import { Button } from "~/components/ui/button";
-import type { CommandResult } from "~/state/commands";
+import type { CommandResult, ThreadRef } from "~/state/commands";
+import {
+  answerRows,
+  draftKey,
+  draftPayload,
+  removeAnswerRow,
+  useComposerDraft,
+  useSetComposerDraft,
+} from "~/state/composerDraft";
 
 export function Composer(props: {
   onSubmit: (text: string) => Promise<CommandResult<unknown>>;
   blockedReason?: string | null;
   placeholder?: string;
   autoFocus?: boolean;
+  /** Keeps the draft per thread, and lets the thread's chat blocks add answers to it. */
+  threadRef?: ThreadRef;
 }) {
-  const { onSubmit, blockedReason, placeholder = "Escreva uma mensagem", autoFocus } = props;
-  const [text, setText] = useState("");
+  const {
+    onSubmit,
+    blockedReason,
+    placeholder = "Escreva uma mensagem",
+    autoFocus,
+    threadRef,
+  } = props;
+  const localKey = useId();
+  const key = threadRef ? draftKey(threadRef) : localKey;
+  const draft = useComposerDraft(key);
+  const setDraft = useSetComposerDraft(key);
+  const { text, answers } = draft;
+  const setText = (update: (current: string) => string) =>
+    setDraft((current) => ({ ...current, text: update(current.text) }));
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const canSend = text.trim() !== "" && !sending && !blockedReason;
+  const canSend = draftPayload(draft) !== "" && !sending && !blockedReason;
 
   const send = async () => {
     if (!canSend) return;
     setSending(true);
     setError(null);
     const sent = text;
-    const result = await onSubmit(sent.trim());
+    const sentAnswers = answers;
+    const result = await onSubmit(draftPayload(draft));
     setSending(false);
-    // Keep anything typed while the send was in flight.
-    if (result.ok)
+    // Keep anything typed or picked while the send was in flight.
+    if (result.ok) {
       setText((current) =>
         current === sent
           ? ""
@@ -32,7 +55,10 @@ export function Composer(props: {
             ? current.slice(sent.length).trimStart()
             : current,
       );
-    else setError(result.error);
+      setDraft((current) =>
+        current.answers === sentAnswers ? { ...current, answers: "" } : current,
+      );
+    } else setError(result.error);
   };
 
   return (
@@ -49,13 +75,41 @@ export function Composer(props: {
         </p>
       ) : null}
       <div className="mx-auto w-full max-w-[720px] rounded-xl bg-popover px-3 py-2 ring-1 ring-line-strong focus-within:ring-2 focus-within:ring-ring">
+        {answerRows(answers).length ? (
+          <ul className="m-0 mb-1.5 flex list-none flex-wrap gap-1.5 p-0" aria-label="Respostas">
+            {answerRows(answers).map(({ index, selected, citation }) => (
+              <li
+                key={index}
+                className="flex max-w-full items-center gap-1 rounded-md bg-accent-wash ps-2 text-xs text-accent-ink"
+              >
+                <span className="min-w-0 truncate">
+                  {selected ? "Selecionado" : "Comentário"}: {citation.text}
+                  {citation.comment ? ` · “${citation.comment}”` : ""}
+                </span>
+                <Button
+                  size="icon"
+                  className="size-5"
+                  aria-label={`Remover ${citation.text}`}
+                  onClick={() =>
+                    setDraft((c) => ({ ...c, answers: removeAnswerRow(c.answers, index) }))
+                  }
+                >
+                  <X className="size-3" />
+                </Button>
+              </li>
+            ))}
+          </ul>
+        ) : null}
         <textarea
           aria-label={placeholder}
           placeholder={placeholder}
           autoFocus={autoFocus}
           rows={1}
           value={text}
-          onChange={(event) => setText(event.target.value)}
+          onChange={(event) => {
+            const value = event.target.value;
+            setText(() => value);
+          }}
           onKeyDown={(event) => {
             if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
               event.preventDefault();

@@ -1,6 +1,9 @@
 import { isPendingMarkdownComponent } from "@t3tools/shared/markdownCustomFence";
+import { parseMarkdownCompare } from "@t3tools/shared/markdownBlocks/markdownCompare";
 import { parseMarkdownFacts } from "@t3tools/shared/markdownBlocks/markdownFacts";
+import { parseMarkdownForm } from "@t3tools/shared/markdownBlocks/markdownForm";
 import { parseMarkdownMetrics } from "@t3tools/shared/markdownBlocks/markdownMetrics";
+import { parseMarkdownNext } from "@t3tools/shared/markdownBlocks/markdownNext";
 import { parseMarkdownRecap } from "@t3tools/shared/markdownBlocks/markdownRecap";
 import { parseMarkdownResources } from "@t3tools/shared/markdownBlocks/markdownResources";
 import { parseMarkdownRisks } from "@t3tools/shared/markdownBlocks/markdownRisks";
@@ -11,9 +14,12 @@ import { parseMarkdownSwatches } from "@t3tools/shared/markdownBlocks/markdownSw
 import { parseMarkdownReferenceDefinition } from "@t3tools/shared/markdownReferences";
 import type { ReactNode } from "react";
 
+import { Compare } from "./Compare";
 import { Facts } from "./Facts";
+import { ThreadForm } from "./Form";
 import { Invalid, Pending } from "./Invalid";
 import { Metrics } from "./Metrics";
+import { Next } from "./Next";
 import { Recap } from "./Recap";
 import { Resources } from "./Resources";
 import { Risks } from "./Risks";
@@ -62,7 +68,19 @@ const BLOCKS: Record<string, (source: string) => ReactNode | null> = {
   },
   // Definitions are collected from the message text (see references.tsx); the fence itself shows nothing.
   reference: (s) => (parseMarkdownReferenceDefinition(s) ? <></> : null),
-  // T2/T3 register next, compare, form and `html render` here; until then they stay plain code blocks.
+  next: (s) => {
+    const v = parseMarkdownNext(s);
+    return v && <Next next={v} />;
+  },
+  compare: (s) => {
+    const v = parseMarkdownCompare(s);
+    return v && <Compare compare={v} />;
+  },
+  form: (s) => {
+    const v = parseMarkdownForm(s);
+    return v && <ThreadForm form={v} />;
+  },
+  // T3 registers `html render` here.
 };
 
 /**

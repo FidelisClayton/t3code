@@ -1,3 +1,5 @@
+import type { EnvironmentId, MessageId, ThreadId } from "@t3tools/contracts";
+import { parseMarkdownChoiceHref } from "@t3tools/shared/markdownBlocks/markdownChoiceHref";
 import {
   CHAT_MARKDOWN_REHYPE_PLUGINS,
   CHAT_MARKDOWN_REMARK_PLUGINS,
@@ -10,15 +12,17 @@ import remarkParse from "remark-parse";
 import remarkRehype from "remark-rehype";
 import { unified } from "unified";
 
+import { ChoiceLink } from "./blocks/Choice";
+import { MessageSourceContext } from "./blocks/context";
 import { renderBlock } from "./blocks/renderBlock";
 import { collectReferences, ReferenceContext, ReferenceLabel } from "./blocks/references";
 import { CodeBlock } from "./CodeBlock";
 
 /** The assistant message this text belongs to; custom blocks need it, plain text does not. */
 export interface MarkdownSource {
-  environmentId: string;
-  threadId: string;
-  messageId: string;
+  environmentId: EnvironmentId;
+  threadId: ThreadId;
+  messageId: MessageId;
   streaming: boolean;
 }
 
@@ -84,6 +88,13 @@ const processor = unified()
 const components = (text: string, source: MarkdownSource | undefined) => ({
   a: ({ node: _node, ...props }: React.ComponentProps<"a"> & { node?: unknown }) => {
     const refId = props.href?.startsWith("ref:") ? parseMarkdownReferenceHref(props.href) : null;
+    const choice = source && props.href ? parseMarkdownChoiceHref(props.href) : null;
+    if (choice)
+      return (
+        <ChoiceLink choice={choice} title={props.title}>
+          {props.children}
+        </ChoiceLink>
+      );
     return refId ? (
       <ReferenceLabel id={refId}>{props.children}</ReferenceLabel>
     ) : (
@@ -118,7 +129,9 @@ export const Markdown = memo(function Markdown({
   const references = useMemo(() => collectReferences(text), [text]);
   return (
     <div className="min-w-0 text-[14px] leading-relaxed break-words [&_a]:text-accent-ink [&_a]:underline [&_blockquote]:border-l-2 [&_blockquote]:border-line-strong [&_blockquote]:pl-3 [&_code]:rounded [&_code]:bg-hover [&_code]:px-1 [&_code]:font-mono [&_code]:text-[0.9em] [&_h1]:text-lg [&_h1]:font-semibold [&_h2]:text-base [&_h2]:font-semibold [&_h3]:font-semibold [&_ol]:list-decimal [&_ol]:pl-5 [&_p]:my-2 [&_pre]:my-2 [&_pre]:overflow-x-auto [&_pre]:rounded-md [&_pre]:bg-hover [&_pre]:p-3 [&_pre_code]:bg-transparent [&_pre_code]:p-0 [&_table]:block [&_table]:overflow-x-auto [&_td]:border [&_td]:border-line [&_td]:px-2 [&_th]:border [&_th]:border-line [&_th]:px-2 [&_ul]:list-disc [&_ul]:pl-5">
-      <ReferenceContext value={references}>{content}</ReferenceContext>
+      <MessageSourceContext value={source}>
+        <ReferenceContext value={references}>{content}</ReferenceContext>
+      </MessageSourceContext>
     </div>
   );
 });
