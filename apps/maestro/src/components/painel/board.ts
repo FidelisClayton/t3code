@@ -13,14 +13,14 @@ export interface BoardCard {
   readonly agent: AgentView;
 }
 
-/** Agents grouped by status in column order, each column newest first. Idle agents have no column. */
+/** Agents grouped by status in column order, each column newest first. Idle agents (finished and already seen) count as done. */
 export function boardColumns(projects: ReadonlyArray<ProjectView>) {
   return BOARD_COLUMNS.map((column) => ({
     ...column,
     cards: projects
       .flatMap((view) =>
         view.agents
-          .filter((agent) => agent.status === column.status)
+          .filter((agent) => (agent.status === "idle" ? "done" : agent.status) === column.status)
           .map((agent): BoardCard => ({ project: view.project.title, agent })),
       )
       .toSorted((a, b) => b.agent.latestActivityAt.localeCompare(a.agent.latestActivityAt)),

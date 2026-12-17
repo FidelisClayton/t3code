@@ -20,7 +20,7 @@ const agent = (id: string, status: AgentView["status"], at: string): AgentView =
 });
 
 describe("boardColumns", () => {
-  it("groups by status, newest first, and drops idle", () => {
+  it("groups by status, newest first, and folds idle into done", () => {
     const view = {
       project: { title: "P" },
       agents: [
@@ -35,7 +35,7 @@ describe("boardColumns", () => {
       ["d"],
       ["b", "a"],
       [],
-      [],
+      ["c"],
     ]);
   });
 });

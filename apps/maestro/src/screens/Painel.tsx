@@ -1,3 +1,5 @@
+import { useAtomValue } from "@effect/atom-react";
+import { enabledEnvironmentIds } from "@t3tools/client-runtime/state/connections";
 import * as DateTime from "effect/DateTime";
 import { Bookmark } from "lucide-react";
 import { useState } from "react";
@@ -14,6 +16,7 @@ import { Timeline, type TimelineThread } from "~/components/painel/Timeline";
 import { useConnection } from "~/state/connection";
 import { deriveFirstRun, readDismissed, writeDismissed } from "~/state/firstRun";
 import { useProjects, type ProjectView } from "~/state/projects";
+import { environmentCatalog } from "~/state/atoms";
 import { useProviders } from "~/state/providers";
 import { useResume, type SinceEntry } from "~/state/resume";
 import { ageText, useSupervisor } from "~/state/supervisor";
@@ -178,7 +181,8 @@ export function Painel() {
   const { since, recap } = useResume();
   const supervisor = useSupervisor();
   const details = usePainelDetails();
-  const providers = useProviders(projects[0]?.project.environmentId ?? null);
+  const catalog = useAtomValue(environmentCatalog.catalogValueAtom);
+  const providers = useProviders(enabledEnvironmentIds(catalog).next().value ?? null);
   const connection = useConnection();
   const [dismissed, setDismissed] = useState(readDismissed);
   const [view, setView] = useState(readView);
@@ -209,7 +213,7 @@ export function Painel() {
   );
   if (ready && projects.length === 0) {
     return (
-      <div className="mx-auto w-full max-w-[1000px] space-y-3">
+      <div className="mx-auto w-full max-w-[1000px] space-y-3 px-6">
         {checklist}
         <h2 className="text-sm font-semibold">Nenhuma tarefa ainda</h2>
         <p className="text-fg-2">
@@ -225,7 +229,7 @@ export function Painel() {
     );
   }
   return (
-    <div className="mx-auto w-full max-w-[1000px] space-y-8">
+    <div className="mx-auto w-full max-w-[1000px] space-y-8 px-6">
       {checklist}
       <Resume projects={projects} />
       <section aria-labelledby="tarefas">
