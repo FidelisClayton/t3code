@@ -18,6 +18,10 @@ const routes: Route[] = [
   { name: "project", environmentId, projectId, tab: "orquestracao", threadId },
   { name: "project", environmentId, projectId, tab: "orquestracao", threadId: null },
   { name: "thread", ref },
+  { name: "config", page: "mcp" },
+  { name: "uso" },
+  { name: "agendamentos" },
+  { name: "atividade" },
 ];
 
 describe("router", () => {
@@ -29,6 +33,10 @@ describe("router", () => {
     expect(buildHash(routes[3]!)).toBe("#/p/env1/proj1/conversa");
     expect(buildHash(routes[6]!)).toBe("#/p/env1/proj1/orquestracao/thr1");
     expect(buildHash({ name: "thread", ref })).toBe("#/t/env1/thr1");
+    expect(buildHash({ name: "config", page: "skills" })).toBe("#/config/skills");
+    expect(buildHash({ name: "uso" })).toBe("#/uso");
+    expect(parseHash("#/config")).toEqual({ name: "config", page: "permissoes" });
+    expect(parseHash("#/config/nope")).toEqual({ name: "home" });
   });
 
   it("round-trips every route through build and parse", () => {

@@ -34,7 +34,10 @@ export function StatusIcon({ status, size = 10 }: { status: ThreadStatus; size?:
       className="shrink-0"
     >
       {status === "working" && (
-        <circle cx="5" cy="5" r="4.2" fill="var(--working)" className="motion-safe:animate-pulse" />
+        <>
+          <circle cx="5" cy="5" r="4.2" fill="none" stroke="var(--running)" strokeWidth="1" />
+          <circle cx="5" cy="5" r="2.2" fill="var(--running)" />
+        </>
       )}
       {status === "idle" && (
         <rect x="1" y="1" width="8" height="8" rx="1.5" fill="var(--stopped)" />

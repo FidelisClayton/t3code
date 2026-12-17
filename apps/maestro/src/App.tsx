@@ -8,7 +8,11 @@ import { Toolbar } from "~/components/Toolbar";
 import { useShortcuts } from "~/lib/keys";
 import { buildHash, navigate, resolveThreadRoute, useRoute, type Route } from "~/router";
 import { Caixa } from "~/screens/Caixa";
+import { Agendamentos } from "~/screens/Agendamentos";
+import { Atividade } from "~/screens/Atividade";
+import { Configuracoes } from "~/screens/Configuracoes";
 import { Painel } from "~/screens/Painel";
+import { Uso } from "~/screens/Uso";
 import { Tarefa } from "~/screens/Tarefa";
 import { useConnection } from "~/state/connection";
 import { useInboxCount } from "~/state/inbox";
@@ -21,6 +25,14 @@ function titleOf(route: Route, projects: ReturnType<typeof useProjects>["project
   switch (route.name) {
     case "caixa":
       return "Caixa de decisões";
+    case "config":
+      return "Configurações";
+    case "uso":
+      return "Uso";
+    case "agendamentos":
+      return "Agendamentos";
+    case "atividade":
+      return "Atividade";
     case "project":
       return (
         projects.find(
@@ -111,6 +123,10 @@ export function App() {
           <main className="flex min-h-0 min-w-0 flex-1 flex-col bg-surface text-fg-2">
             {route.name === "home" && <Painel />}
             {route.name === "caixa" && <Caixa selected={route.ref} />}
+            {route.name === "config" && <Configuracoes page={route.page} />}
+            {route.name === "uso" && <Uso />}
+            {route.name === "agendamentos" && <Agendamentos />}
+            {route.name === "atividade" && <Atividade />}
             {route.name === "thread" && <p className="p-6">Carregando…</p>}
             {route.name === "project" && (
               <Tarefa

@@ -10,7 +10,7 @@ export { StatusIcon as StatusGlyph };
 
 const SEGMENT_COLOR: Record<ThreadStatus, string> = {
   waiting: "bg-amber",
-  working: "bg-working",
+  working: "bg-running",
   error: "bg-del",
   done: "bg-accent",
   idle: "bg-line-strong",

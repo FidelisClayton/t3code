@@ -5,11 +5,15 @@ import {
   CircleDot,
   Clock,
   FolderOpen,
+  Activity,
+  CalendarClock,
+  Gauge,
   Inbox,
   LayoutDashboard,
   ListFilter,
   Plus,
   Search,
+  Settings,
 } from "lucide-react";
 import { useId, useState, useSyncExternalStore, type KeyboardEvent } from "react";
 
@@ -37,6 +41,13 @@ import type { ThreadStatus } from "~/state/status";
 
 const ADD_PROJECT_COMMAND =
   "node apps/server/src/bin.ts project add <caminho> --base-dir ~/.t3/worktrees/t3code/maestro/.t3";
+
+const MORE_ENTRIES = [
+  { name: "uso", label: "Uso", Icon: Gauge },
+  { name: "agendamentos", label: "Agendamentos", Icon: CalendarClock },
+  { name: "atividade", label: "Atividade", Icon: Activity },
+  { name: "config", label: "Configurações", Icon: Settings },
+] as const;
 
 const row =
   "flex h-8 w-full cursor-default items-center gap-2.5 rounded-md px-2.5 text-start text-fg-2 outline-offset-0 focus-visible:outline-2 focus-visible:outline-ring active:bg-selected [@media(hover:hover)_and_(pointer:fine)]:hover:bg-hover";
@@ -513,6 +524,20 @@ export function Sidebar(props: {
             </span>
           )}
         </button>
+        {MORE_ENTRIES.map(({ name, label, Icon }) => {
+          const active = route.name === name;
+          return (
+            <button
+              key={name}
+              className={cn(row, active && "bg-accent-wash text-accent-ink")}
+              aria-current={active ? "page" : undefined}
+              onClick={() => navigate(name === "config" ? { name, page: "permissoes" } : { name })}
+            >
+              <Icon className="size-4 shrink-0" aria-hidden />
+              {label}
+            </button>
+          );
+        })}
       </nav>
 
       <div className="mt-4 flex min-h-0 flex-1 flex-col">

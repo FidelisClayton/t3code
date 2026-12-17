@@ -17,6 +17,7 @@
   --fg-2: oklch(0.42 0.012 255);
   --fg-3: oklch(0.52 0.012 255);
   --working: oklch(0.55 0.14 150);
+  --running: oklch(0.55 0.19 258);
   --stopped: oklch(0.62 0.01 255);
   --del: oklch(0.52 0.15 25);
   --amber: oklch(0.7 0.15 75);
@@ -63,6 +64,7 @@
   --fg-2: oklch(0.76 0.01 255);
   --fg-3: oklch(0.64 0.012 255);
   --working: oklch(0.76 0.15 150);
+  --running: oklch(0.72 0.15 255);
   --stopped: oklch(0.6 0.01 255);
   --del: oklch(0.72 0.12 25);
   --amber: oklch(0.82 0.15 80);
@@ -110,6 +112,7 @@
   --color-fg-2: var(--fg-2);
   --color-fg-3: var(--fg-3);
   --color-working: var(--working);
+  --color-running: var(--running);
   --color-stopped: var(--stopped);
   --color-del: var(--del);
   --color-amber: var(--amber);

@@ -6,9 +6,26 @@ import type { ThreadRef } from "~/state/thread";
 const TABS = ["conversa", "plano", "revisao", "orquestracao"] as const;
 export type Tab = (typeof TABS)[number];
 
+export const CONFIG_PAGES = [
+  "permissoes",
+  "notificacoes",
+  "provedores",
+  "dispositivos",
+  "skills",
+  "mcp",
+  "diagnostico",
+] as const;
+export type ConfigPage = (typeof CONFIG_PAGES)[number];
+const isConfigPage = (value: string | undefined): value is ConfigPage =>
+  CONFIG_PAGES.includes(value as ConfigPage);
+
 export type Route =
   | { name: "home" }
   | { name: "caixa"; ref: ThreadRef | null }
+  | { name: "config"; page: ConfigPage }
+  | { name: "uso" }
+  | { name: "agendamentos" }
+  | { name: "atividade" }
   | {
       name: "project";
       environmentId: EnvironmentId;
@@ -34,6 +51,13 @@ export function parseHash(hash: string): Route {
         name: "caixa",
         ref: { environmentId: EnvironmentId.make(a!), threadId: ThreadId.make(b!) },
       };
+    }
+    if (head === "config" && parts.length === 1) return { name: "config", page: "permissoes" };
+    if (head === "config" && parts.length === 2 && isConfigPage(a)) {
+      return { name: "config", page: a };
+    }
+    if (parts.length === 1 && (head === "uso" || head === "agendamentos" || head === "atividade")) {
+      return { name: head };
     }
     if (head === "t" && parts.length === 3) {
       return {
@@ -66,6 +90,12 @@ export function buildHash(route: Route): string {
       return route.ref
         ? `#/caixa/${enc(route.ref.environmentId)}/${enc(route.ref.threadId)}`
         : "#/caixa";
+    case "config":
+      return `#/config/${route.page}`;
+    case "uso":
+    case "agendamentos":
+    case "atividade":
+      return `#/${route.name}`;
     case "thread":
       return `#/t/${enc(route.ref.environmentId)}/${enc(route.ref.threadId)}`;
     case "project": {

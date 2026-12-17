@@ -114,7 +114,7 @@ function ToolActivity({ item }: { item: ToolItem }) {
           className={cn(
             "shrink-0",
             state === "failed" && "text-del",
-            state === "running" && "text-working",
+            state === "running" && "text-running",
           )}
         >
           {STATE_LABEL[state]}
