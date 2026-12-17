@@ -8,6 +8,7 @@ export type ToolItem = Extract<
 export type ToolKind = "read" | "search" | "run" | "edit" | "fetch" | "agent" | "other";
 
 const NAME_KINDS: ReadonlyArray<readonly [RegExp, ToolKind]> = [
+  [/todo/i, "other"],
   [/^web/i, "fetch"],
   [/^(read|view|cat|open)/i, "read"],
   [/(grep|glob|search|find|^ls$|list)/i, "search"],

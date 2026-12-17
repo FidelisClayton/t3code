@@ -4,8 +4,8 @@ import * as DateTime from "effect/DateTime";
 import { LoaderCircle, MessageCircleQuestion, Undo2 } from "lucide-react";
 import { useRef, useState, useSyncExternalStore } from "react";
 
+import { Button } from "~/components/ui/button";
 import { formatDuration } from "~/lib/format";
-import { cn } from "~/lib/utils";
 import { rollbackToCheckpoint, type ThreadRef } from "~/state/commands";
 import { draftKey, useSetComposerDraft } from "~/state/composerDraft";
 
@@ -87,22 +87,12 @@ function RollbackDialog({
             </p>
           )}
           <div className="flex justify-end gap-2">
-            <AlertDialog.Close
-              ref={cancel}
-              className="h-7 cursor-default rounded-md px-2.5 text-[13px] font-medium text-fg ring-1 ring-line-strong outline-offset-2 focus-visible:outline-2 focus-visible:outline-ring active:opacity-70"
-            >
+            <AlertDialog.Close ref={cancel} render={<Button variant="outline" />}>
               Cancelar
             </AlertDialog.Close>
-            <button
-              type="button"
-              disabled={busy}
-              onClick={confirm}
-              className={cn(
-                "h-7 cursor-default rounded-md bg-del px-2.5 text-[13px] font-medium text-on-accent outline-offset-2 focus-visible:outline-2 focus-visible:outline-ring active:opacity-70 disabled:opacity-50",
-              )}
-            >
+            <Button variant="destructive" disabled={busy} onClick={confirm}>
               Desfazer
-            </button>
+            </Button>
           </div>
         </AlertDialog.Popup>
       </AlertDialog.Portal>

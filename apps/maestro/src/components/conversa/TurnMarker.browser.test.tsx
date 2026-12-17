@@ -72,6 +72,6 @@ describe("LiveMarker", () => {
     await using screen = await render(<LiveMarker since={since} />);
     const marker = screen.getByRole("status");
     await expect.element(marker).toBeVisible();
-    expect(marker.element().textContent).toMatch(/Trabalhando…\s*desde \d{2}:\d{2} · 1m/);
+    expect(marker.element().textContent).toMatch(/Trabalhando…\s*desde \d{2}:\d{2} · 1 min/);
   });
 });

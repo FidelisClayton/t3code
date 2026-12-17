@@ -12,6 +12,8 @@ const buttonVariants = cva(
           "bg-accent text-on-accent active:bg-[color-mix(in_oklch,var(--accent),var(--fg)_24%)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[color-mix(in_oklch,var(--accent),var(--fg)_12%)] [&_kbd]:bg-white/15 [&_kbd]:text-on-accent [&_kbd]:shadow-[inset_0_0_0_1px_oklch(1_0_0/0.4)]",
         outline:
           "border border-line-strong text-fg [@media(hover:hover)_and_(pointer:fine)]:hover:bg-hover",
+        destructive:
+          "bg-del text-on-accent active:opacity-70 [@media(hover:hover)_and_(pointer:fine)]:hover:opacity-90",
         ghost:
           "text-fg-2 [@media(hover:hover)_and_(pointer:fine)]:hover:bg-hover [@media(hover:hover)_and_(pointer:fine)]:hover:text-fg aria-pressed:text-fg aria-expanded:bg-hover",
       },

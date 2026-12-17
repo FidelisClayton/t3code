@@ -80,7 +80,7 @@ const isTool = (row: TimelineRow): row is TimelineRow & { item: ToolItem } =>
 
 type Block =
   | { kind: "header"; key: string; time: string }
-  | { kind: "tools"; key: string; runId: string | null; items: ToolItem[] }
+  | { kind: "tools"; key: string; runId: string | null; items: ToolItem[]; endsRun: boolean }
   | { kind: "actions"; key: string; runId: string; items: ToolItem[] }
   | { kind: "row"; row: TimelineRow };
 
@@ -95,11 +95,12 @@ const timeOf = (row: TimelineRow) =>
  * A header opens each agent turn; the tool rows in a run become one collapsible block, and a
  * finished run that used tools ends with its step actions.
  */
-function toBlocks(rows: ReadonlyArray<TimelineRow>): Block[] {
+export function toBlocks(rows: ReadonlyArray<TimelineRow>): Block[] {
   const blocks: Block[] = [];
   let inTurn = false;
-  let run = null as { id: string; key: string; tools: ToolItem[] } | null;
+  let run = null as { id: string; key: string; tools: ToolItem[]; last?: Block } | null;
   const endRun = () => {
+    if (run?.last?.kind === "tools") run.last.endsRun = true;
     if (run && run.tools.length > 0)
       blocks.push({ kind: "actions", key: `a-${run.key}`, runId: run.id, items: run.tools });
     run = null;
@@ -124,7 +125,16 @@ function toBlocks(rows: ReadonlyArray<TimelineRow>): Block[] {
     if (isTool(row)) {
       run?.tools.push(row.item);
       if (last?.kind === "tools") last.items.push(row.item);
-      else blocks.push({ kind: "tools", key: row.sourceItemId, runId, items: [row.item] });
+      else
+        blocks.push({
+          kind: "tools",
+          key: row.sourceItemId,
+          runId,
+          items: [row.item],
+          endsRun: false,
+        });
+      const tail = blocks.at(-1);
+      if (run && tail) run.last = tail;
     } else {
       blocks.push({ kind: "row", row });
     }
@@ -192,7 +202,9 @@ export function MessageList({
               key={block.key}
               items={block.items}
               threadRef={threadRef}
-              workMs={workMsOf(block.runId === null ? undefined : runs.get(block.runId))}
+              workMs={
+                block.endsRun && block.runId !== null ? workMsOf(runs.get(block.runId)) : undefined
+              }
             />
           ) : block.kind === "actions" ? (
             runs.get(block.runId)?.active === false && (

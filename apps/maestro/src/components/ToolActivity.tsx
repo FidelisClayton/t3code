@@ -10,6 +10,7 @@ import {
   Terminal,
   Wrench,
 } from "lucide-react";
+import { Button } from "~/components/ui/button";
 import * as DateTime from "effect/DateTime";
 import { useState } from "react";
 
@@ -139,19 +140,19 @@ function RetryButton({ threadRef, text }: { threadRef: ThreadRef; text: string }
   const busy = sent === "sending" || sent === "sent";
   return (
     <>
-      <button
-        type="button"
+      <Button
+        variant="outline"
         disabled={busy}
         onClick={async () => {
           setSent("sending");
           const result = await sendMessage(threadRef, text);
           setSent(result.ok ? "sent" : result.error);
         }}
-        className="inline-flex shrink-0 cursor-default items-center gap-1 rounded-md px-1.5 py-0.5 font-medium text-fg outline-offset-2 ring-1 ring-line-strong focus-visible:outline-2 focus-visible:outline-ring active:opacity-70 disabled:opacity-50 [@media(hover:hover)_and_(pointer:fine)]:hover:bg-hover"
+        className="h-6 px-1.5 text-xs"
       >
         <RotateCcw className="size-3" aria-hidden />
         {sent === "sent" ? "Pedido enviado" : "Tentar de novo"}
-      </button>
+      </Button>
       {!busy && sent !== "idle" && <span className="text-del">{sent}</span>}
     </>
   );
@@ -255,7 +256,7 @@ export function ToolGroup({
         <ChevronRight className={cn("size-3 shrink-0", open && "rotate-90")} aria-hidden />
         <StateGlyph state={state} />
         <span className={cn("shrink-0 font-medium tabular-nums", running && "text-running")}>
-          {`${running ? "Trabalhando" : `Trabalhou por ${formatDuration(workMs ?? itemsMs)}`} · ${items.length} ${items.length === 1 ? "ferramenta" : "ferramentas"}`}
+          {`${running ? "" : `Trabalhou por ${formatDuration(workMs ?? itemsMs)} · `}${items.length} ${items.length === 1 ? "ferramenta" : "ferramentas"}`}
         </span>
         <span className="min-w-0 truncate text-fg-3">{summarizeTools(items)}</span>
       </button>
