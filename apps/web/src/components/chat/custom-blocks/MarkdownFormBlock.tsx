@@ -4,7 +4,7 @@ import { Button } from "../../ui/button";
 import { Input } from "../../ui/input";
 import { Label } from "../../ui/label";
 import { Select, SelectItem, SelectPopup, SelectTrigger, SelectValue } from "../../ui/select";
-import type { MarkdownFormDefinition } from "./markdownForm";
+import type { MarkdownFormDefinition } from "@t3tools/shared/markdownBlocks/markdownForm";
 
 export function MarkdownFormBlock({
   form,

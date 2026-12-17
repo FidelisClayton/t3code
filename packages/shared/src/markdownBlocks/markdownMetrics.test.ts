@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
-import { parseDiffValue, parseMarkdownMetrics } from "./markdownMetrics";
+import { parseDiffValue, parseMarkdownMetrics } from "./markdownMetrics.ts";
 
 const items = [
   { label: "Affected files", value: "482", qualifier: "regex lower bound" },

@@ -4,7 +4,10 @@ import { useGT } from "gt-react";
 import { useId, type ReactNode } from "react";
 import { cn } from "~/lib/utils";
 import { MarkdownPickedContext, useMarkdownAnswer } from "./MarkdownAnswers";
-import { nextActionsWithOther, type MarkdownNextDefinition } from "./markdownNext";
+import {
+  nextActionsWithOther,
+  type MarkdownNextDefinition,
+} from "@t3tools/shared/markdownBlocks/markdownNext";
 
 type Item = MarkdownNextDefinition["items"][number];
 

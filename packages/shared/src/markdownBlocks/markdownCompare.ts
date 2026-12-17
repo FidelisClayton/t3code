@@ -1,5 +1,5 @@
 import * as Schema from "effect/Schema";
-import { parseMarkdownChoiceHref } from "./markdownChoiceLinks";
+import { parseMarkdownChoiceHref } from "./markdownChoiceHref.ts";
 
 const text = (max: number) => Schema.String.check(Schema.isPattern(/\S/), Schema.isMaxLength(max));
 const id = Schema.String.check(Schema.isPattern(/^[A-Za-z0-9_-]{1,64}$/));

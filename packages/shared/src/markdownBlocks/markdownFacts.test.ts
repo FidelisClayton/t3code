@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
-import { factToneCounts, parseMarkdownFacts } from "./markdownFacts";
+import { factToneCounts, parseMarkdownFacts } from "./markdownFacts.ts";
 
 const facts = {
   title: "Still open",

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
-import { parseMarkdownSwatches } from "./markdownSwatches";
+import { parseMarkdownSwatches } from "./markdownSwatches.ts";
 
 const providerSwatches = {
   title: "Status palette",

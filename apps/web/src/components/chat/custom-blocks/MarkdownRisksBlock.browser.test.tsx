@@ -2,7 +2,7 @@ import { expect, it } from "vite-plus/test";
 import { render } from "../../../../test/render";
 import ChatMarkdown from "../../ChatMarkdown";
 import { MarkdownRisksBlock } from "./MarkdownRisksBlock";
-import { parseMarkdownRisks } from "./markdownRisks";
+import { parseMarkdownRisks } from "@t3tools/shared/markdownBlocks/markdownRisks";
 import "../../../index.css";
 
 it("renders risks with text labels for evidence and severity", async () => {

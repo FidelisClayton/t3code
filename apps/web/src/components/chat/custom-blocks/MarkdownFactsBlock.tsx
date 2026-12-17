@@ -32,7 +32,7 @@ import {
   type FactIcon,
   type FactTone,
   type MarkdownFactsDefinition,
-} from "./markdownFacts";
+} from "@t3tools/shared/markdownBlocks/markdownFacts";
 import { inlineMarkdown, type RenderBlockMarkdown } from "./markdownInline";
 import "./MarkdownCard.css";
 import "./MarkdownFactsBlock.css";

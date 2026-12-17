@@ -10,7 +10,7 @@ import {
 import { Badge } from "~/components/ui/badge";
 import { SharedTooltipTrigger } from "~/components/ui/shared-tooltip";
 import { inlineMarkdown, type RenderBlockMarkdown } from "./markdownInline";
-import type { MarkdownResourcesDefinition } from "./markdownResources";
+import type { MarkdownResourcesDefinition } from "@t3tools/shared/markdownBlocks/markdownResources";
 import "./MarkdownCard.css";
 import "./MarkdownDisclosure.css";
 import "./MarkdownResourcesBlock.css";

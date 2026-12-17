@@ -3,7 +3,7 @@ import { createContext, type ReactNode, type RefObject } from "react";
 import { useStableCallback } from "~/hooks/useStableCallback";
 import { toastManager } from "../../ui/toast";
 import type { ChatComposerHandle } from "../ChatComposer";
-import type { MarkdownChoiceDraftUpdate } from "./markdownChoiceDraft";
+import type { MarkdownChoiceDraftUpdate } from "@t3tools/shared/markdownBlocks/markdownChoiceDraft";
 
 export interface MarkdownChatHandlers {
   onChoiceDraftUpdate?: ((update: MarkdownChoiceDraftUpdate) => boolean) | undefined;

@@ -4,7 +4,7 @@ import {
   collectAssistantCitations,
   serializeAssistantCitation,
 } from "@t3tools/shared/assistantCitations";
-import { updateMarkdownChoiceDraft } from "./markdownChoiceDraft";
+import { updateMarkdownChoiceDraft } from "./markdownChoiceDraft.ts";
 
 const source = {
   environmentId: EnvironmentId.make("env"),

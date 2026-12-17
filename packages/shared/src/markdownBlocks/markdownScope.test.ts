@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
-import { parseMarkdownScope } from "./markdownScope";
+import { parseMarkdownScope } from "./markdownScope.ts";
 
 const scope = {
   title: "Manual scope",

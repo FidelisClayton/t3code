@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
-import { findLastMarkdownNext, parseMarkdownNext } from "./markdownNext";
+import { findLastMarkdownNext, parseMarkdownNext } from "./markdownNext.ts";
 
 const item = {
   type: "approve",

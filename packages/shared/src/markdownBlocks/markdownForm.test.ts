@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
-import { parseMarkdownForm } from "./markdownForm";
+import { parseMarkdownForm } from "./markdownForm.ts";
 
 describe("parseMarkdownForm", () => {
   it("decodes text and select fields and rejects invalid or incomplete payloads", () => {

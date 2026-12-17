@@ -17,10 +17,13 @@ import {
   type NextEntry,
   type NextMessage,
 } from "./composerNextItems";
-import { parseMarkdownChoiceHref } from "./custom-blocks/markdownChoiceLinks";
+import { parseMarkdownChoiceHref } from "@t3tools/shared/markdownBlocks/markdownChoiceHref";
 import { markdownChoiceStore } from "./custom-blocks/markdownChoiceState";
 import { useNextTypeLabels } from "./custom-blocks/MarkdownNextBlock";
-import { NEXT_OTHER_VALUE, nextActionsWithOther } from "./custom-blocks/markdownNext";
+import {
+  NEXT_OTHER_VALUE,
+  nextActionsWithOther,
+} from "@t3tools/shared/markdownBlocks/markdownNext";
 import type { MessagesTimelineRow } from "./MessagesTimeline.logic";
 
 const RETRY_MS = 1000;

@@ -384,7 +384,7 @@ import { composerCommandKeyHandler } from "./composerCommandKey";
 import { promptSuggestionToAccept, usePromptSuggestion } from "./usePromptSuggestion";
 import { useFreshSessionArmed } from "./freshSessionArms";
 import { updateComposerChoiceDraft } from "./custom-blocks/composerChoiceDraft";
-import type { MarkdownChoiceDraftUpdate } from "./custom-blocks/markdownChoiceDraft";
+import type { MarkdownChoiceDraftUpdate } from "@t3tools/shared/markdownBlocks/markdownChoiceDraft";
 
 function consumePasteAsTextShortcut(deadline: { current: number }): boolean {
   const armed = Date.now() <= deadline.current;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
-import { parseMarkdownCompare } from "./markdownCompare";
+import { parseMarkdownCompare } from "./markdownCompare.ts";
 
 const bambu = {
   title: "Choose a connection method",

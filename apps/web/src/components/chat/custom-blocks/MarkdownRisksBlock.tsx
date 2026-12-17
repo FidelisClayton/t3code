@@ -4,7 +4,7 @@ import { useGT } from "gt-react";
 
 import { cn } from "~/lib/utils";
 import { inlineMarkdown, type RenderBlockMarkdown } from "./markdownInline";
-import type { MarkdownRisksDefinition } from "./markdownRisks";
+import type { MarkdownRisksDefinition } from "@t3tools/shared/markdownBlocks/markdownRisks";
 import "./MarkdownCard.css";
 
 const severityTone = {

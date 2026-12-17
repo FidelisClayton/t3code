@@ -3,7 +3,7 @@ import { expect, it, vi } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 import { render } from "../../../../test/render";
 import ChatMarkdown from "../../ChatMarkdown";
-import type { MarkdownChoiceDraftUpdate } from "./markdownChoiceDraft";
+import type { MarkdownChoiceDraftUpdate } from "@t3tools/shared/markdownBlocks/markdownChoiceDraft";
 import { MarkdownAnswersContext } from "./MarkdownAnswers";
 import { MarkdownChatHandlersContext } from "./MarkdownChatHandlers";
 import "../../../index.css";

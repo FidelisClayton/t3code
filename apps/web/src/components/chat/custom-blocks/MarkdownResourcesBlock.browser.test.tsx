@@ -1,7 +1,7 @@
 import { expect, it } from "vite-plus/test";
 import { render } from "../../../../test/render";
 import { MarkdownResourcesBlock } from "./MarkdownResourcesBlock";
-import { parseMarkdownResources } from "./markdownResources";
+import { parseMarkdownResources } from "@t3tools/shared/markdownBlocks/markdownResources";
 import "../../../index.css";
 
 const url = (n: number) => `https://github.com/casedotco/case_portal/pull/${n}`;

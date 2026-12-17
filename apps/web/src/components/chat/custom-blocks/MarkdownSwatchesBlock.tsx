@@ -2,7 +2,7 @@
 /* oxlint-disable react/no-array-index-key -- Each immutable swatch list remounts when its source changes. */
 import { useGT } from "gt-react";
 import { inlineMarkdown, type RenderBlockMarkdown } from "./markdownInline";
-import type { MarkdownSwatchesDefinition } from "./markdownSwatches";
+import type { MarkdownSwatchesDefinition } from "@t3tools/shared/markdownBlocks/markdownSwatches";
 import "./MarkdownCard.css";
 import "./MarkdownSwatchesBlock.css";
 

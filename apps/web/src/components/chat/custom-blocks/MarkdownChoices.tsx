@@ -28,11 +28,11 @@ import { PreviewCard, PreviewCardPopup, PreviewCardTrigger } from "../../ui/prev
 import { ChoiceCommentEditor } from "./ChoiceCommentEditor";
 import { resolveAssistantCitationCommentDismissal } from "../assistantCitationCommentDismissal";
 import {
-  analyzeMarkdownChoices,
   parseMarkdownChoiceHref,
   type MarkdownChoice,
   type MarkdownChoiceSelection,
-} from "./markdownChoiceLinks";
+} from "@t3tools/shared/markdownBlocks/markdownChoiceHref";
+import { analyzeMarkdownChoices } from "./markdownChoiceLinks";
 
 import { captureAssistantTextRange } from "~/lib/assistantTextSelection";
 import {
@@ -42,8 +42,11 @@ import {
   reconcileMarkdownChoiceState,
   type MarkdownChoiceState,
 } from "./markdownChoiceState";
-import { NEXT_OTHER_VALUE } from "./markdownNext";
-import type { MarkdownChoiceDraftUpdate, MarkdownChoiceSource } from "./markdownChoiceDraft";
+import { NEXT_OTHER_VALUE } from "@t3tools/shared/markdownBlocks/markdownNext";
+import type {
+  MarkdownChoiceDraftUpdate,
+  MarkdownChoiceSource,
+} from "@t3tools/shared/markdownBlocks/markdownChoiceDraft";
 import { MarkdownChatHandlersContext } from "./MarkdownChatHandlers";
 import { MarkdownPickedContext } from "./MarkdownAnswers";
 import "./MarkdownChoices.css";

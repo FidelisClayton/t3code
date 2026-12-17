@@ -10,7 +10,7 @@ import { Badge } from "~/components/ui/badge";
 import { useQuietThreadProjection } from "~/state/entities";
 import { childThreadApprovalsAtom } from "~/state/threads";
 import { inlineMarkdown, type RenderBlockMarkdown } from "./markdownInline";
-import type { MarkdownStatusDefinition } from "./markdownStatus";
+import type { MarkdownStatusDefinition } from "@t3tools/shared/markdownBlocks/markdownStatus";
 import "./MarkdownCard.css";
 import "./MarkdownDisclosure.css";
 import "./MarkdownStatusBlock.css";

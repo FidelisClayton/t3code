@@ -4,7 +4,7 @@ import {
   serializeAssistantCitation,
   withAssistantCitationComment,
 } from "@t3tools/shared/assistantCitations";
-import type { MarkdownChoice } from "./markdownChoiceLinks";
+import type { MarkdownChoice } from "./markdownChoiceHref.ts";
 
 export type MarkdownChoiceSource = Pick<
   AssistantCitation,
@@ -59,7 +59,7 @@ export function updateMarkdownChoiceDraft(prompt: string, update: MarkdownChoice
       const displaced = choiceRows(next, update.source).filter(
         (row) => row.selected && row.key !== change.key && row.key.startsWith(`${group}/`),
       );
-      for (const row of displaced.toReversed()) {
+      for (const row of [...displaced].reverse()) {
         next = replaceChoiceRow(
           next,
           row,

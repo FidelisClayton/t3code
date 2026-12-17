@@ -1,5 +1,8 @@
 import type { RefObject } from "react";
-import { updateMarkdownChoiceDraft, type MarkdownChoiceDraftUpdate } from "./markdownChoiceDraft";
+import {
+  updateMarkdownChoiceDraft,
+  type MarkdownChoiceDraftUpdate,
+} from "@t3tools/shared/markdownBlocks/markdownChoiceDraft";
 
 /** Applies a choice update to the composer prompt; false when the composer cannot take it now. */
 export function updateComposerChoiceDraft({

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
-import { parseMarkdownRecap } from "./markdownRecap";
+import { parseMarkdownRecap } from "./markdownRecap.ts";
 
 const item = {
   label: "E-406",

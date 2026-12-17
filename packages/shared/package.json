@@ -645,6 +645,66 @@
       "types": "./src/markdownCustomFence.ts",
       "import": "./src/markdownCustomFence.ts"
     },
+    "./markdownBlocks/markdownRecap": {
+      "types": "./src/markdownBlocks/markdownRecap.ts",
+      "import": "./src/markdownBlocks/markdownRecap.ts"
+    },
+    "./markdownBlocks/markdownForm": {
+      "types": "./src/markdownBlocks/markdownForm.ts",
+      "import": "./src/markdownBlocks/markdownForm.ts"
+    },
+    "./markdownBlocks/markdownSteps": {
+      "types": "./src/markdownBlocks/markdownSteps.ts",
+      "import": "./src/markdownBlocks/markdownSteps.ts"
+    },
+    "./markdownBlocks/markdownMetrics": {
+      "types": "./src/markdownBlocks/markdownMetrics.ts",
+      "import": "./src/markdownBlocks/markdownMetrics.ts"
+    },
+    "./markdownBlocks/markdownScope": {
+      "types": "./src/markdownBlocks/markdownScope.ts",
+      "import": "./src/markdownBlocks/markdownScope.ts"
+    },
+    "./markdownBlocks/markdownRisks": {
+      "types": "./src/markdownBlocks/markdownRisks.ts",
+      "import": "./src/markdownBlocks/markdownRisks.ts"
+    },
+    "./markdownBlocks/markdownStatus": {
+      "types": "./src/markdownBlocks/markdownStatus.ts",
+      "import": "./src/markdownBlocks/markdownStatus.ts"
+    },
+    "./markdownBlocks/markdownSwatches": {
+      "types": "./src/markdownBlocks/markdownSwatches.ts",
+      "import": "./src/markdownBlocks/markdownSwatches.ts"
+    },
+    "./markdownBlocks/markdownResources": {
+      "types": "./src/markdownBlocks/markdownResources.ts",
+      "import": "./src/markdownBlocks/markdownResources.ts"
+    },
+    "./markdownBlocks/markdownFacts": {
+      "types": "./src/markdownBlocks/markdownFacts.ts",
+      "import": "./src/markdownBlocks/markdownFacts.ts"
+    },
+    "./markdownBlocks/markdownNext": {
+      "types": "./src/markdownBlocks/markdownNext.ts",
+      "import": "./src/markdownBlocks/markdownNext.ts"
+    },
+    "./markdownBlocks/markdownCompare": {
+      "types": "./src/markdownBlocks/markdownCompare.ts",
+      "import": "./src/markdownBlocks/markdownCompare.ts"
+    },
+    "./markdownBlocks/markdownChoiceDraft": {
+      "types": "./src/markdownBlocks/markdownChoiceDraft.ts",
+      "import": "./src/markdownBlocks/markdownChoiceDraft.ts"
+    },
+    "./markdownBlocks/markdownChoiceHref": {
+      "types": "./src/markdownBlocks/markdownChoiceHref.ts",
+      "import": "./src/markdownBlocks/markdownChoiceHref.ts"
+    },
+    "./markdownBlocks/markdownAnswers": {
+      "types": "./src/markdownBlocks/markdownAnswers.ts",
+      "import": "./src/markdownBlocks/markdownAnswers.ts"
+    },
     "./markdownReferences": {
       "types": "./src/markdownReferences.ts",
       "import": "./src/markdownReferences.ts"

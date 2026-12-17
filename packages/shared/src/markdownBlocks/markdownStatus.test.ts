@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
-import { parseMarkdownStatus } from "./markdownStatus";
+import { parseMarkdownStatus } from "./markdownStatus.ts";
 
 const providerStatus = {
   title: "Provider page updates",

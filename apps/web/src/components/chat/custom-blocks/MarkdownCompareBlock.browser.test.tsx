@@ -6,7 +6,10 @@ import { userEvent } from "vite-plus/test/browser";
 import { render } from "../../../../test/render";
 import { findAssistantCitationSourceAnchor } from "../../../lib/assistantTextSelection";
 import ChatMarkdown from "../../ChatMarkdown";
-import { updateMarkdownChoiceDraft, type MarkdownChoiceDraftUpdate } from "./markdownChoiceDraft";
+import {
+  updateMarkdownChoiceDraft,
+  type MarkdownChoiceDraftUpdate,
+} from "@t3tools/shared/markdownBlocks/markdownChoiceDraft";
 import { MarkdownChatHandlersContext } from "./MarkdownChatHandlers";
 import "../../../index.css";
 

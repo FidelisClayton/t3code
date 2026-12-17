@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
-import { parseMarkdownResources } from "./markdownResources";
+import { parseMarkdownResources } from "./markdownResources.ts";
 
 const url = (n: number) => `https://github.com/casedotco/case_portal/pull/${n}`;
 const fixture = {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
-import { parseMarkdownRisks } from "./markdownRisks";
+import { parseMarkdownRisks } from "./markdownRisks.ts";
 
 const risks = {
   title: "Risks to validate",

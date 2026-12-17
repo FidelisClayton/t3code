@@ -3,9 +3,12 @@ import type {
   useQuietThreadVisibleTurnItems,
   useThreadVisibleTurnItems,
 } from "../../state/entities";
-import { choiceRows } from "./custom-blocks/markdownChoiceDraft";
-import { parseMarkdownChoiceHref } from "./custom-blocks/markdownChoiceLinks";
-import { findLastMarkdownNext, type MarkdownNextDefinition } from "./custom-blocks/markdownNext";
+import { choiceRows } from "@t3tools/shared/markdownBlocks/markdownChoiceDraft";
+import { parseMarkdownChoiceHref } from "@t3tools/shared/markdownBlocks/markdownChoiceHref";
+import {
+  findLastMarkdownNext,
+  type MarkdownNextDefinition,
+} from "@t3tools/shared/markdownBlocks/markdownNext";
 
 /** Only the newest assistant messages are scanned, so a long thread stays cheap. */
 const NEXT_LOOKBACK = 30;

@@ -8,7 +8,7 @@ import { render } from "../../../../test/render";
 import "../../../index.css";
 import ChatMarkdown from "../../ChatMarkdown";
 import { MarkdownChatHandlersContext } from "./MarkdownChatHandlers";
-import { updateMarkdownChoiceDraft } from "./markdownChoiceDraft";
+import { updateMarkdownChoiceDraft } from "@t3tools/shared/markdownBlocks/markdownChoiceDraft";
 
 const details = "Compile-time extraction with macros; closest to today's msg().";
 const text = `Qual é o destino? [i18next](choice:i18n/i18next) · [Lingui](choice:i18n/lingui "${details}")`;

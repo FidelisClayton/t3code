@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
-import { parseMarkdownSteps } from "./markdownSteps";
+import { parseMarkdownSteps } from "./markdownSteps.ts";
 
 const plan = {
   title: "Execution plan",
