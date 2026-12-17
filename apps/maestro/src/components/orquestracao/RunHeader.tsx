@@ -9,8 +9,10 @@ import { formatDuration, formatPercent, formatTokens } from "~/lib/format";
 import { cn } from "~/lib/utils";
 import { environmentThreadDetails } from "~/state/atoms";
 import { interruptThread, type ThreadRef } from "~/state/commands";
+import { costLabel, summarizeCost, useThreadCost } from "~/state/cost";
 import { usePlan } from "~/state/plans";
 import { useThread } from "~/state/thread";
+import { CostTip } from "./CostTip";
 import { elapsedMs, stepNumber, toolCount } from "./runHeader";
 import { deriveThreadUsage } from "./usage";
 
@@ -23,6 +25,8 @@ export function RunHeader({ threadRef }: { threadRef: ThreadRef }) {
   const detail = useAtomValue(environmentThreadDetails.quietThreadAtom(threadRef));
   const items = useAtomValue(environmentThreadDetails.quietVisibleTurnItemsAtom(threadRef));
   const now = useNow();
+  const costResult = useThreadCost(threadRef);
+  const cost = summarizeCost(costResult);
   const [stopping, setStopping] = useState(false);
   const [error, setError] = useState<string | null>(null);
   if (summary === null) return null;
@@ -109,6 +113,12 @@ export function RunHeader({ threadRef }: { threadRef: ThreadRef }) {
                 ` · ${formatPercent(usage.usedPercentage / 100, 0)} do contexto`}
             </dd>
           </div>
+        )}
+        {cost !== null && costResult !== null && (
+          <CostTip result={costResult} className={stat}>
+            <dt>Custo</dt>
+            <dd className="m-0 text-fg-2">{costLabel(cost)}</dd>
+          </CostTip>
         )}
       </dl>
       {error !== null && (

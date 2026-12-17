@@ -24,6 +24,7 @@ export const FORK_ORCHESTRATION_V2_WS_METHODS = {
   listInstructions: "fork.listInstructions",
   readInstruction: "fork.readInstruction",
   settingsChanges: "fork.settingsChanges",
+  threadCost: "fork.threadCost",
 } as const;
 
 const MarkdownReferenceId = Schema.String.check(
@@ -96,6 +97,13 @@ export class ForkInstructionsError extends Schema.TaggedError<ForkInstructionsEr
 ) {}
 export class ForkSettingsHistoryError extends Schema.TaggedError<ForkSettingsHistoryError>()(
   "ForkSettingsHistoryError",
+  {
+    message: Schema.String,
+  },
+) {}
+
+export class ForkThreadCostError extends Schema.TaggedError<ForkThreadCostError>()(
+  "ForkThreadCostError",
   {
     message: Schema.String,
   },
@@ -214,6 +222,26 @@ export const ForkSettingsChangesResult = Schema.Struct({
 });
 export type ForkSettingsChangesResult = typeof ForkSettingsChangesResult.Type;
 
+export const ForkThreadCostInput = Schema.Struct({ threadId: ThreadId });
+export type ForkThreadCostInput = typeof ForkThreadCostInput.Type;
+export const ForkThreadCostResult = Schema.Struct({
+  models: Schema.Array(
+    Schema.Struct({
+      provider: Schema.String,
+      model: Schema.String,
+      inputTokens: NonNegativeInt,
+      outputTokens: NonNegativeInt,
+      cacheReadTokens: NonNegativeInt,
+      cacheWriteTokens: NonNegativeInt,
+      /** Absent when any of the model's usage has no rate, so a client never shows it as $0. */
+      costUsd: Schema.optional(Schema.Number),
+    }),
+  ),
+  /** Providers whose transcripts are not mapped to a thread's usage. */
+  unmappedProviders: Schema.Array(Schema.String),
+});
+export type ForkThreadCostResult = typeof ForkThreadCostResult.Type;
+
 const ForkOrchestrationV2RpcSchemas = {
   getMarkdownReference: {
     input: OrchestrationV2GetMarkdownReferenceInput,
@@ -234,6 +262,7 @@ const ForkOrchestrationV2RpcSchemas = {
   listInstructions: { input: ForkListInstructionsInput, output: ForkListInstructionsResult },
   readInstruction: { input: ForkReadInstructionInput, output: ForkReadInstructionResult },
   settingsChanges: { input: ForkSettingsChangesInput, output: ForkSettingsChangesResult },
+  threadCost: { input: ForkThreadCostInput, output: ForkThreadCostResult },
 } as const;
 
 const WsOrchestrationV2GetMarkdownReferenceRpc = Rpc.make(
@@ -305,6 +334,12 @@ const WsForkSettingsChangesRpc = Rpc.make(FORK_ORCHESTRATION_V2_WS_METHODS.setti
   error: Schema.Union([ForkSettingsHistoryError, EnvironmentAuthorizationError]),
 });
 
+const WsForkThreadCostRpc = Rpc.make(FORK_ORCHESTRATION_V2_WS_METHODS.threadCost, {
+  payload: ForkOrchestrationV2RpcSchemas.threadCost.input,
+  success: ForkOrchestrationV2RpcSchemas.threadCost.output,
+  error: Schema.Union([ForkThreadCostError, EnvironmentAuthorizationError]),
+});
+
 export const ForkOrchestrationV2Rpcs = [
   WsOrchestrationV2GetMarkdownReferenceRpc,
   WsOrchestrationV2GetCreatedThreadsRpc,
@@ -316,4 +351,5 @@ export const ForkOrchestrationV2Rpcs = [
   WsForkListInstructionsRpc,
   WsForkReadInstructionRpc,
   WsForkSettingsChangesRpc,
+  WsForkThreadCostRpc,
 ] as const;

@@ -14,6 +14,7 @@ import type {
   ForkScheduledTaskRunsInput,
   ForkScheduledTaskSkipNextInput,
   ForkSettingsChangesInput,
+  ForkThreadCostInput,
 } from "@t3tools/contracts";
 
 import { environmentPresentations, orchestrationEnvironment } from "./atoms";
@@ -93,3 +94,7 @@ export const loadSettingsChanges = (
   environmentId: EnvironmentId,
   input: ForkSettingsChangesInput,
 ) => run(fork.settingsChanges, { environmentId, input });
+
+/** Tokens and USD per model for one thread, from the provider transcripts (`fork.threadCost`). */
+export const loadThreadCost = (environmentId: EnvironmentId, input: ForkThreadCostInput) =>
+  run(fork.threadCost, { environmentId, input });

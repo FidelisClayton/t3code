@@ -46,5 +46,9 @@ export function createForkEnvironmentAtoms<R, E>(
       label: "environment-data:fork:settings-changes",
       tag: methods.settingsChanges,
     }),
+    threadCost: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:fork:thread-cost",
+      tag: methods.threadCost,
+    }),
   };
 }

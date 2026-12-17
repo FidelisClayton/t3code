@@ -11,6 +11,7 @@ import { Button } from "~/components/ui/button";
 import { formatDuration, formatPercent, formatTokens } from "~/lib/format";
 import { cn } from "~/lib/utils";
 import { navigate } from "~/router";
+import { costLabel, summarizeCost, useThreadCost } from "~/state/cost";
 import {
   useOrchestration,
   useOrchestrators,
@@ -104,6 +105,23 @@ function NodeUsage({ environmentId, node }: { environmentId: EnvironmentId; node
   );
 }
 
+/** What the thread cost, from its provider transcripts; nothing for a group or before it loads. */
+function NodeCost(props: { environmentId: EnvironmentId; node: OrchNode }) {
+  return props.node.threadId === null ? null : (
+    <ThreadCostLabel environmentId={props.environmentId} threadId={props.node.threadId} />
+  );
+}
+
+function ThreadCostLabel(props: { environmentId: EnvironmentId; threadId: string }) {
+  const result = useThreadCost({
+    environmentId: props.environmentId,
+    threadId: ThreadId.make(props.threadId),
+  });
+  const cost = summarizeCost(result);
+  if (cost === null || result === null) return null;
+  return <span className="shrink-0 tabular-nums">{costLabel(cost)}</span>;
+}
+
 const W = 196;
 const H = 72;
 const GX = 14;
@@ -142,6 +160,7 @@ function Card(props: {
       <span className="mt-1.5 flex items-center gap-2 text-[11px] text-fg-3">
         <span className="truncate">{n.model ?? ""}</span>
         <NodeUsage environmentId={props.environmentId} node={n} />
+        <NodeCost environmentId={props.environmentId} node={n} />
         <span className="ms-auto flex shrink-0 items-center gap-2 text-fg-2">
           {n.state === "waiting" && n.opens === "caixa" && (
             <span className="font-medium text-amber-ink">Responder →</span>

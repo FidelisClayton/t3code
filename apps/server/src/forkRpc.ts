@@ -11,6 +11,7 @@ import {
   type ForkScheduledTaskRunsInput,
   type ForkScheduledTaskSkipNextInput,
   type ForkSettingsChangesInput,
+  type ForkThreadCostInput,
   type OrchestrationV2GetCreatedThreadsInput,
   type OrchestrationV2GetMarkdownReferenceInput,
 } from "@t3tools/contracts";
@@ -22,6 +23,7 @@ import * as Instructions from "./fork/Instructions.ts";
 import * as ReplyDraft from "./fork/ReplyDraft.ts";
 import * as ScheduledTaskExtras from "./fork/ScheduledTaskExtras.ts";
 import * as SettingsHistory from "./fork/SettingsHistory.ts";
+import * as ThreadCost from "./fork/ThreadCost.ts";
 import * as ForkThreadQueries from "./orchestration-v2/ForkThreadQueries.ts";
 import type { ThreadManagementServiceShape } from "./orchestration-v2/ThreadManagementService.ts";
 
@@ -36,6 +38,7 @@ export const FORK_RPC_REQUIRED_SCOPES = {
   [FORK_ORCHESTRATION_V2_WS_METHODS.listInstructions]: AuthOrchestrationReadScope,
   [FORK_ORCHESTRATION_V2_WS_METHODS.readInstruction]: AuthOrchestrationReadScope,
   [FORK_ORCHESTRATION_V2_WS_METHODS.settingsChanges]: AuthOrchestrationReadScope,
+  [FORK_ORCHESTRATION_V2_WS_METHODS.threadCost]: AuthOrchestrationReadScope,
 } as const;
 
 export const FORK_RPC_AGGREGATES = {
@@ -49,6 +52,7 @@ export const FORK_RPC_AGGREGATES = {
   [FORK_ORCHESTRATION_V2_WS_METHODS.listInstructions]: "orchestration",
   [FORK_ORCHESTRATION_V2_WS_METHODS.readInstruction]: "orchestration",
   [FORK_ORCHESTRATION_V2_WS_METHODS.settingsChanges]: "orchestration",
+  [FORK_ORCHESTRATION_V2_WS_METHODS.threadCost]: "orchestration",
 } as const;
 
 export const makeForkWsHandlers = Effect.fn("forkRpc.makeForkWsHandlers")(function* (
@@ -60,6 +64,7 @@ export const makeForkWsHandlers = Effect.fn("forkRpc.makeForkWsHandlers")(functi
   const hunkApply = yield* HunkApply.HunkApply;
   const instructions = yield* Instructions.Instructions;
   const settingsHistory = yield* SettingsHistory.SettingsHistory;
+  const threadCost = yield* ThreadCost.ThreadCost;
   return {
     [FORK_ORCHESTRATION_V2_WS_METHODS.getMarkdownReference]: (
       input: OrchestrationV2GetMarkdownReferenceInput,
@@ -104,5 +109,7 @@ export const makeForkWsHandlers = Effect.fn("forkRpc.makeForkWsHandlers")(functi
       instructions.read(input),
     [FORK_ORCHESTRATION_V2_WS_METHODS.settingsChanges]: (input: ForkSettingsChangesInput) =>
       settingsHistory.list(input),
+    [FORK_ORCHESTRATION_V2_WS_METHODS.threadCost]: (input: ForkThreadCostInput) =>
+      threadCost.get(input),
   } as const;
 });

@@ -10,8 +10,10 @@ import {
   USAGE_CONTRACT_VERSION,
   type ServerSettings as ServerSettingsValue,
   type UsageProviderKind,
+  type UsageBucket,
   type UsageSource,
   type UsagePricing,
+  UsageDay,
   UsageSummary,
   type UsageSummaryInput,
   UsageReadError,
@@ -322,6 +324,10 @@ export class UsageService extends Context.Service<
   {
     readonly readSummary: (input: UsageSummaryInput) => Effect.Effect<UsageSummary, UsageReadError>;
     readonly refreshRates: Effect.Effect<UsagePricing>;
+    /** Priced usage of the given transcript session ids, read from the scan cache. */
+    readonly readSessionBuckets: (
+      sessionIds: ReadonlySet<string>,
+    ) => Effect.Effect<readonly UsageBucket[], UsageReadError>;
   }
 >()("t3/usage/UsageService") {}
 
@@ -2542,7 +2548,38 @@ export const make = Effect.gen(function* () {
     return summary;
   });
 
-  return { readSummary, refreshRates, awaitPersisted } as const;
+  const readSessionBuckets = Effect.fn("UsageService.readSessionBuckets")(function* (
+    sessionIds: ReadonlySet<string>,
+  ) {
+    const today = UsageDay.make(DateTime.formatIso(yield* DateTime.now).slice(0, 10));
+    const since = UsageDay.make("2020-01-01");
+    // Fills the scan cache; a repeat inside maxStaleMs reuses the last scan.
+    yield* readSummary({
+      timeZone: "UTC",
+      sinceDay: since,
+      untilDay: today,
+      maxStaleMs: 60_000,
+    });
+    const settings = yield* readSettings;
+    const aggregator = new UsageAggregator({
+      timeZone: "UTC",
+      sinceDay: since,
+      untilDay: today,
+      resolution: "day",
+      rates,
+      priceOverrides: createOverrideRateTable(settings.usagePriceOverrides),
+      modelAliases: resolveModelAliases(settings.usageModelAliases),
+      rateModel: (provider, model) => providerRateModels.get(provider)?.(model),
+    });
+    for (const entry of fileCache.values()) {
+      for (const record of [...entry.records, ...entry.tailRecords]) {
+        if (sessionIds.has(record.sessionId)) aggregator.add(correctedRecord(record));
+      }
+    }
+    return aggregator.finish().buckets;
+  });
+
+  return { readSummary, refreshRates, readSessionBuckets, awaitPersisted } as const;
 });
 
 const encodeRevisionPayload = Schema.encodeSync(Schema.fromJsonString(Schema.Unknown));

@@ -6,6 +6,7 @@ import * as Instructions from "./Instructions.ts";
 import * as ReplyDraft from "./ReplyDraft.ts";
 import * as ScheduledTaskExtras from "./ScheduledTaskExtras.ts";
 import * as SettingsHistory from "./SettingsHistory.ts";
+import * as ThreadCost from "./ThreadCost.ts";
 
 export const layer = Layer.mergeAll(
   ActivityFeed.layer,
@@ -14,4 +15,5 @@ export const layer = Layer.mergeAll(
   ReplyDraft.layer,
   ScheduledTaskExtras.layer,
   SettingsHistory.layer,
+  ThreadCost.layer,
 );

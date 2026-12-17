@@ -1,12 +1,14 @@
 import { useAtomValue } from "@effect/atom-react";
 import { enabledEnvironmentIds } from "@t3tools/client-runtime/state/connections";
-import type { EnvironmentId } from "@t3tools/contracts";
-import { useState } from "react";
+import { ThreadId, type EnvironmentId } from "@t3tools/contracts";
+import { useEffect, useState } from "react";
 
 import { Button } from "~/components/ui/button";
 import { formatPercent, formatTokens, formatUsd } from "~/lib/format";
 import { cn } from "~/lib/utils";
 import { environmentCatalog, serverEnvironment } from "~/state/atoms";
+import { costLabel, loadCost, summarizeCost } from "~/state/cost";
+import { useSidebar } from "~/state/shell";
 import {
   dailyCost,
   dailyModelTokens,
@@ -94,6 +96,7 @@ function UsoBody({ environmentId }: { environmentId: EnvironmentId }) {
         <ModelsCard data={daily} untilDay={lastDaysInput(now, 1).untilDay} />
         <HeatmapCard data={hourly} />
       </div>
+      <PriciestThreadsCard environmentId={environmentId} />
     </>
   );
 }
@@ -525,6 +528,77 @@ function HeatmapCard({ data }: { data: ReturnType<typeof useUsageWindow> }) {
             ))}
           </div>
         </>
+      )}
+    </section>
+  );
+}
+
+const PRICIEST_THREADS = 10;
+
+/** Costs of the 10 most recent threads, dearest first; the server prices them from provider transcripts. */
+function PriciestThreadsCard({ environmentId }: { environmentId: EnvironmentId }) {
+  const { projects } = useSidebar();
+  const recent = projects
+    .flatMap(({ threads }) => threads)
+    .filter((thread) => thread.environmentId === environmentId)
+    .toSorted((a, b) => b.latestActivityAt.localeCompare(a.latestActivityAt))
+    .slice(0, PRICIEST_THREADS);
+  const recentKey = recent.map((thread) => thread.id).join(",");
+  const [loaded, setLoaded] = useState<{
+    readonly key: string;
+    readonly costs: ReadonlyArray<Awaited<ReturnType<typeof loadCost>>>;
+  } | null>(null);
+
+  useEffect(() => {
+    let live = true;
+    const ids = recentKey === "" ? [] : recentKey.split(",");
+    void Promise.all(
+      ids.map((id) => loadCost({ environmentId, threadId: ThreadId.make(id) })),
+    ).then((costs) => {
+      if (live) setLoaded({ key: recentKey, costs });
+    });
+    return () => {
+      live = false;
+    };
+  }, [environmentId, recentKey]);
+
+  const rows =
+    loaded?.key === recentKey
+      ? recent
+          .map((thread, index) => ({ thread, result: loaded.costs[index] ?? null }))
+          .flatMap(({ thread, result }) => {
+            const cost = summarizeCost(result);
+            return cost === null || result === null ? [] : [{ thread, result, cost }];
+          })
+          .toSorted((a, b) => b.cost.usd - a.cost.usd)
+      : null;
+
+  return (
+    <section className={CARD} aria-labelledby="uso-conversas">
+      <div className="mb-3 flex items-baseline justify-between gap-2">
+        <h2 id="uso-conversas" className={CARD_TITLE}>
+          Conversas mais caras
+        </h2>
+        <span className={META}>entre as {PRICIEST_THREADS} conversas mais recentes</span>
+      </div>
+      {rows === null ? (
+        <p className="m-0 text-sm text-fg-3">Lendo os custos no servidor…</p>
+      ) : rows.length === 0 ? (
+        <p className="m-0 text-sm text-fg-3">
+          Nenhuma conversa recente com uso do Claude ou do Codex.
+        </p>
+      ) : (
+        <ul className="m-0 flex list-none flex-col p-0">
+          {rows.map(({ thread, cost }) => (
+            <li
+              key={thread.id}
+              className="flex items-baseline gap-3 border-t border-line py-1.5 text-[13px] first:border-t-0"
+            >
+              <span className="min-w-0 flex-1 truncate text-fg">{thread.title}</span>
+              <span className="shrink-0 text-fg-2 tabular-nums">{costLabel(cost)}</span>
+            </li>
+          ))}
+        </ul>
       )}
     </section>
   );
