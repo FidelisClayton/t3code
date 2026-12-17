@@ -436,3 +436,27 @@ describe("focus block", () => {
     await expect.element(screen.getByRole("button", { name: /guardado/ })).not.toBeInTheDocument();
   });
 });
+
+it("steps through requests with the stepper and filters by project", async () => {
+  mocks.entries = [
+    approvalEntry("r1", "t1", "ls"),
+    approvalEntry("r2", "t2", "pwd"),
+    {
+      ...approvalEntry("r3", "t3", "whoami"),
+      projectId: ProjectId.make("p2"),
+      projectTitle: "Tarefa B",
+    },
+  ];
+  await using screen = await render(<Caixa selected={null} />);
+  const options = () => screen.getByRole("option");
+
+  await expect.element(screen.getByText("1 / 3")).toBeVisible();
+  await screen.getByRole("button", { name: "Próximo" }).click();
+  await expect.element(screen.getByText("2 / 3")).toBeVisible();
+  await expect.element(options().nth(1)).toHaveAttribute("aria-selected", "true");
+  await screen.getByRole("button", { name: "Anterior" }).click();
+  await expect.element(screen.getByText("1 / 3")).toBeVisible();
+
+  await screen.getByRole("button", { name: /Tarefa B/ }).click();
+  await expect.element(screen.getByText("1 / 1")).toBeVisible();
+});

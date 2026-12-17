@@ -4,6 +4,8 @@ import { useEffect, useRef, useState } from "react";
 
 import { ApprovalCard } from "~/components/ApprovalCard";
 import { QuestionCard } from "~/components/QuestionCard";
+import { ItemStepper } from "~/components/ItemStepper";
+import { ProjectsPane } from "~/components/caixa/ProjectsPane";
 import { StatusGlyph } from "~/components/parts";
 import { useShortcuts } from "~/lib/keys";
 import { cn } from "~/lib/utils";
@@ -11,6 +13,11 @@ import { respondToApproval, respondToUserInput, type CommandResult } from "~/sta
 import { groupInbox, useHeldKeys, useInbox, type InboxEntry, type InboxItem } from "~/state/inbox";
 import { buildHash, navigate } from "~/router";
 import type { ThreadRef } from "~/state/thread";
+
+const SHORTCUTS = [
+  { key: "j", label: "Próximo pedido" },
+  { key: "k", label: "Pedido anterior" },
+];
 
 const NOT_RESUMABLE = "Não pode mais ser respondido";
 
@@ -311,20 +318,33 @@ export function Caixa({ selected }: { selected: ThreadRef | null }) {
     return { ok: true, value: undefined };
   }
 
+  const projectOf = (item: InboxItem) => {
+    const { environmentId, projectId } = item.members[0]!;
+    return `${environmentId}:${projectId}`;
+  };
+  const [projectFilter, setProjectFilter] = useState<string | null>(null);
+  // The filter yields to the selection: a request from another project shows everything again.
+  const scope =
+    projectFilter && (!current || projectOf(current) === projectFilter) ? projectFilter : null;
+  const shown = scope ? entries.filter((e) => projectOf(e) === scope) : entries;
+
   function move(step: number) {
-    if (entries.length === 0) return;
-    const at = current ? entries.indexOf(current) : 0;
-    setSelectedKey(entries[(at + step + entries.length) % entries.length]!.key);
+    if (shown.length === 0) return;
+    const at = current ? Math.max(0, shown.indexOf(current)) : 0;
+    setSelectedKey(shown[(at + step + shown.length) % shown.length]!.key);
     setResolvedElsewhere(false);
   }
 
-  useShortcuts((event) => {
-    if (event.ctrlKey || event.metaKey || event.altKey) return;
-    if (event.key === "j" || event.key === "ArrowDown") move(1);
-    else if (event.key === "k" || event.key === "ArrowUp") move(-1);
-    else return;
-    event.preventDefault();
-  });
+  useShortcuts(
+    (event) => {
+      if (event.ctrlKey || event.metaKey || event.altKey) return;
+      if (event.key === "j" || event.key === "ArrowDown") move(1);
+      else if (event.key === "k" || event.key === "ArrowUp") move(-1);
+      else return;
+      event.preventDefault();
+    },
+    entries.length > 1 ? SHORTCUTS : undefined,
+  );
 
   const heldToggle = held.length > 0 && (
     <button
@@ -353,19 +373,28 @@ export function Caixa({ selected }: { selected: ThreadRef | null }) {
     );
   }
 
-  const projectOf = (item: InboxItem) => {
-    const { environmentId, projectId } = item.members[0]!;
-    return `${environmentId}:${projectId}`;
-  };
   const groups = (list: InboxItem[]) =>
     [...new Set(list.map(projectOf))].map((id) => ({
       id,
       title: list.find((item) => projectOf(item) === id)!.members[0]!.projectTitle,
       items: list.filter((item) => projectOf(item) === id),
     }));
-  const live = entries.filter((e) => !isDeadItem(e) && !heldKeys.has(e.members[0]!.key));
-  const dead = entries.filter((e) => isDeadItem(e) && !heldKeys.has(e.members[0]!.key));
+
+  const live = shown.filter((e) => !isDeadItem(e) && !heldKeys.has(e.members[0]!.key));
+  const dead = shown.filter((e) => isDeadItem(e) && !heldKeys.has(e.members[0]!.key));
+  const projects = groups(entries).map((g) => ({
+    id: g.id,
+    title: g.title,
+    count: g.items.length,
+  }));
   const optionId = (item: InboxItem) => `caixa-${item.key}`;
+
+  const pickProject = (id: string | null) => {
+    setProjectFilter(id);
+    const first = id ? entries.find((e) => projectOf(e) === id) : undefined;
+    if (first) setSelectedKey(first.key);
+    setResolvedElsewhere(false);
+  };
 
   const renderGroup = (id: string, title: string, items: InboxItem[]) => (
     <div key={id} role="group" aria-labelledby={`caixa-g-${id}`}>
@@ -387,7 +416,9 @@ export function Caixa({ selected }: { selected: ThreadRef | null }) {
             }}
             className={cn(
               "flex cursor-default items-start gap-2.5 border-y border-line px-4 py-2.5",
-              item === current ? "bg-accent-wash" : "hover:bg-hover",
+              item === current
+                ? "bg-accent-wash"
+                : "[@media(hover:hover)_and_(pointer:fine)]:hover:bg-hover",
             )}
           >
             <span className="mt-1">
@@ -410,7 +441,13 @@ export function Caixa({ selected }: { selected: ThreadRef | null }) {
 
   return (
     <div className="flex h-full">
-      <div className="w-[300px] shrink-0 overflow-y-auto border-r border-line">
+      <ProjectsPane
+        projects={projects}
+        total={entries.length}
+        active={scope}
+        onPick={pickProject}
+      />
+      <div className="w-[260px] shrink-0 overflow-y-auto border-e border-line min-[900px]:w-[300px]">
         <div
           role="listbox"
           aria-label="Pedidos"
@@ -430,11 +467,19 @@ export function Caixa({ selected }: { selected: ThreadRef | null }) {
         </p>
         {current && (
           <div className="mx-auto flex max-w-[640px] flex-col gap-3">
-            <h2 className="m-0 text-[15px] font-semibold">
-              {current.members.length > 1
-                ? `${current.members.length} agentes pedem a mesma ação`
-                : current.members[0]!.threadTitle}
-            </h2>
+            <div className="flex items-start justify-between gap-3">
+              <h2 className="m-0 text-[15px] font-semibold">
+                {current.members.length > 1
+                  ? `${current.members.length} agentes pedem a mesma ação`
+                  : current.members[0]!.threadTitle}
+              </h2>
+              <ItemStepper
+                index={Math.max(0, shown.indexOf(current))}
+                count={shown.length}
+                label="pedidos"
+                onStep={move}
+              />
+            </div>
             <p className="m-0 text-xs text-fg-3">
               {current.members[0]!.projectTitle}
               {current.members.length === 1 && ` · ${current.members[0]!.model}`}
