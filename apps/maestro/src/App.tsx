@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { ConnectionBanner } from "~/components/ConnectionBanner";
 import { Inspector } from "~/components/Inspector";
 import { ResumeCard } from "~/components/ResumeCard";
+import { Shortcuts } from "~/components/Shortcuts";
 import { Sidebar } from "~/components/Sidebar";
 import { Toolbar } from "~/components/Toolbar";
 import { useShortcuts } from "~/lib/keys";
@@ -20,6 +21,8 @@ import { useProjects } from "~/state/projects";
 import { saveLastRoute, trackResume } from "~/state/resume";
 import { useSidebar } from "~/state/shell";
 import { startBrowserSupervisor } from "~/state/supervisor";
+
+const RESUME_SHORTCUT = [{ key: "Ctrl+Backspace", label: "Onde eu estava?" }];
 
 function titleOf(route: Route, projects: ReturnType<typeof useProjects>["projects"]): string {
   switch (route.name) {
@@ -88,7 +91,7 @@ export function App() {
       event.preventDefault();
       setResumeOpen(true);
     }
-  });
+  }, RESUME_SHORTCUT);
 
   return (
     <div className="flex h-full bg-window">
@@ -159,6 +162,7 @@ export function App() {
         </div>
       </div>
       <ResumeCard open={resumeOpen} onClose={() => setResumeOpen(false)} />
+      <Shortcuts />
     </div>
   );
 }

@@ -180,4 +180,47 @@ describe("Sidebar", () => {
       await page.viewport(1280, 720);
     }
   });
+
+  it("draws plan progress as a static ring and shows the now line under the title", async () => {
+    const base = view("p1", "Relatórios", ["Sem plano", "Zero", "Metade", "Cheio"]);
+    const plans = [null, 0, 1, 2].map((done) =>
+      done === null ? null : { completed: done, total: 2, current: null },
+    );
+    const withPlans = {
+      ...base,
+      agents: base.agents.map((a, i) => ({
+        ...a,
+        planProgress: plans[i]!,
+        now: i === 2 ? "Escrever testes" : "",
+      })),
+    };
+    await using screen = await render(
+      ui({
+        projects: [withPlans],
+        route: {
+          name: "project",
+          environmentId,
+          projectId: "p1" as ProjectId,
+          tab: "conversa",
+          threadId: null,
+        },
+      }),
+    );
+    const arc = (name: string) =>
+      screen
+        .getByRole("button", { name: new RegExp(name) })
+        .element()
+        .querySelector("circle[pathLength]");
+    expect(arc("Zero")).toBeNull();
+    expect(arc("Metade")?.getAttribute("stroke-dasharray")).toBe("50 100");
+    expect(arc("Cheio")?.getAttribute("stroke-dasharray")).toBe("100 100");
+    expect(arc("Sem plano")).toBeNull();
+    await expect
+      .element(screen.getByRole("button", { name: /^Trabalhando.*Sem plano/ }))
+      .toBeVisible();
+    await expect
+      .element(screen.getByRole("img", { name: "Trabalhando, 1 de 2 passos" }))
+      .toBeVisible();
+    await expect.element(screen.getByText("Escrever testes")).toBeVisible();
+  });
 });

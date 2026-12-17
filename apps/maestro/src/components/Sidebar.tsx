@@ -24,7 +24,7 @@ import { Button } from "~/components/ui/button";
 import { compareProjectTitles } from "~/lib/projectIdentity";
 import { cn } from "~/lib/utils";
 import { navigate, type Route } from "~/router";
-import type { ProjectView } from "~/state/projects";
+import type { AgentView, ProjectView } from "~/state/projects";
 import {
   ACTIVITY_WINDOWS,
   activeFilterCount,
@@ -51,6 +51,67 @@ const MORE_ENTRIES = [
 
 const row =
   "flex h-8 w-full cursor-default items-center gap-2.5 rounded-md px-2.5 text-start text-fg-2 outline-offset-0 focus-visible:outline-2 focus-visible:outline-ring active:bg-selected [@media(hover:hover)_and_(pointer:fine)]:hover:bg-hover";
+
+const RING_COLOR: Record<ThreadStatus, string> = {
+  waiting: "var(--amber)",
+  working: "var(--running)",
+  error: "var(--del)",
+  done: "var(--working)",
+  idle: "var(--stopped)",
+};
+
+/** Plan progress as a static ring in the status color; without a plan, just the status glyph. */
+export function TaskRing({
+  status,
+  plan,
+}: {
+  status: ThreadStatus;
+  plan: AgentView["planProgress"];
+}) {
+  if (!plan || plan.total <= 0) return <StatusGlyph status={status} />;
+  const done = Math.min(Math.max(plan.completed, 0), plan.total);
+  const color = RING_COLOR[status];
+  return (
+    <svg
+      width={14}
+      height={14}
+      viewBox="0 0 14 14"
+      role="img"
+      aria-label={`${STATUS_LABEL[status]}, ${done} de ${plan.total} passos`}
+      className="shrink-0 -rotate-90"
+    >
+      <circle cx="7" cy="7" r="5.5" fill="none" stroke="var(--line-strong)" strokeWidth="1.8" />
+      {done > 0 && (
+        <circle
+          cx="7"
+          cy="7"
+          r="5.5"
+          fill="none"
+          stroke={color}
+          strokeWidth="1.8"
+          strokeLinecap="round"
+          pathLength={100}
+          strokeDasharray={`${(done / plan.total) * 100} 100`}
+        />
+      )}
+    </svg>
+  );
+}
+
+/** The thread row body: ring, title and the one-line "now" under it. */
+export function TaskRowBody({ agent }: { agent: AgentView }) {
+  return (
+    <>
+      <span className="mt-[3px] flex w-3.5 shrink-0 justify-center">
+        <TaskRing status={agent.status} plan={agent.planProgress} />
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block truncate text-fg">{agent.title}</span>
+        {agent.now !== "" && <span className="block truncate text-xs text-fg-3">{agent.now}</span>}
+      </span>
+    </>
+  );
+}
 
 const includes = (text: string, query: string) => text.toLowerCase().includes(query);
 
@@ -619,7 +680,7 @@ export function Sidebar(props: {
                             <button
                               className={cn(
                                 row,
-                                "h-7",
+                                "h-auto items-start py-1",
                                 open?.threadId === agent.id && "bg-accent-wash",
                               )}
                               aria-current={open?.threadId === agent.id ? "true" : undefined}
@@ -632,8 +693,7 @@ export function Sidebar(props: {
                                 })
                               }
                             >
-                              <StatusGlyph status={agent.status} />
-                              <span className="truncate text-fg">{agent.title}</span>
+                              <TaskRowBody agent={agent} />
                             </button>
                           </li>
                         ))}

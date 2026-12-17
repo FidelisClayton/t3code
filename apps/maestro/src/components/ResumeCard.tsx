@@ -2,11 +2,13 @@ import { Dialog } from "@base-ui/react/dialog";
 import { useState, type KeyboardEvent } from "react";
 
 import { EventMark } from "~/components/parts";
+import { TaskRing } from "~/components/Sidebar";
 import { Button } from "~/components/ui/button";
 import { cn } from "~/lib/utils";
 import { navigate, parseHash } from "~/router";
 import { useInboxCount } from "~/state/inbox";
 import { useProjects } from "~/state/projects";
+import type { ThreadStatus } from "~/state/status";
 import { useResume, type SinceEntry } from "~/state/resume";
 
 const CHANGES: ReadonlyArray<{ kind: SinceEntry["change"]; one: string; many: string }> = [
@@ -14,6 +16,12 @@ const CHANGES: ReadonlyArray<{ kind: SinceEntry["change"]; one: string; many: st
   { kind: "failed", one: "com erro", many: "com erro" },
   { kind: "finished", one: "concluído", many: "concluídos" },
 ];
+
+const CHANGE_STATUS: Record<SinceEntry["change"], ThreadStatus> = {
+  waiting: "waiting",
+  failed: "error",
+  finished: "done",
+};
 
 const CLOCK = new Intl.DateTimeFormat("pt-BR", { hour: "2-digit", minute: "2-digit" });
 const hhmm = (iso: string) => CLOCK.format(Date.parse(iso));
@@ -107,19 +115,36 @@ function Card({ onClose }: { onClose: () => void }) {
                 ))}
               </div>
               <ul className="divide-y divide-line border-y border-line">
-                {shown.map((entry) => (
-                  <li
-                    key={`${entry.environmentId}/${entry.threadId}`}
-                    className="flex items-center gap-2 py-1.5"
-                  >
-                    <EventMark kind={entry.change} />
-                    <span className="min-w-0 flex-1 truncate">
-                      {entry.title}
-                      <span className="text-fg-3"> · {tarefaTitle(entry)}</span>
-                    </span>
-                    <span className="shrink-0 text-fg-3">{hhmm(entry.at)}</span>
-                  </li>
-                ))}
+                {shown.map((entry) => {
+                  const live = projects
+                    .flatMap((p) => p.agents)
+                    .find(
+                      (a) => a.environmentId === entry.environmentId && a.id === entry.threadId,
+                    );
+                  return (
+                    <li
+                      key={`${entry.environmentId}/${entry.threadId}`}
+                      className="flex items-start gap-2 py-1.5"
+                    >
+                      <span className="mt-[3px] flex w-3.5 shrink-0 justify-center">
+                        <TaskRing
+                          status={live?.status ?? CHANGE_STATUS[entry.change]}
+                          plan={live?.planProgress ?? null}
+                        />
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate">
+                          {entry.title}
+                          <span className="text-fg-3"> · {tarefaTitle(entry)}</span>
+                        </span>
+                        {live && live.now !== "" && (
+                          <span className="block truncate text-xs text-fg-3">{live.now}</span>
+                        )}
+                      </span>
+                      <span className="shrink-0 text-fg-3">{hhmm(entry.at)}</span>
+                    </li>
+                  );
+                })}
               </ul>
             </>
           )}
