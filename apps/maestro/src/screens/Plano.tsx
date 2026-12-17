@@ -1,7 +1,10 @@
 import { Check, Circle, CircleDot } from "lucide-react";
 
+import { cn } from "~/lib/utils";
 import { Markdown } from "~/components/Markdown";
 import { StatusGlyph } from "~/components/parts";
+import { RunHeader } from "~/components/orquestracao/RunHeader";
+import type { ThreadRef } from "~/state/commands";
 import type { AgentView } from "~/state/projects";
 import { usePlan } from "~/state/plans";
 
@@ -58,10 +61,23 @@ function AgentPlan({ agent }: { agent: AgentView }) {
 }
 
 /** Read-only: each agent's latest proposed plan and todo steps. */
-export function Plano({ agents }: { agents: ReadonlyArray<AgentView> }) {
+export function Plano({
+  agents,
+  threadRef,
+}: {
+  agents: ReadonlyArray<AgentView>;
+  /** The open agent; its run header is fixed above the plans. */
+  threadRef: ThreadRef | null;
+}) {
   if (agents.length === 0) return <p className="p-6 text-fg-3">Nenhum agente em andamento.</p>;
   return (
-    <div className="mx-auto min-h-0 w-full max-w-[720px] flex-1 space-y-8 overflow-y-auto px-4 py-6 shell:px-8">
+    <div
+      className={cn(
+        "mx-auto min-h-0 w-full max-w-[720px] flex-1 space-y-8 overflow-y-auto px-4 pb-6 shell:px-8",
+        threadRef === null && "pt-6",
+      )}
+    >
+      {threadRef !== null && <RunHeader threadRef={threadRef} />}
       {agents.map((agent) => (
         <AgentPlan key={agent.id} agent={agent} />
       ))}

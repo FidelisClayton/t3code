@@ -190,4 +190,23 @@ describe("Orquestracao", () => {
     pointer("pointerup", 1, 200, 200);
     pointer("pointerup", 2, 380, 200);
   });
+
+  it("switches to the timeline, remembers the choice and counts parallel agents", async () => {
+    window.localStorage.removeItem("maestro.orquestracao.view");
+    mocks.view.current = view({
+      nodes: [
+        orq,
+        node("a", { state: "working" }),
+        node("w", { state: "waiting", opens: "caixa" }),
+      ],
+    });
+    await using screen = await render(ui());
+    await expect.element(screen.getByText(/1\s+agente em paralelo/)).toBeVisible();
+    await screen.getByRole("button", { name: "Linha do tempo" }).click();
+    await expect.element(screen.getByRole("list", { name: "Linha do tempo" })).toBeVisible();
+    expect(window.localStorage.getItem("maestro.orquestracao.view")).toBe("linha");
+    await screen.getByRole("button", { name: "Parte w" }).click();
+    expect(window.location.hash).toBe("#/caixa/env/w");
+    window.localStorage.removeItem("maestro.orquestracao.view");
+  });
 });

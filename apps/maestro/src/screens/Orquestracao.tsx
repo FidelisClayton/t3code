@@ -2,7 +2,13 @@ import { ThreadId, type EnvironmentId, type ProjectId } from "@t3tools/contracts
 import { Maximize2, Minus, Plus, X } from "lucide-react";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
+import { useNow } from "~/components/painel/useNow";
+import { Timeline } from "~/components/orquestracao/Timeline";
+import { layoutTimeline, parallelCount } from "~/components/orquestracao/timeline";
+import { useThreadUsage } from "~/components/orquestracao/usage";
 import { StatusGlyph } from "~/components/parts";
+import { Button } from "~/components/ui/button";
+import { formatDuration, formatPercent, formatTokens } from "~/lib/format";
 import { cn } from "~/lib/utils";
 import { navigate } from "~/router";
 import {
@@ -63,13 +69,39 @@ function Pill({ state }: { state: NodeState }) {
   );
 }
 
-/** "menos de 1 min", "12 min", "1 h 05 min". */
-function formatDuration(ms: number | null): string {
-  if (ms === null) return "–";
-  const minutes = Math.floor(ms / 60_000);
-  if (minutes < 1) return "menos de 1 min";
-  if (minutes < 60) return `${minutes} min`;
-  return `${Math.floor(minutes / 60)} h ${String(minutes % 60).padStart(2, "0")} min`;
+const VIEW_KEY = "maestro.orquestracao.view";
+type View = "grafo" | "linha";
+
+/** localStorage can throw (blocked site data, private windows), so every access is guarded. */
+function readView(): View {
+  try {
+    return globalThis.localStorage?.getItem(VIEW_KEY) === "linha" ? "linha" : "grafo";
+  } catch {
+    return "grafo";
+  }
+}
+
+function writeView(view: View) {
+  try {
+    globalThis.localStorage.setItem(VIEW_KEY, view);
+  } catch {
+    // Storage is unavailable: the choice lasts until reload.
+  }
+}
+
+/** Tokens in context and the share of the window they fill; renders nothing before the thread loads. */
+function NodeUsage({ environmentId, node }: { environmentId: EnvironmentId; node: OrchNode }) {
+  const usage = useThreadUsage({
+    environmentId,
+    threadId: ThreadId.make(node.threadId ?? node.id),
+  });
+  if (node.threadId === null || usage === null) return null;
+  return (
+    <span className="shrink-0 tabular-nums">
+      {formatTokens(usage.usedTokens)}
+      {usage.usedPercentage !== null && ` · ${formatPercent(usage.usedPercentage / 100, 0)}`}
+    </span>
+  );
 }
 
 const W = 196;
@@ -85,6 +117,7 @@ const ctl =
   "grid size-7 pointer-coarse:size-11 cursor-default place-items-center rounded-md text-fg-2 outline-offset-2 active:scale-[0.95] motion-safe:transition-transform motion-safe:duration-150 [@media(hover:hover)_and_(pointer:fine)]:hover:bg-hover [@media(hover:hover)_and_(pointer:fine)]:hover:text-fg";
 
 function Card(props: {
+  environmentId: EnvironmentId;
   node: OrchNode;
   x: number;
   y: number;
@@ -108,7 +141,13 @@ function Card(props: {
       </span>
       <span className="mt-1.5 flex items-center gap-2 text-[11px] text-fg-3">
         <span className="truncate">{n.model ?? ""}</span>
-        <span className="ml-auto shrink-0 text-fg-2">{formatDuration(n.durationMs)}</span>
+        <NodeUsage environmentId={props.environmentId} node={n} />
+        <span className="ms-auto flex shrink-0 items-center gap-2 text-fg-2">
+          {n.state === "waiting" && n.opens === "caixa" && (
+            <span className="font-medium text-amber-ink">Responder →</span>
+          )}
+          {n.durationMs === null ? "–" : formatDuration(n.durationMs)}
+        </span>
       </span>
     </>
   );
@@ -151,6 +190,7 @@ interface Box {
 }
 
 function Graph(props: {
+  environmentId: EnvironmentId;
   nodes: ReadonlyArray<OrchNode>;
   columns: ReadonlyArray<string>;
   onOpen: (node: OrchNode) => void;
@@ -330,7 +370,15 @@ function Graph(props: {
         {nodes.map((n) => {
           const b = box[n.id];
           return b === undefined ? null : (
-            <Card key={n.id} node={n} x={b.x} y={b.y} w={b.w} onOpen={props.onOpen} />
+            <Card
+              key={n.id}
+              environmentId={props.environmentId}
+              node={n}
+              x={b.x}
+              y={b.y}
+              w={b.w}
+              onOpen={props.onOpen}
+            />
           );
         })}
       </div>
@@ -458,7 +506,10 @@ function Tree(props: {
 }) {
   const { environmentId, projectId } = props;
   const view = useOrchestration(environmentId, props.orchestratorId);
+  const [mode, setMode] = useState(readView);
+  const now = useNow();
   if (view === null) return null;
+  const parallel = parallelCount(view.nodes);
   const open = (node: OrchNode) => {
     if (node.threadId === null) return;
     const threadId = ThreadId.make(node.threadId);
@@ -468,7 +519,39 @@ function Tree(props: {
   };
   return (
     <>
-      <Graph nodes={view.nodes} columns={view.columns} onOpen={open} />
+      <div className="flex shrink-0 items-center gap-3 px-4 py-1.5">
+        <p className="m-0 text-[12px] text-fg-3 tabular-nums" aria-live="polite">
+          <span className={cn("font-medium", parallel > 0 ? "text-running" : "text-fg-2")}>
+            {parallel}
+          </span>{" "}
+          {parallel === 1 ? "agente em paralelo" : "agentes em paralelo"}
+        </p>
+        <div role="group" aria-label="Visão da orquestração" className="ms-auto flex gap-1">
+          {(["grafo", "linha"] as const).map((option) => (
+            <Button
+              key={option}
+              aria-pressed={mode === option}
+              className={cn(mode === option && "bg-hover text-fg")}
+              onClick={() => {
+                writeView(option);
+                setMode(option);
+              }}
+            >
+              {option === "grafo" ? "Grafo" : "Linha do tempo"}
+            </Button>
+          ))}
+        </div>
+      </div>
+      {mode === "linha" ? (
+        <Timeline layout={layoutTimeline(view.nodes, now)} onOpen={open} />
+      ) : (
+        <Graph
+          environmentId={environmentId}
+          nodes={view.nodes}
+          columns={view.columns}
+          onOpen={open}
+        />
+      )}
       <Events events={view.events} unavailable={view.historyUnavailable} />
     </>
   );

@@ -78,7 +78,7 @@ export function Tarefa(props: {
       />
     );
   } else if (tab === "plano") {
-    body = <Plano agents={agents} />;
+    body = <Plano agents={agents} threadRef={threadId ? { environmentId, threadId } : null} />;
   } else if (tab === "orquestracao") {
     body = (
       <Orquestracao environmentId={environmentId} projectId={projectId} orchestratorId={threadId} />
