@@ -1,6 +1,6 @@
 import type { EnvironmentId, ProjectId, ThreadId } from "@t3tools/contracts";
-import { describe, expect, it, vi } from "vite-plus/test";
-import { userEvent } from "vite-plus/test/browser";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { page, userEvent } from "vite-plus/test/browser";
 
 import { render } from "../../test/render";
 import type { ProjectView } from "~/state/projects";
@@ -50,6 +50,11 @@ function ui(over: Partial<Parameters<typeof Sidebar>[0]> = {}) {
 }
 
 describe("Sidebar", () => {
+  beforeEach(async () => {
+    localStorage.clear();
+    await page.viewport(1280, 720);
+  });
+
   it("narrows the tarefa list by tarefa or agent title", async () => {
     await using screen = await render(ui());
     await expect.element(screen.getByText("Cobrança")).toBeVisible();
@@ -145,5 +150,34 @@ describe("Sidebar", () => {
     await expect.element(screen.getByLabelText("Buscar projeto")).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole("tab", { name: /^Status/ }));
     await expect.element(screen.getByRole("checkbox", { name: "Aguardando você" })).toBeVisible();
+  });
+
+  it("names the trigger with the active count and jumps tabs with Home and End", async () => {
+    await using screen = await render(ui());
+    await userEvent.click(screen.getByRole("button", { name: "Filtros" }));
+    await userEvent.click(screen.getByRole("tab", { name: /^Projetos/ }));
+    await userEvent.keyboard("{End}");
+    await expect.element(screen.getByRole("tab", { name: /^Atividade/ })).toHaveFocus();
+    await userEvent.keyboard("{Home}");
+    await expect.element(screen.getByRole("tab", { name: /^Projetos/ })).toHaveFocus();
+    await userEvent.click(screen.getByRole("tab", { name: /^Atividade/ }));
+    await userEvent.click(screen.getByRole("radio", { name: "Última hora" }));
+    await expect
+      .element(screen.getByRole("button", { name: "Filtros, 1 ativos" }))
+      .toBeInTheDocument();
+  });
+
+  it("opens Filtros as a bottom sheet below the shell breakpoint", async () => {
+    await page.viewport(500, 800);
+    try {
+      await using screen = await render(ui());
+      await userEvent.click(screen.getByRole("button", { name: "Filtros" }));
+      const sheet = page.getByRole("dialog", { name: "Filtros" });
+      await expect.element(sheet).toBeVisible();
+      expect(document.querySelector(".sheet-y")?.getAttribute("data-open")).toBe("true");
+      await expect.element(page.getByRole("tab", { name: /^Status/ })).toBeVisible();
+    } finally {
+      await page.viewport(1280, 720);
+    }
   });
 });

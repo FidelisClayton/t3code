@@ -253,7 +253,10 @@
 @media (prefers-reduced-motion: no-preference) {
   .sheet-y,
   .sheet-x {
-    transition: transform 240ms cubic-bezier(0.23, 1, 0.32, 1);
+    /* Tailwind's translate-* utilities set `translate`, not `transform`. */
+    transition:
+      transform 240ms cubic-bezier(0.23, 1, 0.32, 1),
+      translate 240ms cubic-bezier(0.23, 1, 0.32, 1);
   }
   .scrim {
     transition: opacity 200ms cubic-bezier(0.23, 1, 0.32, 1);

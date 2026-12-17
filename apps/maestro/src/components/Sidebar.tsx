@@ -1,3 +1,4 @@
+import { Dialog } from "@base-ui/react/dialog";
 import { Popover } from "@base-ui/react/popover";
 import {
   ChevronRight,
@@ -10,7 +11,7 @@ import {
   Plus,
   Search,
 } from "lucide-react";
-import { useState } from "react";
+import { useId, useState, useSyncExternalStore, type KeyboardEvent } from "react";
 
 import { Segments, StatusGlyph } from "~/components/parts";
 import { ProjectIcon } from "~/components/ProjectIcon";
@@ -38,18 +39,22 @@ const ADD_PROJECT_COMMAND =
   "node apps/server/src/bin.ts project add <caminho> --base-dir ~/.t3/worktrees/t3code/maestro/.t3";
 
 const row =
-  "flex h-8 w-full cursor-default items-center gap-2.5 rounded-md px-2.5 text-left text-fg-2 outline-offset-0 focus-visible:outline-2 focus-visible:outline-ring [@media(hover:hover)_and_(pointer:fine)]:hover:bg-hover";
+  "flex h-8 w-full cursor-default items-center gap-2.5 rounded-md px-2.5 text-start text-fg-2 outline-offset-0 focus-visible:outline-2 focus-visible:outline-ring active:bg-selected [@media(hover:hover)_and_(pointer:fine)]:hover:bg-hover";
 
 const includes = (text: string, query: string) => text.toLowerCase().includes(query);
 
 const toggle = <T,>(list: ReadonlyArray<T>, item: T) =>
   list.includes(item) ? list.filter((x) => x !== item) : [...list, item];
 
-const heading = "mb-1 px-1 text-sm font-medium text-fg-3";
+const heading = "mbe-1 min-w-0 truncate px-1 text-sm font-medium text-fg-3";
 const option =
-  "flex h-8 cursor-default items-center gap-2 rounded-md px-1.5 text-sm text-fg-2 [@media(hover:hover)_and_(pointer:fine)]:hover:bg-hover";
+  "flex h-8 cursor-default items-center gap-2 rounded-md px-1.5 text-sm text-fg-2 active:bg-selected [@media(hover:hover)_and_(pointer:fine)]:hover:bg-hover";
 const quick =
-  "rounded px-1 text-sm text-accent-ink outline-offset-0 focus-visible:outline-2 focus-visible:outline-ring";
+  "h-6 shrink-0 whitespace-nowrap rounded px-1 text-sm text-accent-ink outline-offset-0 focus-visible:outline-2 focus-visible:outline-ring active:opacity-70 disabled:opacity-50 [@media(hover:hover)_and_(pointer:fine)]:hover:underline";
+const hint = "mbs-2 px-1 text-xs text-fg-3";
+const HINT = "Com este filtro, a barra lateral lista as sessões em vez dos projetos.";
+const triggerClass =
+  "relative flex size-8 shrink-0 cursor-default items-center justify-center rounded-md text-fg-3 outline-offset-0 focus-visible:outline-2 focus-visible:outline-ring active:scale-[0.97] motion-safe:transition-transform motion-safe:duration-150 [@media(hover:hover)_and_(pointer:fine)]:hover:bg-hover";
 
 const CATEGORIES = [
   { id: "projects", label: "Projetos", Icon: FolderOpen },
@@ -57,41 +62,361 @@ const CATEGORIES = [
   { id: "activity", label: "Atividade", Icon: Clock },
 ] as const;
 
-function FilterPopover(props: {
+type CategoryId = (typeof CATEGORIES)[number]["id"];
+
+const ACTIVITY_SHORT: Record<ActivityWindow, string | null> = {
+  any: null,
+  hour: "1 h",
+  day: "24 h",
+  week: "7 d",
+};
+
+const NARROW = "(width < 52rem)";
+
+function useNarrow() {
+  return useSyncExternalStore(
+    (notify) => {
+      const media = matchMedia(NARROW);
+      media.addEventListener("change", notify);
+      return () => media.removeEventListener("change", notify);
+    },
+    () => matchMedia(NARROW).matches,
+  );
+}
+
+/** The category tabs and their panel, shared by the popover (side rail) and the bottom sheet (segmented row). */
+function FilterContent(props: {
+  layout: "rail" | "segmented";
   projects: ReadonlyArray<ProjectView>;
   filters: SidebarFilters;
   onChange: (next: SidebarFilters) => void;
+  query: string;
+  setQuery: (query: string) => void;
+  category: CategoryId;
+  setCategory: (category: CategoryId) => void;
 }) {
-  const { projects, filters, onChange } = props;
+  const { layout, projects, filters, onChange, query, setQuery, category, setCategory } = props;
+  const rail = layout === "rail";
+  const uid = useId();
+  const tabId = (id: CategoryId) => `${uid}-tab-${id}`;
+  const panelId = `${uid}-panel`;
+  const headingId = `${uid}-heading`;
   const count = activeFilterCount(filters);
-  const [query, setQuery] = useState("");
-  const [category, setCategory] = useState<(typeof CATEGORIES)[number]["id"]>("projects");
   const badges = {
     projects: filters.hiddenProjects.length || null,
     status: filters.statuses.length || null,
-    activity: filters.activity !== "any" ? "•" : null,
+    activity: ACTIVITY_SHORT[filters.activity],
+  };
+  const badgeText = {
+    projects: `, ${filters.hiddenProjects.length} ativos`,
+    status: `, ${filters.statuses.length} ativos`,
+    activity: ", filtro ativo",
   };
   const q = query.trim().toLowerCase();
   const visible = projects
     .filter((view) => q === "" || includes(view.project.title, q))
     .toSorted((a, b) => compareProjectTitles(a.project.title, b.project.title));
   const visibleKeys = new Set(visible.map(projectKey));
-  return (
-    <Popover.Root>
-      <Popover.Trigger
-        aria-label="Filtros"
-        className="relative flex size-8 shrink-0 cursor-default items-center justify-center rounded-md text-fg-3 outline-offset-0 focus-visible:outline-2 focus-visible:outline-ring [@media(hover:hover)_and_(pointer:fine)]:hover:bg-hover"
-      >
+
+  const onTabKeyDown = (e: KeyboardEvent<HTMLElement>) => {
+    const [prev, next] = rail ? ["ArrowUp", "ArrowDown"] : ["ArrowLeft", "ArrowRight"];
+    const i = CATEGORIES.findIndex((c) => c.id === category);
+    const target =
+      e.key === prev
+        ? i - 1
+        : e.key === next
+          ? i + 1
+          : e.key === "Home"
+            ? 0
+            : e.key === "End"
+              ? CATEGORIES.length - 1
+              : null;
+    if (target === null) return;
+    e.preventDefault();
+    const nextCategory = CATEGORIES[(target + CATEGORIES.length) % CATEGORIES.length]!;
+    setCategory(nextCategory.id);
+    document.getElementById(tabId(nextCategory.id))?.focus();
+  };
+
+  const tabs = (
+    <div
+      role="tablist"
+      aria-orientation={rail ? "vertical" : "horizontal"}
+      aria-label="Categorias de filtro"
+      className={rail ? "space-y-0.5" : "grid grid-cols-3 gap-1 rounded-lg bg-hover p-1"}
+      onKeyDown={onTabKeyDown}
+    >
+      {CATEGORIES.map(({ id, label, Icon }) => {
+        const selected = id === category;
+        const badge = badges[id];
+        return (
+          <button
+            key={id}
+            id={tabId(id)}
+            type="button"
+            role="tab"
+            aria-selected={selected}
+            aria-controls={panelId}
+            tabIndex={selected ? 0 : -1}
+            onClick={() => setCategory(id)}
+            className={cn(
+              rail
+                ? row
+                : "flex h-9 min-w-0 cursor-default items-center justify-center gap-1.5 rounded-md px-2 text-fg-2 outline-offset-0 focus-visible:outline-2 focus-visible:outline-ring active:bg-selected",
+              "text-sm",
+              selected && (rail ? "bg-hover text-fg" : "bg-surface text-fg ring-1 ring-line"),
+            )}
+          >
+            <Icon className="size-4 shrink-0" aria-hidden />
+            <span className="truncate">{label}</span>
+            {badge !== null && (
+              <>
+                <span
+                  aria-hidden
+                  className="rounded-full bg-accent-wash px-1.5 text-[10px] font-semibold text-accent-ink"
+                >
+                  {badge}
+                </span>
+                <span className="sr-only">{badgeText[id]}</span>
+              </>
+            )}
+            {rail && selected && <ChevronRight className="ms-auto size-4 shrink-0" aria-hidden />}
+          </button>
+        );
+      })}
+    </div>
+  );
+
+  const clear = (
+    <button
+      type="button"
+      className={cn(quick, rail ? "mbs-2 px-1.5 text-start" : "mbs-3 self-center")}
+      disabled={count === 0}
+      onClick={() => onChange(DEFAULT_FILTERS)}
+    >
+      Limpar filtros
+    </button>
+  );
+
+  const panel = (
+    <div
+      role="tabpanel"
+      id={panelId}
+      aria-labelledby={tabId(category)}
+      className={cn(
+        "flex min-h-0 flex-col",
+        rail ? "w-[300px] p-3" : "mbs-3 flex-1 overflow-y-auto",
+      )}
+    >
+      {category === "projects" && (
+        <>
+          <div className="relative mbe-1 shrink-0">
+            <Search
+              className="pointer-events-none absolute start-2 inset-bs-1/2 size-3.5 -translate-y-1/2 text-fg-3"
+              aria-hidden
+            />
+            <input
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Escape" && query !== "") {
+                  e.stopPropagation();
+                  setQuery("");
+                }
+              }}
+              placeholder="Buscar projeto"
+              aria-label="Buscar projeto"
+              className="h-8 w-full rounded-md bg-sidebar ps-7 pe-2 text-sm text-fg outline-offset-0 ring-1 ring-line-strong placeholder:text-fg-3 focus-visible:outline-2 focus-visible:outline-ring [&::-webkit-search-cancel-button]:appearance-none"
+            />
+          </div>
+          <div className="flex shrink-0 items-center justify-between gap-2 px-1 pbe-1">
+            <span id={headingId} className="min-w-0 truncate text-sm font-medium text-fg-3">
+              Mostrar projetos
+            </span>
+            <span className="flex gap-1">
+              <button
+                type="button"
+                className={quick}
+                onClick={() =>
+                  onChange({
+                    ...filters,
+                    hiddenProjects: filters.hiddenProjects.filter((k) => !visibleKeys.has(k)),
+                  })
+                }
+              >
+                Todos
+              </button>
+              <button
+                type="button"
+                className={quick}
+                onClick={() =>
+                  onChange({
+                    ...filters,
+                    hiddenProjects: [...new Set([...filters.hiddenProjects, ...visibleKeys])],
+                  })
+                }
+              >
+                Nenhum
+              </button>
+            </span>
+          </div>
+          <div role="group" aria-labelledby={headingId} className="min-h-0 overflow-y-auto">
+            {visible.length === 0 && (
+              <p className="px-1.5 py-2 text-sm text-fg-3">Nenhum projeto encontrado</p>
+            )}
+            {visible.map((view) => {
+              const key = projectKey(view);
+              return (
+                <label key={key} className={option}>
+                  <input
+                    type="checkbox"
+                    className="size-4"
+                    checked={!filters.hiddenProjects.includes(key)}
+                    onChange={() =>
+                      onChange({ ...filters, hiddenProjects: toggle(filters.hiddenProjects, key) })
+                    }
+                  />
+                  <ProjectIcon project={view.project} />
+                  <span className="truncate">{view.project.title}</span>
+                </label>
+              );
+            })}
+          </div>
+        </>
+      )}
+      {category === "status" && (
+        <>
+          <div id={headingId} className={heading}>
+            Mostrar sessões com status
+          </div>
+          <div role="group" aria-labelledby={headingId}>
+            {(Object.keys(STATUS_LABEL) as ThreadStatus[]).map((status) => (
+              <label key={status} className={option}>
+                <input
+                  type="checkbox"
+                  className="size-4"
+                  checked={filters.statuses.includes(status)}
+                  onChange={() =>
+                    onChange({ ...filters, statuses: toggle(filters.statuses, status) })
+                  }
+                />
+                <span aria-hidden className="flex w-3 shrink-0 justify-center">
+                  <StatusGlyph status={status} />
+                </span>
+                {STATUS_LABEL[status]}
+              </label>
+            ))}
+          </div>
+          <p className={hint}>{HINT}</p>
+        </>
+      )}
+      {category === "activity" && (
+        <>
+          <div id={headingId} className={heading}>
+            Atividade recente
+          </div>
+          <div role="radiogroup" aria-labelledby={headingId}>
+            {(Object.keys(ACTIVITY_WINDOWS) as ActivityWindow[]).map((id) => (
+              <label key={id} className={option}>
+                <input
+                  type="radio"
+                  className="size-4"
+                  name={`${uid}-activity`}
+                  checked={filters.activity === id}
+                  onChange={() => onChange({ ...filters, activity: id })}
+                />
+                {ACTIVITY_WINDOWS[id].label}
+              </label>
+            ))}
+          </div>
+          <p className={hint}>{HINT}</p>
+        </>
+      )}
+    </div>
+  );
+
+  return rail ? (
+    <>
+      <div className="flex w-[170px] shrink-0 flex-col justify-between bg-surface p-2">
+        {tabs}
+        {clear}
+      </div>
+      {panel}
+    </>
+  ) : (
+    <div className="flex min-h-0 flex-1 flex-col">
+      {tabs}
+      {panel}
+      {clear}
+    </div>
+  );
+}
+
+function FilterPopover(props: {
+  projects: ReadonlyArray<ProjectView>;
+  filters: SidebarFilters;
+  onChange: (next: SidebarFilters) => void;
+}) {
+  const { filters } = props;
+  const count = activeFilterCount(filters);
+  const narrow = useNarrow();
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const [category, setCategory] = useState<CategoryId>("projects");
+  const content = (layout: "rail" | "segmented") => (
+    <FilterContent
+      {...props}
+      layout={layout}
+      query={query}
+      setQuery={setQuery}
+      category={category}
+      setCategory={setCategory}
+    />
+  );
+  const triggerProps = {
+    "aria-label": count ? `Filtros, ${count} ativos` : "Filtros",
+    className: triggerClass,
+    children: (
+      <>
         <ListFilter className="size-3.5" aria-hidden />
         {count > 0 && (
           <span
             data-testid="filter-count"
-            className="absolute -top-1 -right-1 rounded-full bg-accent-wash px-1 text-[10px] font-semibold text-accent-ink"
+            aria-hidden
+            className="absolute -inset-bs-1 -inset-e-1 rounded-full bg-accent-wash px-1 text-[10px] font-semibold text-accent-ink"
           >
             {count}
           </span>
         )}
-      </Popover.Trigger>
+      </>
+    ),
+  };
+  if (narrow) {
+    return (
+      <Dialog.Root open={open} onOpenChange={setOpen}>
+        <Dialog.Trigger {...triggerProps} />
+        <Dialog.Portal keepMounted>
+          <Dialog.Backdrop
+            className={cn(
+              "scrim fixed inset-0 z-50 bg-black/40",
+              open ? "opacity-100" : "pointer-events-none opacity-0",
+            )}
+          />
+          <Dialog.Popup
+            aria-label="Filtros"
+            data-open={open}
+            className="sheet sheet-y fixed inset-x-0 inset-be-0 z-50 flex max-h-[80dvh] translate-y-full flex-col rounded-t-xl bg-popover p-3 pbe-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[var(--shadow-pop)] ring-1 ring-line-strong data-[open=true]:translate-y-0"
+          >
+            {content("segmented")}
+          </Dialog.Popup>
+        </Dialog.Portal>
+      </Dialog.Root>
+    );
+  }
+  return (
+    <Popover.Root open={open} onOpenChange={setOpen}>
+      <Popover.Trigger {...triggerProps} />
       <Popover.Portal>
         <Popover.Positioner
           side="bottom"
@@ -102,175 +427,9 @@ function FilterPopover(props: {
         >
           <Popover.Popup
             aria-label="Filtros"
-            className="flex max-h-[460px] max-w-[calc(100vw-16px)] overflow-hidden rounded-lg bg-surface shadow-[var(--shadow-pop)] ring-1 ring-line"
+            className="flex max-h-[460px] min-h-62 max-w-[calc(100vw-16px)] overflow-clip rounded-lg bg-popover shadow-[var(--shadow-pop)] ring-1 ring-line-strong"
           >
-            <div className="flex w-[170px] shrink-0 flex-col justify-between bg-sidebar p-2">
-              <div
-                role="tablist"
-                aria-orientation="vertical"
-                aria-label="Categorias de filtro"
-                className="space-y-0.5"
-                onKeyDown={(e) => {
-                  const step = e.key === "ArrowDown" ? 1 : e.key === "ArrowUp" ? -1 : 0;
-                  if (step === 0) return;
-                  e.preventDefault();
-                  const i = CATEGORIES.findIndex((c) => c.id === category);
-                  const next = CATEGORIES[(i + step + CATEGORIES.length) % CATEGORIES.length]!;
-                  setCategory(next.id);
-                  e.currentTarget.querySelector<HTMLElement>(`#filter-tab-${next.id}`)?.focus();
-                }}
-              >
-                {CATEGORIES.map(({ id, label, Icon }) => {
-                  const selected = id === category;
-                  const badge = badges[id];
-                  return (
-                    <button
-                      key={id}
-                      id={`filter-tab-${id}`}
-                      type="button"
-                      role="tab"
-                      aria-selected={selected}
-                      aria-controls="filter-panel"
-                      tabIndex={selected ? 0 : -1}
-                      onClick={() => setCategory(id)}
-                      className={cn(row, selected && "bg-hover text-fg")}
-                    >
-                      <Icon className="size-4 shrink-0" aria-hidden />
-                      <span className="truncate">{label}</span>
-                      {badge !== null && (
-                        <span className="rounded-full bg-accent-wash px-1.5 text-[10px] font-semibold text-accent-ink">
-                          {badge}
-                        </span>
-                      )}
-                      {selected && <ChevronRight className="ml-auto size-4 shrink-0" aria-hidden />}
-                    </button>
-                  );
-                })}
-              </div>
-              <button
-                type="button"
-                className={cn(quick, "mt-2 px-1.5 py-1 text-left text-sm disabled:text-fg-3")}
-                disabled={count === 0}
-                onClick={() => onChange(DEFAULT_FILTERS)}
-              >
-                Limpar filtros
-              </button>
-            </div>
-            <div
-              role="tabpanel"
-              id="filter-panel"
-              aria-labelledby={`filter-tab-${category}`}
-              className="flex min-h-0 w-[300px] flex-col p-3"
-            >
-              {category === "projects" && (
-                <>
-                  <div className="flex items-center justify-between px-1 pb-1">
-                    <span className="text-sm font-medium text-fg-3">Mostrar projetos</span>
-                    <span className="flex gap-1">
-                      <button
-                        type="button"
-                        className={quick}
-                        onClick={() =>
-                          onChange({
-                            ...filters,
-                            hiddenProjects: filters.hiddenProjects.filter(
-                              (k) => !visibleKeys.has(k),
-                            ),
-                          })
-                        }
-                      >
-                        Todos
-                      </button>
-                      <button
-                        type="button"
-                        className={quick}
-                        onClick={() =>
-                          onChange({
-                            ...filters,
-                            hiddenProjects: [
-                              ...new Set([...filters.hiddenProjects, ...visibleKeys]),
-                            ],
-                          })
-                        }
-                      >
-                        Nenhum
-                      </button>
-                    </span>
-                  </div>
-                  <input
-                    type="search"
-                    value={query}
-                    onChange={(e) => setQuery(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === "Escape" && query !== "") {
-                        e.stopPropagation();
-                        setQuery("");
-                      }
-                    }}
-                    placeholder="Buscar projeto"
-                    aria-label="Buscar projeto"
-                    className="mb-1 h-8 w-full shrink-0 rounded-md bg-sidebar px-2 text-sm text-fg outline-offset-0 ring-1 ring-line placeholder:text-fg-3 focus-visible:outline-2 focus-visible:outline-ring"
-                  />
-                  <div className="min-h-0 overflow-y-auto">
-                    {visible.map((view) => {
-                      const key = projectKey(view);
-                      return (
-                        <label key={key} className={option}>
-                          <input
-                            type="checkbox"
-                            className="size-4"
-                            checked={!filters.hiddenProjects.includes(key)}
-                            onChange={() =>
-                              onChange({
-                                ...filters,
-                                hiddenProjects: toggle(filters.hiddenProjects, key),
-                              })
-                            }
-                          />
-                          <ProjectIcon project={view.project} />
-                          <span className="truncate">{view.project.title}</span>
-                        </label>
-                      );
-                    })}
-                  </div>
-                </>
-              )}
-              {category === "status" && (
-                <>
-                  <div className={heading}>Mostrar sessões com status</div>
-                  {(Object.keys(STATUS_LABEL) as ThreadStatus[]).map((status) => (
-                    <label key={status} className={option}>
-                      <input
-                        type="checkbox"
-                        className="size-4"
-                        checked={filters.statuses.includes(status)}
-                        onChange={() =>
-                          onChange({ ...filters, statuses: toggle(filters.statuses, status) })
-                        }
-                      />
-                      {STATUS_LABEL[status]}
-                    </label>
-                  ))}
-                </>
-              )}
-              {category === "activity" && (
-                <>
-                  <div className={heading}>Atividade recente</div>
-                  {(Object.keys(ACTIVITY_WINDOWS) as ActivityWindow[]).map((id) => (
-                    <label key={id} className={option}>
-                      <input
-                        type="radio"
-                        className="size-4"
-                        name="sidebar-activity"
-                        checked={filters.activity === id}
-                        onChange={() => onChange({ ...filters, activity: id })}
-                      />
-                      {ACTIVITY_WINDOWS[id].label}
-                    </label>
-                  ))}
-                </>
-              )}
-            </div>
+            {content("rail")}
           </Popover.Popup>
         </Popover.Positioner>
       </Popover.Portal>
@@ -373,7 +532,7 @@ export function Sidebar(props: {
               <p>Nenhuma tarefa com esses filtros</p>
               <button
                 type="button"
-                className={cn(quick, "py-1 text-sm")}
+                className={quick}
                 onClick={() => changeFilters(DEFAULT_FILTERS)}
               >
                 Limpar filtros
