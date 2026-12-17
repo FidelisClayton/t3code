@@ -104,6 +104,7 @@ export function Conversa({
           <DecisionDock
             key={`${threadRef.environmentId}:${threadRef.threadId}`}
             pending={pending}
+            threadRef={threadRef}
             taskTitle={summary?.title}
             onApprove={(requestId, decision) => respondToApproval(threadRef, requestId, decision)}
             onAnswer={(requestId, answers) => respondToUserInput(threadRef, requestId, answers)}
