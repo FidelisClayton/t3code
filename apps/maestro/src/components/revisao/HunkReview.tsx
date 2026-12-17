@@ -29,6 +29,14 @@ const COLLAPSE_OVER = 400;
 
 const DEFAULT_INSTRUCTION = "Por favor, ajuste este trecho: ";
 
+const SHORTCUTS = [
+  { key: "j", label: "Próximo trecho" },
+  { key: "k", label: "Trecho anterior" },
+  { key: "y", label: "Revisado" },
+  { key: "n", label: "Precisa de ajuste" },
+  { key: "u", label: "Desfazer marca" },
+] as const;
+
 const kbd =
   "rounded border border-line-strong px-1 font-mono text-[11px] leading-4 text-fg-2 select-none";
 
@@ -257,7 +265,7 @@ export function HunkReview(props: {
     else if (key === "u") mark(null);
     else return;
     event.preventDefault();
-  });
+  }, SHORTCUTS);
 
   useEffect(() => {
     if (focusId !== null) nodes.current.get(focusId)?.scrollIntoView({ block: "nearest" });

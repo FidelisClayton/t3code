@@ -2,8 +2,8 @@ import { Dialog } from "@base-ui/react/dialog";
 import type { EnvironmentId, ProjectId, ThreadId, VcsStatusResult } from "@t3tools/contracts";
 import { useMemo, useState } from "react";
 
-import { diffFiles } from "~/components/DiffView";
 import { HunkReview } from "~/components/revisao/HunkReview";
+import { parsePatch } from "~/lib/hunks";
 import { Button } from "~/components/ui/button";
 import { cn } from "~/lib/utils";
 import { needsDefaultBranchConfirmation, runGitAction, type ThreadRef } from "~/state/commands";
@@ -27,14 +27,24 @@ function WorkingTreeFiles(props: {
   active: boolean;
 }) {
   const { patch, error } = useWorkingTreeDiff(props.environmentId, props.cwd, true);
-  const files = props.status.workingTree.files.map((f) => ({
-    path: f.path,
-    add: f.insertions,
-    del: f.deletions,
-  }));
+  const scope = `${props.environmentId}:${props.cwd}`;
+  const statusFiles = props.status.workingTree.files;
+  const files = useMemo(() => {
+    if (patch === null) {
+      return statusFiles.map((f) => ({ path: f.path, add: f.insertions, del: f.deletions }));
+    }
+    // The patch is the truth: git status counts nothing for untracked files and lists a new folder as one entry.
+    const parsed = parsePatch(patch);
+    const known = new Set(parsed.map((f) => f.path));
+    const extra = statusFiles
+      .filter((f) => !f.path.endsWith("/") && !known.has(f.path))
+      .map((f) => ({ path: f.path, add: f.insertions, del: f.deletions }));
+    return [...parsed.map(({ path, add, del }) => ({ path, add, del })), ...extra];
+  }, [patch, statusFiles]);
   return (
     <HunkReview
-      scope={`${props.environmentId}:${props.cwd}`}
+      key={scope}
+      scope={scope}
       files={files}
       patch={patch}
       error={error}
@@ -54,7 +64,8 @@ function AgentFiles(props: { environmentId: EnvironmentId; agentId: ThreadId; ac
     last === undefined ? null : { from: 0, to: last.checkpointTurnCount },
   );
   const patch = diff?.diff ?? null;
-  const files = useMemo(() => (patch === null ? [] : diffFiles(patch)), [patch]);
+  const scope = `${props.environmentId}:agent:${props.agentId}`;
+  const files = useMemo(() => (patch === null ? [] : parsePatch(patch)), [patch]);
   if (last === undefined)
     return <p className="m-0 text-fg-3">Este agente ainda não alterou arquivos.</p>;
   if (error) return <p className="m-0 text-fg-3">{error}</p>;
@@ -63,7 +74,8 @@ function AgentFiles(props: { environmentId: EnvironmentId; agentId: ThreadId; ac
     return <p className="m-0 text-fg-3">Este agente ainda não alterou arquivos.</p>;
   return (
     <HunkReview
-      scope={`${props.environmentId}:agent:${props.agentId}`}
+      key={scope}
+      scope={scope}
       files={files}
       patch={patch}
       error={null}

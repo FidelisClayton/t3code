@@ -4,6 +4,7 @@ import { page } from "vite-plus/test/browser";
 
 import "~/styles.css";
 import { render } from "../../test/render";
+import { hunkKey, parsePatch } from "~/lib/hunks";
 import type { CheckoutGroup } from "~/state/review";
 import { Revisao } from "./Revisao";
 
@@ -154,17 +155,59 @@ describe("Revisao", () => {
   });
 
   it("keeps a file with more than 400 changed lines closed until opened", async () => {
+    const big = Array.from({ length: 401 }, (_, i) => `+line ${i}`);
+    mocks.patch.current = [
+      "diff --git a/src/a.ts b/src/a.ts",
+      "--- a/src/a.ts",
+      "+++ b/src/a.ts",
+      "@@ -0,0 +1,401 @@",
+      ...big,
+      "",
+    ].join("\n");
+    await using screen = await render(ui());
+    expect(screen.container.querySelector('[data-kind="add"]')).toBeNull();
+    await screen.getByRole("button", { name: /src\/a\.ts/ }).click();
+    await expect.element(screen.getByText("line 400")).toBeVisible();
+  });
+
+  it("counts an untracked file from its patch, not from git status", async () => {
+    mocks.patch.current = [
+      "diff --git a/src/new.ts b/src/new.ts",
+      "new file mode 100644",
+      "--- /dev/null",
+      "+++ b/src/new.ts",
+      "@@ -0,0 +1 @@",
+      "+hello",
+      "",
+    ].join("\n");
     mocks.status.current = status({
       workingTree: {
-        files: [{ path: "src/a.ts", insertions: 401, deletions: 0 }],
-        insertions: 401,
+        files: [{ path: "src/", insertions: 0, deletions: 0 }],
+        insertions: 0,
         deletions: 0,
       },
     });
     await using screen = await render(ui());
-    expect(screen.container.querySelector('[data-kind="add"]')).toBeNull();
-    await screen.getByRole("button", { name: /src\/a\.ts/ }).click();
-    await expect.element(screen.getByText("new line")).toBeVisible();
+    await expect
+      .element(screen.getByRole("button", { name: /src\/new\.ts/ }))
+      .toHaveTextContent("src/new.ts+1−0");
+    expect(screen.container.textContent).not.toContain("Sem diff de texto");
+  });
+
+  describe("marks storage", () => {
+    const key = "maestro.review.marks:env:/repo";
+    it("restores marks seeded in sessionStorage", async () => {
+      const hunk = parsePatch(PATCH)[0]!.hunks[0]!;
+      sessionStorage.setItem(key, JSON.stringify({ [hunkKey("src/a.ts", hunk)]: "ok" }));
+      await using screen = await render(ui());
+      await expect.element(screen.getByText("1 de 1 trechos revisados")).toBeVisible();
+    });
+
+    it("treats invalid JSON as no marks", async () => {
+      sessionStorage.setItem(key, "{not json");
+      await using screen = await render(ui());
+      await expect.element(screen.getByText("0 de 1 trechos revisados")).toBeVisible();
+    });
   });
 
   describe("hunk review", () => {
