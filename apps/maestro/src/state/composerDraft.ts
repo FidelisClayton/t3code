@@ -46,3 +46,11 @@ export const removeAnswerRow = (answers: string, index: number) =>
     .split("\n")
     .filter((_, i) => i !== index)
     .join("\n");
+
+/** A drafted reply goes below what the user already typed, never over it. */
+export const withDraftedReply =
+  (reply: string) =>
+  (draft: ComposerDraft): ComposerDraft => ({
+    ...draft,
+    text: draft.text.trim() ? `${draft.text.trimEnd()}\n\n${reply}` : reply,
+  });

@@ -1,11 +1,23 @@
-import { RuntimeRequestId } from "@t3tools/contracts";
+import { EnvironmentId, RuntimeRequestId, ThreadId } from "@t3tools/contracts";
 import { beforeEach, expect, it, vi } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 
 import { render } from "../../../test/render";
+import { draftKey, useComposerDraft } from "~/state/composerDraft";
 import type { PendingThreadRequests } from "~/state/thread";
 import { DecisionDock } from "./DecisionDock";
 
+const generateReplyDraft = vi.hoisted(() => vi.fn());
+// oxlint-disable-next-line t3code/no-mock-soup-in-tests -- the real call needs a live environment RPC
+vi.mock("~/state/fork", () => ({ generateReplyDraft }));
+
+const threadRef = {
+  environmentId: EnvironmentId.make("env-draft"),
+  threadId: ThreadId.make("thread-draft"),
+};
+function DraftProbe() {
+  return <output aria-label="rascunho">{useComposerDraft(draftKey(threadRef)).text}</output>;
+}
 const respondToApproval = vi.fn();
 const respondToUserInput = vi.fn();
 const dock = (value: PendingThreadRequests) => (
@@ -129,4 +141,47 @@ it("ignores held-down digits and leaves Enter to a focused button", async () => 
     .focus();
   await userEvent.keyboard("{Enter}");
   expect(respondToUserInput).not.toHaveBeenCalled();
+});
+
+it("drafts a reply into the composer without sending it", async () => {
+  let finish: (value: unknown) => void = () => {};
+  generateReplyDraft.mockReturnValue(new Promise((resolve) => (finish = resolve)));
+  await using screen = await render(
+    <>
+      <DecisionDock
+        pending={pending}
+        threadRef={threadRef}
+        onApprove={respondToApproval}
+        onAnswer={respondToUserInput}
+      />
+      <DraftProbe />
+    </>,
+  );
+
+  await screen.getByRole("button", { name: /Rascunhar resposta/ }).click();
+  await expect
+    .element(screen.getByRole("button", { name: /Rascunhando/ }))
+    .toHaveAttribute("aria-busy", "true");
+  expect(generateReplyDraft).toHaveBeenCalledWith(threadRef.environmentId, {
+    threadId: threadRef.threadId,
+  });
+
+  finish({ ok: true, value: { text: "Invalidar por chave." } });
+  await expect.element(screen.getByLabelText("rascunho")).toHaveTextContent("Invalidar por chave.");
+  expect(respondToUserInput).not.toHaveBeenCalled();
+  expect(respondToApproval).not.toHaveBeenCalled();
+});
+
+it("shows a draft error inline and registers R as the shortcut", async () => {
+  generateReplyDraft.mockResolvedValue({ ok: false, error: "Sem pedido pendente." });
+  await using screen = await render(
+    <DecisionDock
+      pending={pending}
+      threadRef={threadRef}
+      onApprove={respondToApproval}
+      onAnswer={respondToUserInput}
+    />,
+  );
+  await userEvent.keyboard("r");
+  await expect.element(screen.getByRole("alert")).toHaveTextContent("Sem pedido pendente.");
 });

@@ -1,9 +1,10 @@
 import { useState } from "react";
 
+import { ReplyDraftButton } from "~/components/ReplyDraftButton";
 import { Button } from "~/components/ui/button";
 import { useShortcuts } from "~/lib/keys";
 import { cn } from "~/lib/utils";
-import type { CommandResult } from "~/state/commands";
+import type { CommandResult, ThreadRef } from "~/state/commands";
 import {
   buildPendingUserInputAnswers,
   isPendingUserInputOptionSelected,
@@ -24,6 +25,7 @@ export function QuestionCard({
   request,
   onSubmit,
   variant = "inline",
+  threadRef,
 }: {
   request: ThreadPendingUserInput;
   onSubmit: (answers: Record<string, PendingUserInputAnswer>) => Promise<CommandResult>;
@@ -32,6 +34,8 @@ export function QuestionCard({
    * does the same without its own frame, for the decision dock.
    */
   variant?: "inline" | "page" | "dock";
+  /** Set where the reply composer for this thread is reachable: adds "Rascunhar resposta". */
+  threadRef?: ThreadRef | undefined;
 }) {
   const [index, setIndex] = useState(0);
   const [drafts, setDrafts] = useState<Record<string, PendingUserInputDraftAnswer>>({});
@@ -167,6 +171,9 @@ export function QuestionCard({
         <p role="alert" className="m-0 text-xs text-del">
           {error}
         </p>
+      )}
+      {threadRef && request.responseCapability !== "not_resumable" && (
+        <ReplyDraftButton threadRef={threadRef} />
       )}
       <div className="flex gap-2">
         {index > 0 && (

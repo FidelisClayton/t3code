@@ -5,7 +5,7 @@ import { useState } from "react";
 import { ApprovalCard } from "~/components/ApprovalCard";
 import { QuestionCard } from "~/components/QuestionCard";
 import { Button } from "~/components/ui/button";
-import type { CommandResult } from "~/state/commands";
+import type { CommandResult, ThreadRef } from "~/state/commands";
 import type { PendingThreadRequests, PendingUserInputAnswer } from "~/state/thread";
 import { dockRequestId, dockRequests } from "./decisions";
 
@@ -18,13 +18,15 @@ type ApprovalDecision = ProviderApprovalOption["decision"];
 export function DecisionDock(props: {
   pending: PendingThreadRequests;
   taskTitle?: string | undefined;
+  /** The thread the requests belong to; without it the cards offer no reply draft. */
+  threadRef?: ThreadRef | undefined;
   onApprove: (requestId: RuntimeRequestId, decision: ApprovalDecision) => Promise<CommandResult>;
   onAnswer: (
     requestId: RuntimeRequestId,
     answers: Record<string, PendingUserInputAnswer>,
   ) => Promise<CommandResult>;
 }) {
-  const { pending, taskTitle, onApprove, onAnswer } = props;
+  const { pending, taskTitle, threadRef, onApprove, onAnswer } = props;
   const requests = dockRequests(pending);
   const [index, setIndex] = useState(0);
   const [later, setLater] = useState<ReadonlySet<string>>(new Set());
@@ -98,6 +100,7 @@ export function DecisionDock(props: {
         <ApprovalCard
           key={open.approval.requestId}
           variant="dock"
+          threadRef={threadRef}
           approval={open.approval}
           onRespond={(decision) => onApprove(open.approval.requestId, decision)}
         />
@@ -105,6 +108,7 @@ export function DecisionDock(props: {
         <QuestionCard
           key={open.input.requestId}
           variant="dock"
+          threadRef={threadRef}
           request={open.input}
           onSubmit={(answers) => onAnswer(open.input.requestId, answers)}
         />
