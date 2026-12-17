@@ -16,6 +16,7 @@ import type { ReactNode } from "react";
 
 import { Compare } from "./Compare";
 import { Facts } from "./Facts";
+import { HtmlRender } from "./HtmlRender";
 import { ThreadForm } from "./Form";
 import { Invalid, Pending } from "./Invalid";
 import { Metrics } from "./Metrics";
@@ -80,7 +81,8 @@ const BLOCKS: Record<string, (source: string) => ReactNode | null> = {
     const v = parseMarkdownForm(s);
     return v && <ThreadForm form={v} />;
   },
-  // T3 registers `html render` here.
+  // Only `html render` reaches here: a plain `html` fence is not a component.
+  html: (s) => <HtmlRender source={s} />,
 };
 
 /**

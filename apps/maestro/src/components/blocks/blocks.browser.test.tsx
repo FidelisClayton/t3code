@@ -66,11 +66,17 @@ describe("custom chat blocks", () => {
     expect(screen.container.querySelector("details")?.open).toBe(false);
   });
 
-  it("keeps html render readable as code for now", async () => {
+  it("renders html render in a sandboxed frame, and plain html as code", async () => {
     await using screen = await render(
-      <Markdown text={"```html render\n<p>oi</p>\n```"} source={source()} />,
+      <Markdown
+        text={"```html render\n<p>oi</p>\n```\n\n```html\n<b>x</b>\n```"}
+        source={source()}
+      />,
     );
-    await expect.element(screen.getByText("<p>oi</p>")).toBeVisible();
+    await expect
+      .element(screen.getByLabelText("Conteúdo HTML"))
+      .toHaveAttribute("sandbox", "allow-scripts allow-forms");
+    await expect.element(screen.getByText("<b>x</b>")).toBeVisible();
   });
 
   it("registers reference titles and shows them on ref: links without rendering the fence", async () => {

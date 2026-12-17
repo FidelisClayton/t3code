@@ -28,7 +28,8 @@ export interface MarkdownSource {
 
 type CodeNode = {
   position?: { start: { offset?: number }; end: { offset?: number } };
-  data?: { meta?: string };
+  // The shared pipeline's remarkPreserveCodeMeta carries the fence meta here.
+  properties?: { dataCodeMeta?: unknown };
 };
 
 // A closing line is a fence of the same character, at least as long as the opening one.
@@ -67,7 +68,10 @@ function renderPre(
         : text.slice(start.offset, end.offset);
     const block = renderBlock({
       language,
-      meta: codeNode?.data?.meta,
+      meta:
+        typeof codeNode?.properties?.dataCodeMeta === "string"
+          ? codeNode.properties.dataCodeMeta
+          : undefined,
       code: code.replace(/\n$/, ""),
       closed: isClosedFence(raw),
       streaming: source.streaming,
