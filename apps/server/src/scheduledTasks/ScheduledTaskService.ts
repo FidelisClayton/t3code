@@ -55,6 +55,7 @@ import * as Semaphore from "effect/Semaphore";
 import * as Stream from "effect/Stream";
 import * as SqlClient from "effect/sql/SqlClient";
 
+import * as ScheduledTaskExtras from "../fork/ScheduledTaskExtras.ts";
 import * as ThreadLaunchService from "../orchestration-v2/ThreadLaunchService.ts";
 import * as ManagedProjectFolders from "../project/ManagedProjectFolders.ts";
 import * as Metrics from "../observability/Metrics.ts";
@@ -613,6 +614,7 @@ export const layer = Layer.effect(
       Effect.andThen(PubSub.publish(changesPubSub, undefined)),
       Effect.asVoid,
     );
+    ScheduledTaskExtras.registerChangeNotifier(notifyChanged);
 
     const selectAllRows = () =>
       sql<ScheduledTaskRow>`
@@ -1263,6 +1265,12 @@ export const layer = Layer.effect(
               OR (last_run_status = 'failed' AND last_run_error = ${HELD_OCCURRENCE_ERROR}))
           RETURNING task_id
         `;
+        if (updated.length > 0)
+          yield* ScheduledTaskExtras.recordRunFailure(sql, {
+            taskId,
+            startedAt: startedAtIso,
+            error,
+          });
         if (updated.length > 0 || (yield* markQueued(false))) yield* notifyChanged;
         return yield* finished;
       }
@@ -1693,6 +1701,14 @@ export const layer = Layer.effect(
             ),
           );
         if (written) yield* notifyChanged;
+        if (written)
+          yield* ScheduledTaskExtras.recordRunStart(sql, {
+            taskId: task.id,
+            startedAt: startedAtIso,
+            threadId,
+            outcome: lastRunStatus,
+            error: lastRunError,
+          });
         if (written && threadId !== null) {
           yield* watchRunOutcome(active.id, startedAtIso, threadId, messageId);
         }

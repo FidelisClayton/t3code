@@ -1,11 +1,13 @@
 import { reportedScheduledRunStatus } from "@t3tools/contracts";
 import * as DateTime from "effect/DateTime";
-import { Pause, Play } from "lucide-react";
+import { ChevronRight, FastForward, Pause, Play } from "lucide-react";
 import { useState } from "react";
 
 import { Button } from "~/components/ui/button";
 import { cn } from "~/lib/utils";
+import { buildHash } from "~/router";
 import type { CommandResult } from "~/state/commands";
+import { loadScheduledTaskRuns, skipNextScheduledRun } from "~/state/fork";
 import {
   lineMarks,
   orderSchedules,
@@ -36,6 +38,18 @@ const whenFormat = new Intl.DateTimeFormat("pt-BR", {
   hour: "2-digit",
   minute: "2-digit",
 });
+
+const OUTCOME = {
+  succeeded: { text: "Concluída", tone: "text-working" },
+  failed: { text: "Falhou", tone: "text-del" },
+} as const;
+
+type RunsResult = Awaited<ReturnType<typeof loadScheduledTaskRuns>>;
+
+const canSkip = (item: ScheduleItem) =>
+  (item.task.schedule.type === "interval" || item.task.schedule.type === "fixed_time") &&
+  item.task.enabled &&
+  item.task.nextRunAt !== null;
 
 const keyOf = (item: ScheduleItem) => `${item.environmentId}:${item.task.id}`;
 
@@ -97,17 +111,101 @@ function Line({ marks, now }: { marks: LineMarks<ScheduleItem>; now: number }) {
   );
 }
 
+function RunHistory({
+  item,
+  onLoadRuns,
+}: {
+  item: ScheduleItem;
+  onLoadRuns: typeof loadScheduledTaskRuns;
+}) {
+  const [open, setOpen] = useState(false);
+  const [result, setResult] = useState<RunsResult | null>(null);
+  const toggle = async () => {
+    const opening = !open;
+    setOpen(opening);
+    if (opening)
+      setResult(await onLoadRuns(item.environmentId, { taskId: item.task.id, limit: 20 }));
+  };
+  return (
+    <>
+      <Button
+        variant="ghost"
+        aria-expanded={open}
+        aria-label={`Histórico de ${item.task.title}`}
+        onClick={toggle}
+      >
+        <ChevronRight
+          aria-hidden
+          className="size-3.5 motion-safe:transition-transform"
+          style={open ? { rotate: "90deg" } : undefined}
+        />
+        Histórico
+      </Button>
+      {open ? (
+        <div className="basis-full text-xs">
+          {result === null ? (
+            <p role="status" className="m-0 text-fg-3">
+              Carregando…
+            </p>
+          ) : !result.ok ? (
+            <p role="alert" className="m-0 text-del">
+              {result.error}
+            </p>
+          ) : result.value.runs.length === 0 ? (
+            <p className="m-0 text-fg-3">Nenhuma execução registrada ainda.</p>
+          ) : (
+            <ul
+              aria-label={`Execuções de ${item.task.title}`}
+              className="m-0 flex list-none flex-col gap-1 p-0"
+            >
+              {result.value.runs.map((run) => {
+                const outcome = OUTCOME[run.outcome as keyof typeof OUTCOME];
+                return (
+                  <li key={run.startedAt} className="flex flex-wrap items-baseline gap-x-3">
+                    <span className="tabular-nums text-fg-2">
+                      {whenFormat.format(Date.parse(run.startedAt))}
+                    </span>
+                    <span className={outcome?.tone ?? "text-fg-2"}>
+                      {outcome?.text ?? run.outcome}
+                    </span>
+                    {run.threadId ? (
+                      <a
+                        href={buildHash({
+                          name: "thread",
+                          ref: { environmentId: item.environmentId, threadId: run.threadId },
+                        })}
+                        className="text-accent-ink underline-offset-2 [@media(hover:hover)_and_(pointer:fine)]:hover:underline focus-visible:outline-2 focus-visible:outline-accent"
+                      >
+                        Abrir conversa
+                      </a>
+                    ) : null}
+                    {run.error ? (
+                      <span className="min-w-0 truncate text-del">{run.error}</span>
+                    ) : null}
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </div>
+      ) : null}
+    </>
+  );
+}
+
 function Actions({
   item,
   busy,
   onToggle,
   onRun,
+  onSkip,
   size,
 }: {
   item: ScheduleItem;
   busy: boolean;
   onToggle: () => void;
   onRun: () => void;
+  onSkip: () => void;
   size?: "compact" | undefined;
 }) {
   const variant = size === "compact" ? "ghost" : "outline";
@@ -117,6 +215,12 @@ function Actions({
         <Play aria-hidden className="size-3.5" />
         Rodar agora
       </Button>
+      {canSkip(item) ? (
+        <Button variant={variant} disabled={busy || !item.canOperate} onClick={onSkip}>
+          <FastForward aria-hidden className="size-3.5" />
+          Pular próxima
+        </Button>
+      ) : null}
       <Button variant={variant} disabled={busy || !item.canOperate} onClick={onToggle}>
         {item.task.enabled ? (
           <Pause aria-hidden className="size-3.5" />
@@ -226,6 +330,8 @@ export function Agendamentos() {
       schedules={useSchedules()}
       onRun={runScheduleNow}
       onSetEnabled={setScheduleEnabled}
+      onSkip={skipNextScheduledRun}
+      onLoadRuns={loadScheduledTaskRuns}
     />
   );
 }
@@ -234,10 +340,14 @@ export function AgendamentosView({
   schedules: { ready, failed, items },
   onRun,
   onSetEnabled,
+  onSkip,
+  onLoadRuns,
 }: {
   schedules: SchedulesState;
   onRun: typeof runScheduleNow;
   onSetEnabled: typeof setScheduleEnabled;
+  onSkip: typeof skipNextScheduledRun;
+  onLoadRuns: typeof loadScheduledTaskRuns;
 }) {
   const now = useNow();
   const [busy, setBusy] = useState<string | null>(null);
@@ -251,15 +361,24 @@ export function AgendamentosView({
     if (!result.ok) setError(result.error);
   };
   const actionsFor = (item: ScheduleItem, size?: "compact") => (
-    <Actions
-      item={item}
-      size={size}
-      busy={busy === keyOf(item)}
-      onRun={() => act(item, () => onRun(item.environmentId, item.task.id))}
-      onToggle={() =>
-        act(item, () => onSetEnabled(item.environmentId, item.task.id, !item.task.enabled))
-      }
-    />
+    <>
+      <Actions
+        item={item}
+        size={size}
+        busy={busy === keyOf(item)}
+        onRun={() => act(item, () => onRun(item.environmentId, item.task.id))}
+        onSkip={() =>
+          act(item, async () => {
+            const result = await onSkip(item.environmentId, { taskId: item.task.id });
+            return result.ok ? { ok: true, value: undefined } : result;
+          })
+        }
+        onToggle={() =>
+          act(item, () => onSetEnabled(item.environmentId, item.task.id, !item.task.enabled))
+        }
+      />
+      <RunHistory item={item} onLoadRuns={onLoadRuns} />
+    </>
   );
 
   const ordered = orderSchedules(items);
