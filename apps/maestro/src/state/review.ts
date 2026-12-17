@@ -158,6 +158,10 @@ export interface ReviewActions {
 
 const ITEM_LABEL = { commit: "Commit", push: "Push", create_pr: "Criar PR", pr: "Ver PR" } as const;
 
+// Maestro writes its own pt-BR labels, and GT is never initialized here, so the default
+// resolver (gt-i18n's mSource) would throw. The cast is because M is a gt-i18n type Maestro does not depend on.
+const noGtLabels = (() => "") as unknown as Parameters<typeof resolveQuickAction>[4];
+
 /**
  * What the buttons do and say. Enabled state and the action come from client-runtime; every
  * word is pt-BR from gitCopy. A running agent or git action disables everything.
@@ -172,7 +176,7 @@ export function buildReviewActions(input: {
   const hasOriginRemote = status?.hasPrimaryRemote ?? false;
   const ctx = { status, busy, agentRunning, hasOriginRemote };
   const isDefaultBranch = status?.isDefaultRef ?? false;
-  const quick = resolveQuickAction(status, blocked, isDefaultBranch, hasOriginRemote);
+  const quick = resolveQuickAction(status, blocked, isDefaultBranch, hasOriginRemote, noGtLabels);
   const label =
     quick.kind === "run_pull"
       ? "Pull"
@@ -189,7 +193,7 @@ export function buildReviewActions(input: {
       disabled: quick.disabled,
       reason: quick.disabled ? gitDisabledReason("quick", ctx) : null,
     },
-    items: buildMenuItems(status, blocked, hasOriginRemote).map((item) => {
+    items: buildMenuItems(status, blocked, hasOriginRemote, noGtLabels).map((item) => {
       const gitItem: GitItem =
         item.dialogAction === "create_pr" ? "create_pr" : (item.id as GitItem);
       return {

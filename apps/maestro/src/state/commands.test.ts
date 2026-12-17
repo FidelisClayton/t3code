@@ -21,7 +21,10 @@ vi.mock("../connection/runtime", async () => {
   const Option = await import("effect/Option");
   const SecureRandom = await import("effect/crypto/SecureRandom");
   const SubscriptionRef = await import("effect/SubscriptionRef");
+  const Stream = await import("effect/Stream");
   const { Atom } = await import("effect/reactivity");
+  const { ThreadCommandQueue } = await import("@t3tools/client-runtime/state/threads");
+  const { EnvironmentShells } = await import("@t3tools/client-runtime/state/shell");
 
   const client = {
     [ORCHESTRATION_V2_WS_METHODS.dispatchCommand]: (input: Record<string, unknown>) =>
@@ -46,32 +49,45 @@ vi.mock("../connection/runtime", async () => {
     awaitingReply: Effect.succeed(false),
     closed: Effect.never,
   };
+  const makeSupervisor = Effect.gen(function* () {
+    return EnvironmentSupervisor.EnvironmentSupervisor.of({
+      target: { environmentId: "env-1", label: "Test" },
+      state: yield* SubscriptionRef.make({ ...AVAILABLE_CONNECTION_STATE, phase: "connected" }),
+      session: yield* SubscriptionRef.make(Option.some(session)),
+      prepared: yield* SubscriptionRef.make(Option.none()),
+      connect: Effect.void,
+      disconnect: Effect.void,
+      retryNow: Effect.void,
+    } as never);
+  });
   const registry = {
     run: (_environmentId: string, effect: never) =>
-      Effect.gen(function* () {
-        const supervisor = EnvironmentSupervisor.EnvironmentSupervisor.of({
-          target: { environmentId: "env-1", label: "Test" },
-          state: yield* SubscriptionRef.make({ ...AVAILABLE_CONNECTION_STATE, phase: "connected" }),
-          session: yield* SubscriptionRef.make(Option.some(session)),
-          prepared: yield* SubscriptionRef.make(Option.none()),
-          connect: Effect.void,
-          disconnect: Effect.void,
-          retryNow: Effect.void,
-        } as never);
-        return yield* Effect.provideService(
-          effect,
-          EnvironmentSupervisor.EnvironmentSupervisor,
-          supervisor,
-        );
-      }),
+      Effect.flatMap(makeSupervisor, (supervisor) =>
+        Effect.provideService(effect, EnvironmentSupervisor.EnvironmentSupervisor, supervisor),
+      ),
+    followStream: (_environmentId: string, stream: import("effect/Stream").Stream<unknown>) =>
+      Stream.unwrap(
+        Effect.map(makeSupervisor, (supervisor) =>
+          Stream.provideService(stream, EnvironmentSupervisor.EnvironmentSupervisor, supervisor),
+        ),
+      ),
   };
+  // The command queue waits for the environment's shell before it dispatches; this one has just loaded.
+  const shells = EnvironmentShells.EnvironmentShells.of({
+    changes: () => Stream.concat(Stream.make(EnvironmentShells.EMPTY_SHELL_STATE), Stream.never),
+  });
   return {
     connectionAtomRuntime: Atom.runtime(
-      Layer.mergeAll(
-        Layer.succeed(EnvironmentRegistry.EnvironmentRegistry, registry as never),
-        Layer.succeed(
-          SecureRandom.SecureRandom,
-          SecureRandom.make((size) => new Uint8Array(size)),
+      ThreadCommandQueue.layer.pipe(
+        Layer.provide(Layer.succeed(EnvironmentShells.EnvironmentShells, shells)),
+        Layer.provideMerge(
+          Layer.mergeAll(
+            Layer.succeed(EnvironmentRegistry.EnvironmentRegistry, registry as never),
+            Layer.succeed(
+              SecureRandom.SecureRandom,
+              SecureRandom.make((size) => new Uint8Array(size)),
+            ),
+          ),
         ),
       ),
     ),
