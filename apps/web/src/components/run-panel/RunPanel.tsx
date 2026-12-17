@@ -4,10 +4,13 @@ import {
   derivePendingThreadRequests,
   type PendingThreadRequests,
 } from "@t3tools/client-runtime/state/thread-requests";
-import type { EnvironmentThreadStatus } from "@t3tools/client-runtime/state/threads";
+import {
+  threadErrorText,
+  type EnvironmentThreadStatus,
+} from "@t3tools/client-runtime/state/threads";
 import type { ScopedThreadRef, RunId } from "@t3tools/contracts";
 import { Link } from "@tanstack/react-router";
-import { T, useGT } from "gt-react";
+import { T, useGT, useMessages } from "gt-react";
 import {
   Ban,
   ChevronRight,
@@ -114,6 +117,7 @@ export function RunPanel({
   onRespondInChat: () => void;
 }) {
   const gt = useGT();
+  const messages = useMessages();
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Keep the registry's family read mounted while Run is visible.
   useEffect(
     () => threadFamilies.mount(appAtomRegistry, threadRef.environmentId, threadRef.threadId),
@@ -141,7 +145,7 @@ export function RunPanel({
       model={model}
       status={status}
       connected={connected}
-      error={error}
+      error={error ? threadErrorText(error, messages) : null}
       onRespondInChat={onRespondInChat}
       historyNotice={
         created.error
@@ -438,6 +442,7 @@ function ParentDetails({
 
 function ChildDetails({ threadRef }: { threadRef: ScopedThreadRef }) {
   const gt = useGT();
+  const messages = useMessages();
   const thread = useQuietThreadProjection(threadRef);
   const status = useThreadStatus(threadRef);
   const error = useAtomValue(environmentThreadDetails.errorAtom(threadRef));
@@ -452,7 +457,10 @@ function ChildDetails({ threadRef }: { threadRef: ScopedThreadRef }) {
         <T>This child thread is no longer available.</T>
       </p>
     );
-  if (error) return <p role="alert">{gt`Could not load child activity: ${{ error }}`}</p>;
+  if (error)
+    return (
+      <p role="alert">{gt`Could not load child activity: ${{ error: threadErrorText(error, messages) }}`}</p>
+    );
   if (!thread)
     return (
       <p className={styles["run-panel-secondary"]}>

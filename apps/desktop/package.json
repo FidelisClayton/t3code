@@ -1,6 +1,6 @@
 {
   "name": "@t3tools/desktop",
-  "version": "0.1.17-nightly.20261216.6303+fidelis.1",
+  "version": "0.1.17-nightly.20261217.6360+fidelis.1",
   "private": true,
   "type": "module",
   "main": "dist-electron/boot.cjs",
