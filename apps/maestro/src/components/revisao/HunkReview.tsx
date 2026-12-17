@@ -444,8 +444,17 @@ export function HunkReview(props: {
           <Dialog.Popup className="fixed top-1/3 left-1/2 z-50 w-[26rem] max-w-[calc(100vw-2rem)] -translate-x-1/2 space-y-3 rounded-lg bg-popover p-4 shadow-[var(--shadow-pop)] ring-1 ring-line-strong">
             <Dialog.Title className="text-sm font-semibold">Reverter este trecho?</Dialog.Title>
             <Dialog.Description className="m-0 text-fg-2">
-              A edição em <span className="font-mono">{revertEntry?.path}</span> será desfeita no
-              arquivo e perdida: não há como recuperá-la depois.
+              {revertEntry?.file.status === "added" ? (
+                <>
+                  O arquivo novo <span className="font-mono">{revertEntry.path}</span> será apagado:
+                  não há como recuperá-lo depois.
+                </>
+              ) : (
+                <>
+                  A edição em <span className="font-mono">{revertEntry?.path}</span> será desfeita
+                  no arquivo e perdida: não há como recuperá-la depois.
+                </>
+              )}
             </Dialog.Description>
             <div className="flex justify-end gap-2">
               <Button className="h-8 px-3" onClick={() => setRevertEntry(null)}>
