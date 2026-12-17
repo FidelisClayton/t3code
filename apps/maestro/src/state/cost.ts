@@ -40,6 +40,16 @@ export function summarizeCost(result: ForkThreadCostResult | null): CostSummary 
   };
 }
 
+const PROVIDER_NAMES: Readonly<Record<string, string>> = { claude: "Claude", codex: "Codex" };
+
+/** Asks the user to allow the usage read the server needs; null when nothing is missing. */
+export function accessHint(result: ForkThreadCostResult | null): string | null {
+  const needed = result?.usageAccessNeeded ?? [];
+  if (needed.length === 0) return null;
+  const names = needed.map((provider) => PROVIDER_NAMES[provider] ?? provider).join(" e ");
+  return `Permita o acesso ao uso do ${names} para ver o custo`;
+}
+
 /** "US$ 1,23", "sem preço" for unpriced models only, or both when a thread mixes them. */
 export function costLabel(summary: CostSummary): string {
   if (summary.unpriced.length === 0) return formatUsd(summary.usd);

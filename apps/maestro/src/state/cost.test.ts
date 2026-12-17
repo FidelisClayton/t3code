@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { costLabel, summarizeCost } from "./cost";
+import { accessHint, costLabel, summarizeCost } from "./cost";
 
 const row = {
   provider: "claude",
@@ -28,5 +28,16 @@ describe("cost label", () => {
     });
     expect(costLabel(mixed!)).toMatch(/\+ sem preço$/);
     expect(summarizeCost({ models: [], unmappedProviders: ["opencode"] })).toBeNull();
+  });
+});
+
+describe("access hint", () => {
+  it("names the providers that need usage access and stays silent otherwise", () => {
+    const base = { models: [], unmappedProviders: [] };
+    expect(accessHint({ ...base, usageAccessNeeded: ["claude"] })).toBe(
+      "Permita o acesso ao uso do Claude para ver o custo",
+    );
+    expect(accessHint(base)).toBeNull();
+    expect(accessHint(null)).toBeNull();
   });
 });

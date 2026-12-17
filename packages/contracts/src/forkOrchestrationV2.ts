@@ -239,6 +239,8 @@ export const ForkThreadCostResult = Schema.Struct({
   ),
   /** Providers whose transcripts are not mapped to a thread's usage. */
   unmappedProviders: Schema.Array(Schema.String),
+  /** Providers of this thread whose usage history the user has not allowed T3 to read. */
+  usageAccessNeeded: Schema.optional(Schema.Array(Schema.String)),
 });
 export type ForkThreadCostResult = typeof ForkThreadCostResult.Type;
 

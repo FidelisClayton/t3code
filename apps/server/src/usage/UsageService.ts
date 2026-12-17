@@ -324,10 +324,17 @@ export class UsageService extends Context.Service<
   {
     readonly readSummary: (input: UsageSummaryInput) => Effect.Effect<UsageSummary, UsageReadError>;
     readonly refreshRates: Effect.Effect<UsagePricing>;
-    /** Priced usage of the given transcript session ids, read from the scan cache. */
+    /**
+     * Priced usage of the given transcript session ids from `sinceDay` to today, read from the scan
+     * cache. `accessRequests` lists providers whose history the user has not allowed T3 to read.
+     */
     readonly readSessionBuckets: (
       sessionIds: ReadonlySet<string>,
-    ) => Effect.Effect<readonly UsageBucket[], UsageReadError>;
+      sinceDay: UsageDay,
+    ) => Effect.Effect<
+      { readonly buckets: readonly UsageBucket[]; readonly accessRequests: readonly string[] },
+      UsageReadError
+    >;
   }
 >()("t3/usage/UsageService") {}
 
@@ -2550,11 +2557,11 @@ export const make = Effect.gen(function* () {
 
   const readSessionBuckets = Effect.fn("UsageService.readSessionBuckets")(function* (
     sessionIds: ReadonlySet<string>,
+    since: UsageDay,
   ) {
     const today = UsageDay.make(DateTime.formatIso(yield* DateTime.now).slice(0, 10));
-    const since = UsageDay.make("2020-01-01");
     // Fills the scan cache; a repeat inside maxStaleMs reuses the last scan.
-    yield* readSummary({
+    const summary = yield* readSummary({
       timeZone: "UTC",
       sinceDay: since,
       untilDay: today,
@@ -2571,12 +2578,18 @@ export const make = Effect.gen(function* () {
       modelAliases: resolveModelAliases(settings.usageModelAliases),
       rateModel: (provider, model) => providerRateModels.get(provider)?.(model),
     });
+    const asked = new Set((summary.accessRequests ?? []).map(({ provider }) => provider));
     for (const entry of fileCache.values()) {
+      // History scanned before a denial stays cached; it must not be priced again.
+      if (asked.has(entry.provider)) continue;
       for (const record of [...entry.records, ...entry.tailRecords]) {
         if (sessionIds.has(record.sessionId)) aggregator.add(correctedRecord(record));
       }
     }
-    return aggregator.finish().buckets;
+    return {
+      buckets: aggregator.finish().buckets,
+      accessRequests: [...asked],
+    };
   });
 
   return { readSummary, refreshRates, readSessionBuckets, awaitPersisted } as const;

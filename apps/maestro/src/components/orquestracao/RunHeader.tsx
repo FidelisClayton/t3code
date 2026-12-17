@@ -9,7 +9,7 @@ import { formatDuration, formatPercent, formatTokens } from "~/lib/format";
 import { cn } from "~/lib/utils";
 import { environmentThreadDetails } from "~/state/atoms";
 import { interruptThread, type ThreadRef } from "~/state/commands";
-import { costLabel, summarizeCost, useThreadCost } from "~/state/cost";
+import { accessHint, costLabel, summarizeCost, useThreadCost } from "~/state/cost";
 import { usePlan } from "~/state/plans";
 import { useThread } from "~/state/thread";
 import { CostTip } from "./CostTip";
@@ -119,6 +119,12 @@ export function RunHeader({ threadRef }: { threadRef: ThreadRef }) {
             <dt>Custo</dt>
             <dd className="m-0 text-fg-2">{costLabel(cost)}</dd>
           </CostTip>
+        )}
+        {cost === null && accessHint(costResult) !== null && (
+          <div className={stat}>
+            <dt>Custo</dt>
+            <dd className="m-0 text-fg-3">{accessHint(costResult)}</dd>
+          </div>
         )}
       </dl>
       {error !== null && (

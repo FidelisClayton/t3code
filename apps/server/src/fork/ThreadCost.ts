@@ -2,9 +2,11 @@ import {
   ForkThreadCostError,
   type ForkThreadCostInput,
   type ForkThreadCostResult,
+  UsageDay,
   type UsageBucket,
 } from "@t3tools/contracts";
 import * as Context from "effect/Context";
+import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as SqlClient from "effect/sql/SqlClient";
@@ -98,11 +100,25 @@ const make = Effect.gen(function* () {
       WHERE thread_id = ${input.threadId}
         AND json_extract(payload_json, '$.nativeThreadRef.nativeId') IS NOT NULL
     `;
+    const [thread] = yield* sql<{ createdAt: string }>`
+      SELECT created_at AS createdAt FROM orchestration_v2_projection_threads
+      WHERE thread_id = ${input.threadId}
+    `;
     const ids = new Set(
       natives.filter(({ driver }) => driver in USAGE_PROVIDER_BY_DRIVER).map((n) => n.nativeId),
     );
-    const buckets = ids.size === 0 ? [] : yield* usage.readSessionBuckets(ids);
-    return summarizeThreadCost(buckets, natives);
+    if (ids.size === 0 || thread === undefined) return summarizeThreadCost([], natives);
+    // A day of margin covers a turn that straddles midnight in another time zone.
+    const since = UsageDay.make(
+      DateTime.formatIso(
+        DateTime.subtract(DateTime.makeUnsafe(thread.createdAt), { days: 1 }),
+      ).slice(0, 10),
+    );
+    const { buckets, accessRequests } = yield* usage.readSessionBuckets(ids, since);
+    const result = summarizeThreadCost(buckets, natives);
+    const owned = new Set(natives.flatMap(({ driver }) => USAGE_PROVIDER_BY_DRIVER[driver] ?? []));
+    const needed = accessRequests.filter((provider) => owned.has(provider));
+    return needed.length === 0 ? result : { ...result, usageAccessNeeded: needed };
   }, Effect.mapError(fail));
 
   return ThreadCost.of({ get });

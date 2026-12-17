@@ -1854,6 +1854,42 @@ describe("UsageService", () => {
     }),
   );
 
+  it.effect("reads one session's usage from a start day and reports an ungranted provider", () =>
+    Effect.gen(function* () {
+      const { transcript, settings, home } = yield* setup;
+      yield* Effect.promise(() =>
+        NodeFSP.writeFile(
+          transcript,
+          claudeLine(1, 5) + claudeLine(2, 7, "claude-fable-5", "other"),
+        ),
+      );
+      yield* TestClock.setTime(Date.parse("2026-08-02T12:00:00Z"));
+      const ids = new Set(["session-1"]);
+      const claudeId = ProviderInstanceId.make("claudeAgent");
+      yield* Effect.gen(function* () {
+        const service = yield* UsageService.make;
+        const found = yield* service.readSessionBuckets(ids, UsageDay.make("2026-07-31"));
+        assert.strictEqual(totalOutputTokens(found), 5);
+        assert.deepStrictEqual(found.accessRequests, []);
+        const after = yield* service.readSessionBuckets(ids, UsageDay.make("2026-08-02"));
+        assert.strictEqual(totalOutputTokens(after), 0);
+
+        const settingsService = yield* ServerSettings.ServerSettingsService;
+        const current = yield* settingsService.getSettings;
+        const { usageAccess: _granted, ...claude } = current.providerInstances[claudeId]!;
+        yield* settingsService.updateSettings({
+          providerInstances: { ...current.providerInstances, [claudeId]: claude },
+        });
+        const asked = yield* service.readSessionBuckets(ids, UsageDay.make("2026-07-31"));
+        assert.strictEqual(totalOutputTokens(asked), 0);
+        assert.deepStrictEqual(asked.accessRequests, ["claude"]);
+      }).pipe(
+        Effect.scoped,
+        Effect.provide(layerService({ prefix: "usage-service-session-test", home, settings })),
+      );
+    }),
+  );
+
   it.effect(
     "uses explicit account settings before environment and default homes, then refreshes them",
     () =>

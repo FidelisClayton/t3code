@@ -7,7 +7,7 @@ import { Button } from "~/components/ui/button";
 import { formatPercent, formatTokens, formatUsd } from "~/lib/format";
 import { cn } from "~/lib/utils";
 import { environmentCatalog, serverEnvironment } from "~/state/atoms";
-import { costLabel, loadCost, summarizeCost } from "~/state/cost";
+import { accessHint, costLabel, loadCost, summarizeCost } from "~/state/cost";
 import { useSidebar } from "~/state/shell";
 import {
   dailyCost,
@@ -573,6 +573,11 @@ function PriciestThreadsCard({ environmentId }: { environmentId: EnvironmentId }
           .toSorted((a, b) => b.cost.usd - a.cost.usd)
       : null;
 
+  const hint =
+    loaded?.key === recentKey
+      ? (loaded.costs.map(accessHint).find((text) => text !== null) ?? null)
+      : null;
+
   return (
     <section className={CARD} aria-labelledby="uso-conversas">
       <div className="mb-3 flex items-baseline justify-between gap-2">
@@ -583,6 +588,8 @@ function PriciestThreadsCard({ environmentId }: { environmentId: EnvironmentId }
       </div>
       {rows === null ? (
         <p className="m-0 text-sm text-fg-3">Lendo os custos no servidor…</p>
+      ) : rows.length === 0 && hint !== null ? (
+        <p className="m-0 text-sm text-fg-3">{hint}</p>
       ) : rows.length === 0 ? (
         <p className="m-0 text-sm text-fg-3">
           Nenhuma conversa recente com uso do Claude ou do Codex.
