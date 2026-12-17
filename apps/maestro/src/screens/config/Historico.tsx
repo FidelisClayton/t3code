@@ -1,3 +1,131 @@
+import { useAtomValue } from "@effect/atom-react";
+import { enabledEnvironmentIds } from "@t3tools/client-runtime/state/connections";
+import type { ForkSettingsChangesResult } from "@t3tools/contracts";
+import { useEffect, useState } from "react";
+
+import { environmentCatalog } from "~/state/atoms";
+import { loadSettingsChanges } from "~/state/fork";
+import { Card, Chip, PageHead } from "./ui";
+
+type Change = ForkSettingsChangesResult["changes"][number];
+
+const when = new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeStyle: "medium" });
+
+/** One save writes one row per key with the same time and session; show them as one entry. */
+const groupBySave = (changes: ReadonlyArray<Change>) => {
+  const saves: Array<{ id: string; at: string; who: string; changes: Array<Change> }> = [];
+  for (const change of changes) {
+    const last = saves.at(-1);
+    if (last?.at === change.at && last.id === (change.sessionId ?? "")) last.changes.push(change);
+    else
+      saves.push({
+        id: change.sessionId ?? "",
+        at: change.at,
+        who: change.subject ?? "Desconhecido",
+        changes: [change],
+      });
+  }
+  return saves;
+};
+
+function Values({ changes }: { changes: ReadonlyArray<Change> }) {
+  const stored = changes.filter((change) => change.newValue !== null);
+  if (stored.length === 0) return null;
+  return (
+    <dl className="m-0 mbs-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-xs">
+      {stored.map((change) => (
+        <div key={change.key} className="contents">
+          <dt className="text-fg-3">{change.key}</dt>
+          <dd className="m-0 min-w-0 break-words font-mono text-fg-2">
+            {JSON.stringify(change.newValue)}
+          </dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
 export function Historico() {
-  return <h1 className="text-[15px] font-semibold text-fg">Histórico de ajustes</h1>;
+  const catalog = useAtomValue(environmentCatalog.catalogValueAtom);
+  const environmentId = enabledEnvironmentIds(catalog).next().value ?? null;
+  const [state, setState] = useState<
+    | { status: "loading" }
+    | { status: "error"; message: string }
+    | { status: "ok"; changes: ReadonlyArray<Change> }
+  >({ status: "loading" });
+
+  useEffect(() => {
+    if (environmentId === null) return;
+    let current = true;
+    void loadSettingsChanges(environmentId, { limit: 200 }).then((result) => {
+      if (!current) return;
+      setState(
+        result.ok
+          ? { status: "ok", changes: result.value.changes }
+          : { status: "error", message: result.error },
+      );
+    });
+    return () => {
+      current = false;
+    };
+  }, [environmentId]);
+
+  const saves = state.status === "ok" ? groupBySave(state.changes) : [];
+
+  return (
+    <section className="flex max-w-2xl flex-col gap-4 p-6" aria-labelledby="historico-titulo">
+      <PageHead
+        title="Histórico de ajustes"
+        lead="Quem mudou as configurações do servidor e quando. Valores sensíveis nunca são guardados."
+      />
+      {environmentId === null ? (
+        <p className="m-0 text-sm text-fg-2">Nenhum servidor pareado.</p>
+      ) : state.status === "loading" ? (
+        <p className="m-0 text-sm text-fg-3" role="status">
+          Carregando…
+        </p>
+      ) : state.status === "error" ? (
+        <p className="m-0 text-sm text-del" role="alert">
+          {state.message}
+        </p>
+      ) : saves.length === 0 ? (
+        <p className="m-0 text-sm text-fg-2">Nenhum ajuste registrado ainda.</p>
+      ) : (
+        <Card>
+          <ol className="m-0 list-none p-0" aria-label="Ajustes">
+            {saves.map((save, index) => (
+              <li
+                key={`${save.at}-${save.id}`}
+                className="border-bs border-line px-3.5 py-2.5 first:border-bs-0"
+              >
+                <div className="flex items-baseline justify-between gap-3">
+                  <span className="truncate text-[13px] font-medium text-fg">{save.who}</span>
+                  <time dateTime={save.at} className="text-xs tabular-nums text-fg-3">
+                    {when.format(Date.parse(save.at))}
+                  </time>
+                </div>
+                <div className="mbs-1.5 flex flex-wrap gap-1">
+                  {save.changes.map((change) => (
+                    <Chip key={change.key} tone={index === 0 ? "info" : "neutral"}>
+                      {change.key}
+                    </Chip>
+                  ))}
+                </div>
+                {index === 0 ? (
+                  <Values changes={save.changes} />
+                ) : save.changes.some((change) => change.newValue !== null) ? (
+                  <details className="mbs-1.5 text-xs text-fg-3">
+                    <summary className="w-fit cursor-pointer rounded-sm outline-offset-2 focus-visible:outline-2 focus-visible:outline-ring active:opacity-80">
+                      Ver valores
+                    </summary>
+                    <Values changes={save.changes} />
+                  </details>
+                ) : null}
+              </li>
+            ))}
+          </ol>
+        </Card>
+      )}
+    </section>
+  );
 }
