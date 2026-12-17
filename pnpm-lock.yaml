@@ -616,7 +616,7 @@ importers:
         version: 5.3.0
       '@pierre/diffs':
         specifier: 1.7.0-beta.4
-        version: 1.7.0-beta.4(patch_hash=4a3b0ade235b33e36d889a3839aa1e844b443e9e3f4b51aa585d4b9824460f30)(@shikijs/themes@4.6.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
+        version: 1.7.0-beta.4(patch_hash=5eae399aa4f300d5c757e3bb1a3d17bb2425f338aafcd71f21cfe34cb5e63389)(@shikijs/themes@4.6.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
       '@t3tools/client-runtime':
         specifier: workspace:*
         version: link:../../packages/client-runtime
@@ -652,7 +652,7 @@ importers:
         version: 11.1.2
       sugar-high:
         specifier: ^2.7.0
-        version: 2.7.0
+        version: 2.8.0
       tailwind-merge:
         specifier: ^3.4.0
         version: 3.6.0
@@ -14317,8 +14317,8 @@ packages:
     engines: {node: '>=16 || 14 >=14.17'}
     hasBin: true
 
-  sugar-high@2.7.0:
-    resolution: {integrity: sha512-N9Ed+lQ3lvmWVKf+TBXgp5p2Lfwqx8VIInD8K1BvWvkyLuEZ7mjPB2KFa5vuAs71T4P16hAcI4343Y3pD0zddw==}
+  sugar-high@2.8.0:
+    resolution: {integrity: sha512-tiuB19ISlqfAO0JiggnCuWhOC+IrB6Mh6bSTXY+BXQ42hGU8ArqSp+vNkC+lH0VrhyoW4c6dSJShbE94LOHoSg==}
 
   sumchecker@3.0.1:
     resolution: {integrity: sha512-MvjXzkz/BOfyVDkG0oFOtBxHX2u3gKbMHIF/dXblZsgD3BWOFLmHovIpZY7BykJdAjcqRCBi1WYBNdEC9yI7vg==}
@@ -27672,7 +27672,7 @@ snapshots:
       tinyglobby: 0.2.17
       ts-interface-checker: 0.1.13
 
-  sugar-high@2.7.0: {}
+  sugar-high@2.8.0: {}
 
   sumchecker@3.0.1(supports-color@8.1.1):
     dependencies:
