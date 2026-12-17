@@ -7,7 +7,7 @@ import { T, useGT } from "gt-react";
 import { buildThreadRouteParams } from "../../../threadRoutes";
 import { inlineMarkdown, type RenderBlockMarkdown } from "./markdownInline";
 import { MarkdownReferenceLink } from "./MarkdownReferenceLink";
-import type { MarkdownRecapDefinition } from "./markdownRecap";
+import type { MarkdownRecapDefinition } from "@t3tools/shared/markdownBlocks/markdownRecap";
 import "./MarkdownRecapBlock.css";
 
 export function MarkdownRecapBlock({

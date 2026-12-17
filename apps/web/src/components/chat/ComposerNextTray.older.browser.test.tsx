@@ -5,7 +5,7 @@ import { render } from "../../../test/render";
 import ChatMarkdown from "../ChatMarkdown";
 import { NextTray } from "./ComposerNextTray";
 import type { NextEntry } from "./composerNextItems";
-import type { MarkdownChoiceDraftUpdate } from "./custom-blocks/markdownChoiceDraft";
+import type { MarkdownChoiceDraftUpdate } from "@t3tools/shared/markdownBlocks/markdownChoiceDraft";
 import { MarkdownAnswersContext } from "./custom-blocks/MarkdownAnswers";
 import { MarkdownChatHandlersContext } from "./custom-blocks/MarkdownChatHandlers";
 import "../../index.css";

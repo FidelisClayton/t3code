@@ -3,7 +3,7 @@ import { userEvent } from "vite-plus/test/browser";
 import { render } from "../../../../test/render";
 import ChatMarkdown from "../../ChatMarkdown";
 import { MarkdownFactsBlock } from "./MarkdownFactsBlock";
-import { parseMarkdownFacts } from "./markdownFacts";
+import { parseMarkdownFacts } from "@t3tools/shared/markdownBlocks/markdownFacts";
 import "../../../index.css";
 
 const facts = {

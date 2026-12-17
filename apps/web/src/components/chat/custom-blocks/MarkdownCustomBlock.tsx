@@ -1,32 +1,35 @@
 import { use, type ReactNode } from "react";
 import { MarkdownRecapBlock } from "./MarkdownRecapBlock";
-import { parseMarkdownRecap } from "./markdownRecap";
+import { parseMarkdownRecap } from "@t3tools/shared/markdownBlocks/markdownRecap";
 import { parseMarkdownReferenceDefinition } from "@t3tools/shared/markdownReferences";
 import type { MessageId, ScopedThreadRef } from "@t3tools/contracts";
 import { MarkdownFormBlock } from "./MarkdownFormBlock";
 import { MarkdownHtmlBlock } from "./MarkdownHtmlBlock";
-import { parseMarkdownForm, type MarkdownFormDefinition } from "./markdownForm";
+import {
+  parseMarkdownForm,
+  type MarkdownFormDefinition,
+} from "@t3tools/shared/markdownBlocks/markdownForm";
 import { MarkdownChatHandlersContext } from "./MarkdownChatHandlers";
 import { MarkdownNextBlock } from "./MarkdownNextBlock";
-import { parseMarkdownNext } from "./markdownNext";
+import { parseMarkdownNext } from "@t3tools/shared/markdownBlocks/markdownNext";
 import { MarkdownCompareBlock } from "./MarkdownCompareBlock";
-import { parseMarkdownCompare } from "./markdownCompare";
+import { parseMarkdownCompare } from "@t3tools/shared/markdownBlocks/markdownCompare";
 import { MarkdownStepsBlock } from "./MarkdownStepsBlock";
-import { parseMarkdownSteps } from "./markdownSteps";
+import { parseMarkdownSteps } from "@t3tools/shared/markdownBlocks/markdownSteps";
 import { MarkdownMetricsBlock } from "./MarkdownMetricsBlock";
-import { parseMarkdownMetrics } from "./markdownMetrics";
+import { parseMarkdownMetrics } from "@t3tools/shared/markdownBlocks/markdownMetrics";
 import { MarkdownScopeBlock } from "./MarkdownScopeBlock";
-import { parseMarkdownScope } from "./markdownScope";
+import { parseMarkdownScope } from "@t3tools/shared/markdownBlocks/markdownScope";
 import { MarkdownRisksBlock } from "./MarkdownRisksBlock";
-import { parseMarkdownRisks } from "./markdownRisks";
+import { parseMarkdownRisks } from "@t3tools/shared/markdownBlocks/markdownRisks";
 import { MarkdownStatusBlock } from "./MarkdownStatusBlock";
-import { parseMarkdownStatus } from "./markdownStatus";
+import { parseMarkdownStatus } from "@t3tools/shared/markdownBlocks/markdownStatus";
 import { MarkdownSwatchesBlock } from "./MarkdownSwatchesBlock";
-import { parseMarkdownSwatches } from "./markdownSwatches";
+import { parseMarkdownSwatches } from "@t3tools/shared/markdownBlocks/markdownSwatches";
 import { MarkdownResourcesBlock } from "./MarkdownResourcesBlock";
-import { parseMarkdownResources } from "./markdownResources";
+import { parseMarkdownResources } from "@t3tools/shared/markdownBlocks/markdownResources";
 import { MarkdownFactsBlock } from "./MarkdownFactsBlock";
-import { parseMarkdownFacts } from "./markdownFacts";
+import { parseMarkdownFacts } from "@t3tools/shared/markdownBlocks/markdownFacts";
 import type { RenderBlockMarkdown } from "./markdownInline";
 
 function ContextFormBlock({ form }: { form: MarkdownFormDefinition }) {

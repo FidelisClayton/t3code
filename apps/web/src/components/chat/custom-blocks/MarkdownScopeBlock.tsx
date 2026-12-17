@@ -4,7 +4,7 @@ import { InfoIcon } from "lucide-react";
 
 import { cn } from "~/lib/utils";
 import { inlineMarkdown, type RenderBlockMarkdown } from "./markdownInline";
-import type { MarkdownScopeDefinition } from "./markdownScope";
+import type { MarkdownScopeDefinition } from "@t3tools/shared/markdownBlocks/markdownScope";
 import "./MarkdownCard.css";
 
 export function MarkdownScopeBlock({

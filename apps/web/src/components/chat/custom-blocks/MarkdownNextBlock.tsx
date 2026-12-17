@@ -4,14 +4,19 @@ import { useGT } from "gt-react";
 import { useId, type ReactNode } from "react";
 import { cn } from "~/lib/utils";
 import { MarkdownPickedContext, useMarkdownAnswer } from "./MarkdownAnswers";
-import type { MarkdownNextDefinition } from "./markdownNext";
+import {
+  nextActionsWithOther,
+  type MarkdownNextDefinition,
+} from "@t3tools/shared/markdownBlocks/markdownNext";
 
 type Item = MarkdownNextDefinition["items"][number];
 
 // Actions render as inline choice links so they share MarkdownChoices' selection and draft path;
 // this wrapper only restyles the generated choice buttons as buttons.
 const actionStyles =
-  "[&_p]:m-0 [&_p]:flex [&_p]:flex-wrap [&_p]:items-center [&_p]:gap-2 [&_button[role]]:inline-flex [&_button[role]]:min-h-8 [&_button[role]]:items-center [&_button[role]]:rounded-lg [&_button[role]]:border [&_button[role]]:border-input [&_button[role]]:bg-popover [&_button[role]]:px-3 [&_button[role]]:text-sm [&_button[role]]:font-medium [&_button[role]]:no-underline [&_button[role]]:shadow-xs/5 [&_button[role]_svg]:hidden [&_button[data-picked]_svg]:inline! [&_button[data-picked]]:ring-2 [&_button[data-picked]]:ring-inset [&_button[data-picked]]:ring-ring [&_button[role]]:hover:bg-accent/50 [&_button[role][aria-checked=true]]:ring-2 [&_button[role][aria-checked=true]]:ring-inset [&_button[role][aria-checked=true]]:ring-ring [&_strong]:font-normal [&_strong_button[role]]:border-primary [&_strong_button[role]]:bg-primary [&_strong_button[role]]:text-primary-foreground! [&_strong_button[role]]:hover:bg-primary/90";
+  "[&_p]:m-0 [&_p]:flex [&_p]:flex-wrap [&_p]:items-center [&_p]:gap-2 [&_button[role]]:inline-flex [&_button[role]]:min-h-8 [&_button[role]]:items-center [&_button[role]]:rounded-lg [&_button[role]]:border [&_button[role]]:border-input [&_button[role]]:bg-popover [&_button[role]]:px-3 [&_button[role]]:text-sm [&_button[role]]:font-medium [&_button[role]]:no-underline [&_button[role]]:shadow-xs/5 [&_button[role]_svg]:hidden [&_button[data-picked]_svg]:inline! [&_button[data-picked]]:ring-2 [&_button[data-picked]]:ring-inset [&_button[data-picked]]:ring-ring [&_button[role]]:hover:bg-accent/50 [&_button[role][aria-checked=true]]:ring-2 [&_button[role][aria-checked=true]]:ring-inset [&_button[role][aria-checked=true]]:ring-ring [&_strong]:font-normal [&_strong_button[role]]:border-primary [&_strong_button[role]]:bg-primary [&_strong_button[role]]:text-primary-foreground! [&_strong_button[role]]:hover:bg-primary/90" +
+  // Tailwind reads `_` as a space; String.raw keeps the `\_` escape identical in source and class.
+  String.raw` [&_button[data-choice-value=\_other]]:text-muted-foreground`;
 const answeredActionStyles =
   "[&_strong_button[role]]:border-input [&_strong_button[role]]:bg-popover [&_strong_button[role]]:text-foreground! [&_strong_button[role]]:hover:bg-accent/50";
 const pickedActionStyles =
@@ -47,12 +52,14 @@ export function MarkdownNextBlock({
   const gt = useGT();
   const answer = useMarkdownAnswer(messageId);
   // A reply that ignores the card's buttons leaves it open; the composer tray still lists it.
-  const choices = next.items.flatMap((item) => item.actions?.map((action) => action.choice) ?? []);
+  const otherLabel = gt`Something else…`;
+  const actionsOf = (item: Item) => nextActionsWithOther(item, otherLabel);
+  const choices = next.items.flatMap((item) => actionsOf(item).map((action) => action.choice));
   const answered =
     answer !== undefined &&
     (choices.length === 0 || choices.some((choice) => answer.picked.has(choice)));
   const pickedLabel = (item: Item) =>
-    item.actions?.find((action) => answer?.picked.has(action.choice))?.label;
+    actionsOf(item).find((action) => answer?.picked.has(action.choice))?.label;
   const counted = next.items.filter((item) => item.actions?.length);
   const done = counted.filter(pickedLabel).length;
   const complete = done === counted.length;
@@ -110,7 +117,7 @@ export function MarkdownNextBlock({
             )}
           >
             {renderMarkdown(
-              item.actions
+              actionsOf(item)
                 .map((action) => {
                   const link = `[${escapeLabel(action.label)}](choice:${action.choice})`;
                   return action.primary ? `**${link}**` : link;

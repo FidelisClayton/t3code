@@ -10,7 +10,7 @@ import {
   ClockIcon,
 } from "lucide-react";
 import { inlineMarkdown, type RenderBlockMarkdown } from "./markdownInline";
-import type { MarkdownStepsDefinition } from "./markdownSteps";
+import type { MarkdownStepsDefinition } from "@t3tools/shared/markdownBlocks/markdownSteps";
 import "./MarkdownDisclosure.css";
 import "./MarkdownCard.css";
 import "./MarkdownStepsBlock.css";

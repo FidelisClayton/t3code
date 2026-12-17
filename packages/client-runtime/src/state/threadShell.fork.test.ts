@@ -1,11 +1,17 @@
-import { EnvironmentId, ThreadId, type OrchestrationV2ShellSnapshot } from "@t3tools/contracts";
+import {
+  EnvironmentId,
+  ThreadId,
+  type OrchestrationV2ShellSnapshot,
+  type OrchestrationV2ThreadFamily,
+} from "@t3tools/contracts";
 import * as Option from "effect/Option";
-import { Atom, AtomRegistry } from "effect/reactivity";
+import { AsyncResult, Atom, AtomRegistry } from "effect/reactivity";
 import { describe, expect, it } from "vite-plus/test";
 
 import { PrimaryConnectionTarget } from "../connection/model.ts";
 import type { EnvironmentConnectionPhase } from "../connection/presentation.ts";
 import { v2ShellSnapshot, v2ThreadShell } from "./orchestrationV2TestFixtures.ts";
+import type { EnvironmentShellState } from "./shell.ts";
 import { reuseUnchangedThreadShells } from "./shellReducer.ts";
 import { createEnvironmentThreadShellAtoms } from "./threadShell.ts";
 
@@ -40,6 +46,15 @@ function makeHarness() {
       catalogValueAtom,
       connectionPhaseAtom: () => Atom.make<EnvironmentConnectionPhase>("connected"),
       snapshotAtom,
+      shellStateAtom: () =>
+        Atom.make<Pick<EnvironmentShellState, "status" | "removedAt">>({
+          status: "live",
+          removedAt: new Map(),
+        }),
+      threadFamilyAtom: () =>
+        Atom.make<AsyncResult.AsyncResult<OrchestrationV2ThreadFamily, unknown>>(
+          AsyncResult.initial(),
+        ),
       hiddenThreadTagsAtom: () => Atom.make(null),
       threadGroupsEnabledAtom: () => Atom.make(true),
     }),

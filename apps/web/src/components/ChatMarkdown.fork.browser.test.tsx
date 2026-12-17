@@ -12,7 +12,7 @@ import { useState } from "react";
 import {
   updateMarkdownChoiceDraft,
   type MarkdownChoiceDraftUpdate,
-} from "./chat/custom-blocks/markdownChoiceDraft";
+} from "@t3tools/shared/markdownBlocks/markdownChoiceDraft";
 import { collectAssistantCitations } from "@t3tools/shared/assistantCitations";
 import { findAssistantCitationSourceAnchor } from "../lib/assistantTextSelection";
 import { describe, expect, it, vi } from "vite-plus/test";

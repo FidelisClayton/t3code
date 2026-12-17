@@ -1,7 +1,10 @@
 /* oxlint-disable shadcn/no-unknown-classes -- Card styles are imported from MarkdownCard.css. */
 import { cn } from "~/lib/utils";
 import { inlineMarkdown, type RenderBlockMarkdown } from "./markdownInline";
-import { parseDiffValue, type MarkdownMetricsDefinition } from "./markdownMetrics";
+import {
+  parseDiffValue,
+  type MarkdownMetricsDefinition,
+} from "@t3tools/shared/markdownBlocks/markdownMetrics";
 import "./MarkdownCard.css";
 
 export function MarkdownMetricsBlock({

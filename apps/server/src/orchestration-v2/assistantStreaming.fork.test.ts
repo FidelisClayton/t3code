@@ -1,11 +1,11 @@
 import { MessageId, ProviderDriverKind, ThreadId, TurnItemId } from "@t3tools/contracts";
-import type { ProviderAdapterV2Event } from "@t3tools/provider-core/server/ProviderAdapter";
+import type { ProviderAdapterEvent } from "@t3tools/provider-core/server/ProviderAdapter";
 import * as DateTime from "effect/DateTime";
 import { expect, it } from "vite-plus/test";
 import { makeAssistantStreamingFilter } from "./assistantStreaming.ts";
 
 const at = DateTime.makeUnsafe("2026-11-09T12:00:00.000Z");
-function messageEvent(text: string, streaming = true): ProviderAdapterV2Event {
+function messageEvent(text: string, streaming = true): ProviderAdapterEvent {
   return {
     type: "message.updated",
     driver: ProviderDriverKind.make("codex"),
@@ -25,7 +25,7 @@ function messageEvent(text: string, streaming = true): ProviderAdapterV2Event {
     },
   };
 }
-function itemEvent(text: string, streaming = true, reasoning = false): ProviderAdapterV2Event {
+function itemEvent(text: string, streaming = true, reasoning = false): ProviderAdapterEvent {
   const base = {
     id: TurnItemId.make("item"),
     threadId: ThreadId.make("thread"),
@@ -52,7 +52,7 @@ function itemEvent(text: string, streaming = true, reasoning = false): ProviderA
       : { ...base, type: "assistant_message", messageId: MessageId.make("message") },
   };
 }
-function emittedText(event: ProviderAdapterV2Event | null) {
+function emittedText(event: ProviderAdapterEvent | null) {
   return event?.type === "message.updated"
     ? event.message.text
     : event?.type === "turn_item.updated" &&

@@ -15,7 +15,7 @@ import {
   MarkdownChoices,
   MarkdownInlineChoice,
 } from "./MarkdownChoices";
-import { parseMarkdownChoiceHref } from "./markdownChoiceLinks";
+import { parseMarkdownChoiceHref } from "@t3tools/shared/markdownBlocks/markdownChoiceHref";
 import { renderMarkdownCustomBlock } from "./MarkdownCustomBlock";
 import { MarkdownReferenceLink } from "./MarkdownReferenceLink";
 import { MarkdownReferenceScope } from "./MarkdownReferenceScope";

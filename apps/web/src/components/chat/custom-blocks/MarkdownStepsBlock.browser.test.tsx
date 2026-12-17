@@ -2,7 +2,7 @@ import { expect, it } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 import { render } from "../../../../test/render";
 import { MarkdownStepsBlock } from "./MarkdownStepsBlock";
-import { parseMarkdownSteps } from "./markdownSteps";
+import { parseMarkdownSteps } from "@t3tools/shared/markdownBlocks/markdownSteps";
 import "../../../index.css";
 
 const plan = {
