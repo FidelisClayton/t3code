@@ -1,13 +1,13 @@
 import * as DateTime from "effect/DateTime";
 import { memo, useLayoutEffect, useRef } from "react";
 
-import type { TimelineRow } from "~/state/thread";
+import type { ThreadRef, TimelineRow } from "~/state/thread";
 import { Markdown } from "./Markdown";
 import { ToolGroup, type ToolItem } from "./ToolActivity";
 
 const BOTTOM_SLACK_PX = 48;
 
-const Row = memo(function Row({ row }: { row: TimelineRow }) {
+const Row = memo(function Row({ row, threadRef }: { row: TimelineRow; threadRef: ThreadRef }) {
   const { item } = row;
   switch (item.type) {
     case "user_message":
@@ -17,7 +17,19 @@ const Row = memo(function Row({ row }: { row: TimelineRow }) {
         </p>
       );
     case "assistant_message":
-      return <Markdown text={item.text} />;
+      return (
+        <div data-message-id={item.messageId}>
+          <Markdown
+            text={item.text}
+            source={{
+              environmentId: threadRef.environmentId,
+              threadId: threadRef.threadId,
+              messageId: item.messageId,
+              streaming: item.streaming,
+            }}
+          />
+        </div>
+      );
     case "reasoning":
       return item.text ? (
         <details className="text-xs text-fg-3">
@@ -88,7 +100,9 @@ function toBlocks(rows: ReadonlyArray<TimelineRow>): Block[] {
 export function MessageList({
   rows,
   agentName,
+  threadRef,
 }: {
+  threadRef: ThreadRef;
   rows: ReadonlyArray<TimelineRow>;
   agentName: string;
 }) {
@@ -119,7 +133,7 @@ export function MessageList({
         ) : block.kind === "tools" ? (
           <ToolGroup key={block.key} items={block.items} />
         ) : (
-          <Row key={block.row.sourceItemId} row={block.row} />
+          <Row key={block.row.sourceItemId} row={block.row} threadRef={threadRef} />
         ),
       )}
     </div>

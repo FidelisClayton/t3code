@@ -84,6 +84,7 @@ export function Conversa({
         </p>
       )}
       <MessageList
+        threadRef={threadRef}
         rows={rows}
         agentName={summary ? providerDisplayName(summary.providerInstanceId) : "Agente"}
       />
