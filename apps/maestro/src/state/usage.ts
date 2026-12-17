@@ -61,9 +61,9 @@ export const monthInput = (window: MonthWindow): UsageSummaryInput => ({
 
 const dayOf = (at: Date) => dayString(at.getFullYear(), at.getMonth(), at.getDate());
 
-/** The server rejects an hourly window longer than 24 h, so hourly reads cover the last day only. */
+/** The server rejects an hourly window longer than 14 days. */
 export function hourlyInput(nowMs: number): UsageSummaryInput {
-  const since = new Date(nowMs - DAY_MS);
+  const since = new Date(nowMs - 14 * DAY_MS);
   return {
     sinceDay: dayOf(since),
     untilDay: dayOf(new Date(nowMs)),

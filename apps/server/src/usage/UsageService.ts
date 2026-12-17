@@ -95,7 +95,7 @@ const RATES_REFRESH_FLOOR_MS = 60 * 1000;
 
 // mtime slack includes writes just before local midnight on the window's first day.
 const MTIME_SLACK_MS = 36 * 60 * 60 * 1000;
-const MAX_HOURLY_WINDOW_MS = 24 * 60 * 60 * 1000;
+const MAX_HOURLY_WINDOW_MS = 14 * 24 * 60 * 60 * 1000;
 
 const STALE_TEMP_DIRECTORY_MS = 60 * 60 * 1000;
 
@@ -1786,7 +1786,7 @@ export const make = Effect.gen(function* () {
       if (durationMs <= 0 || durationMs > MAX_HOURLY_WINDOW_MS) {
         return yield* new UsageReadError({
           reason: "invalidWindow",
-          detail: "Hourly usage window must be greater than zero and at most 24 hours",
+          detail: "Hourly usage window must be greater than zero and at most 14 days",
         });
       }
       hourlyWindow = { sinceTimeMs, untilTimeMs };

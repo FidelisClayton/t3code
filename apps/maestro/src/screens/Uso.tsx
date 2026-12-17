@@ -479,12 +479,12 @@ function HeatmapCard({ data }: { data: ReturnType<typeof useUsageWindow> }) {
         <h2 id="uso-ritmo" className={CARD_TITLE}>
           Horários de maior uso
         </h2>
-        <span className={META}>últimas 24 h, por hora local</span>
+        <span className={META}>últimos 14 dias, por hora local</span>
       </div>
       {data.pending || data.error ? (
         <Unavailable error={data.error} />
       ) : map.busiest === null ? (
-        <p className="m-0 text-sm text-fg-3">Sem uso por hora nas últimas 24 h.</p>
+        <p className="m-0 text-sm text-fg-3">Sem uso por hora nos últimos 14 dias.</p>
       ) : (
         <>
           <p className="m-0 mb-3 text-[13px] text-fg-2">

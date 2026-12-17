@@ -74,12 +74,12 @@ describe("tokens and heatmap", () => {
     expect(result.cells[1]![9]).toBe(3);
   });
 
-  it("asks for an hourly window of at most 24 h", () => {
+  it("asks for an hourly window of 14 days", () => {
     const now = new Date(2026, 11, 17, 10).getTime();
     const input = hourlyInput(now);
-    expect(input).toMatchObject({ resolution: "hour", sinceDay: "2026-12-16" });
+    expect(input).toMatchObject({ resolution: "hour", sinceDay: "2026-12-03" });
     expect(Date.parse(input.untilTime!) - Date.parse(input.sinceTime!)).toBeLessThanOrEqual(
-      86_400_000,
+      14 * 86_400_000,
     );
   });
 
