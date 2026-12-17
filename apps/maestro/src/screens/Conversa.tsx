@@ -1,9 +1,11 @@
 import { Square } from "lucide-react";
 import { useState, type ReactNode } from "react";
 
-import { ApprovalCard } from "~/components/ApprovalCard";
+import { DecisionDock } from "~/components/composer/DecisionDock";
+import { withReceipts } from "~/components/composer/decisions";
+import { QueuedSends } from "~/components/composer/QueuedSends";
+import { useQueuedRuns } from "~/components/composer/useQueuedRuns";
 import { MessageList } from "~/components/MessageList";
-import { QuestionCard } from "~/components/QuestionCard";
 import { STATUS_LABEL } from "~/components/StatusIcon";
 import { Button } from "~/components/ui/button";
 import { interruptThread, respondToApproval, respondToUserInput } from "~/state/commands";
@@ -23,6 +25,7 @@ export function Conversa({
   useMarkThreadSeen(threadRef);
   const [interrupting, setInterrupting] = useState(false);
   const [interruptError, setInterruptError] = useState<string | null>(null);
+  const queued = useQueuedRuns(threadRef);
 
   const interrupt = async () => {
     setInterrupting(true);
@@ -85,7 +88,7 @@ export function Conversa({
       )}
       <MessageList
         threadRef={threadRef}
-        rows={rows}
+        rows={withReceipts(rows)}
         agentName={summary ? providerDisplayName(summary.providerInstanceId) : "Agente"}
       />
       {summary?.error && !hasErrorRow && (
@@ -96,24 +99,18 @@ export function Conversa({
           {summary.error}
         </p>
       )}
-      {(pending.approvals.length > 0 || pending.userInputs.length > 0) && (
-        <div className="flex max-h-[50%] flex-col gap-3 overflow-y-auto px-4 pb-3">
-          {pending.approvals.map((approval) => (
-            <ApprovalCard
-              key={approval.requestId}
-              approval={approval}
-              onRespond={(decision) => respondToApproval(threadRef, approval.requestId, decision)}
-            />
-          ))}
-          {pending.userInputs.map((request) => (
-            <QuestionCard
-              key={request.requestId}
-              request={request}
-              onSubmit={(answers) => respondToUserInput(threadRef, request.requestId, answers)}
-            />
-          ))}
+      <div className="px-8 shell:px-12">
+        <div className="mx-auto flex w-full max-w-[720px] flex-col gap-2 pb-2 empty:hidden">
+          <DecisionDock
+            key={`${threadRef.environmentId}:${threadRef.threadId}`}
+            pending={pending}
+            taskTitle={summary?.title}
+            onApprove={(requestId, decision) => respondToApproval(threadRef, requestId, decision)}
+            onAnswer={(requestId, answers) => respondToUserInput(threadRef, requestId, answers)}
+          />
+          <QueuedSends runs={queued} />
         </div>
-      )}
+      </div>
       <div className="px-4 pb-4">{composer}</div>
     </div>
   );

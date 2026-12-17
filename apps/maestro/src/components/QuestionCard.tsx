@@ -21,8 +21,11 @@ export function QuestionCard({
 }: {
   request: ThreadPendingUserInput;
   onSubmit: (answers: Record<string, PendingUserInputAnswer>) => Promise<CommandResult>;
-  /** `page` (the Caixa) adds digit and Enter shortcuts for a single single-choice question. */
-  variant?: "inline" | "page";
+  /**
+   * `page` (the Caixa) adds digit and Enter shortcuts for a single single-choice question; `dock`
+   * does the same without its own frame, for the decision dock.
+   */
+  variant?: "inline" | "page" | "dock";
 }) {
   const [index, setIndex] = useState(0);
   const [drafts, setDrafts] = useState<Record<string, PendingUserInputDraftAnswer>>({});
@@ -53,7 +56,7 @@ export function QuestionCard({
 
   // Digits only for one single-choice question; a stepper or checkboxes need the pointer.
   const keyed =
-    variant === "page" &&
+    variant !== "inline" &&
     request.responseCapability !== "not_resumable" &&
     total === 1 &&
     !question?.multiSelect &&
@@ -84,7 +87,10 @@ export function QuestionCard({
     <section
       role="region"
       aria-label="Pergunta do agente"
-      className="flex flex-col gap-3 rounded-xl px-4 py-3.5 ring-1 ring-amber/40"
+      className={cn(
+        "flex flex-col gap-3",
+        variant !== "dock" && "rounded-xl px-4 py-3.5 ring-1 ring-amber/40",
+      )}
     >
       <p className="m-0 flex items-center justify-between text-xs font-medium text-amber-ink">
         <span>{question.header}</span>
@@ -159,6 +165,7 @@ export function QuestionCard({
             onClick={() => void submit()}
           >
             Enviar
+            {variant === "dock" && <kbd>Enter</kbd>}
           </Button>
         ) : (
           <Button variant="primary" disabled={!answered} onClick={() => setIndex(index + 1)}>

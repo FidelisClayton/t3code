@@ -78,3 +78,52 @@ describe("orchestrator defaults", () => {
     expect(strongModel(option({ models: models.slice(0, 1) }))).toBe("claude-sonnet");
   });
 });
+
+describe("selectProviders effort", () => {
+  const withCapabilities = (optionDescriptors: ReadonlyArray<object>) =>
+    config(
+      provider("claudeAgent", {
+        models: [
+          { slug: "opus", name: "Opus", isCustom: false, capabilities: { optionDescriptors } },
+          { slug: "plain", name: "Plain", isCustom: false, capabilities: null },
+        ],
+      }),
+    );
+
+  it("reads the reasoning select, drops prompt-injected levels, and finds the default", () => {
+    const [claude] = selectProviders(
+      withCapabilities([
+        { id: "fastMode", label: "Fast", type: "boolean" },
+        {
+          id: "effort",
+          label: "Esforço",
+          type: "select",
+          promptInjectedValues: ["ultrathink"],
+          options: [
+            { id: "low", label: "Baixo" },
+            { id: "high", label: "Alto", isDefault: true },
+            { id: "ultrathink", label: "Ultrathink" },
+          ],
+        },
+      ]),
+    );
+    expect(claude?.models[0]?.effort).toEqual({
+      optionId: "effort",
+      choices: [
+        { id: "low", label: "Baixo" },
+        { id: "high", label: "Alto" },
+      ],
+      defaultId: "high",
+    });
+  });
+
+  it("leaves effort out when the model has no reasoning select with a choice to make", () => {
+    const [claude] = selectProviders(
+      withCapabilities([
+        { id: "effort", label: "Esforço", type: "select", options: [{ id: "only", label: "Só" }] },
+      ]),
+    );
+    expect(claude?.models[0]).not.toHaveProperty("effort");
+    expect(claude?.models[1]).not.toHaveProperty("effort");
+  });
+});

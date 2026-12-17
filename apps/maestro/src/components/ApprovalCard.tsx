@@ -32,8 +32,11 @@ export function ApprovalCard({
 }: {
   approval: ThreadPendingApproval;
   onRespond: (decision: Decision) => Promise<CommandResult>;
-  /** `page` (the Caixa) picks with digits and confirms with Enter; `inline` answers on click. */
-  variant?: "inline" | "page";
+  /**
+   * `page` (the Caixa) picks with digits and confirms with Enter; `inline` answers on click; `dock`
+   * answers on click or digit, without its own frame or heading, for the decision dock.
+   */
+  variant?: "inline" | "page" | "dock";
   /** On a group card: the agents the answer reaches, with their results. */
   agents?: ReactNode;
 }) {
@@ -42,6 +45,7 @@ export function ApprovalCard({
   const options = approval.options ?? FALLBACK_OPTIONS;
   const canRespond = approval.responseCapability === "live";
   const page = variant === "page";
+  const dock = variant === "dock";
   const [picked, setPicked] = useState<Decision | null>(null);
 
   async function respond(decision: Decision) {
@@ -56,10 +60,18 @@ export function ApprovalCard({
   }
 
   useShortcuts((event) => {
-    if (!page || !canRespond || responding || event.ctrlKey || event.metaKey || event.altKey)
+    if (
+      variant === "inline" ||
+      !canRespond ||
+      responding ||
+      event.ctrlKey ||
+      event.metaKey ||
+      event.altKey
+    )
       return;
     const option = /^[1-9]$/.test(event.key) ? options[Number(event.key) - 1] : undefined;
-    if (option) setPicked(option.decision);
+    if (option && dock) void respond(option.decision);
+    else if (option) setPicked(option.decision);
     else if (event.key === "Enter" && picked) {
       event.preventDefault();
       void respond(picked);
@@ -70,11 +82,13 @@ export function ApprovalCard({
     <section
       role="region"
       aria-label="Pedido de aprovação"
-      className="flex flex-col gap-3 rounded-xl px-4 py-3.5 ring-1 ring-amber/40"
+      className={cn("flex flex-col gap-3", !dock && "rounded-xl px-4 py-3.5 ring-1 ring-amber/40")}
     >
-      <p className="m-0 flex items-center gap-2 text-xs font-medium text-amber-ink">
-        <ShieldQuestion className="size-4" aria-hidden />O agente pede sua aprovação
-      </p>
+      {!dock && (
+        <p className="m-0 flex items-center gap-2 text-xs font-medium text-amber-ink">
+          <ShieldQuestion className="size-4" aria-hidden />O agente pede sua aprovação
+        </p>
+      )}
       {approval.detail && (
         <pre className="m-0 max-h-48 overflow-auto rounded-md bg-hover px-3 py-2 font-mono text-xs break-words whitespace-pre-wrap">
           {approval.detail}
@@ -108,12 +122,13 @@ export function ApprovalCard({
           <li key={option.decision} className="flex flex-col gap-1">
             <Button
               variant={option.decision === (page ? picked : "accept") ? "primary" : "outline"}
-              className={cn("h-9 justify-start px-3", page && "gap-3")}
+              className={cn("h-9 justify-start px-3", variant !== "inline" && "gap-3")}
+              aria-label={dock ? option.label : undefined}
               aria-pressed={page ? picked === option.decision : undefined}
               disabled={responding || !canRespond}
               onClick={() => (page ? setPicked(option.decision) : void respond(option.decision))}
             >
-              {page && <kbd>{index + 1}</kbd>}
+              {variant !== "inline" && <kbd aria-hidden={dock ? true : undefined}>{index + 1}</kbd>}
               {option.label}
             </Button>
             {option.warning && (

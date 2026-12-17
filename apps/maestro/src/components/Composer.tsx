@@ -1,6 +1,7 @@
 import { ArrowUp, X } from "lucide-react";
-import { useId, useState } from "react";
+import { useId, useState, type ReactNode } from "react";
 
+import { ThreadSetupChips } from "~/components/composer/ThreadSetupChips";
 import { Button } from "~/components/ui/button";
 import type { CommandResult, ThreadRef } from "~/state/commands";
 import {
@@ -19,6 +20,8 @@ export function Composer(props: {
   autoFocus?: boolean;
   /** Keeps the draft per thread, and lets the thread's chat blocks add answers to it. */
   threadRef?: ThreadRef;
+  /** The footer's pickers. A thread's composer shows how the thread runs when none are given. */
+  controls?: ReactNode;
 }) {
   const {
     onSubmit,
@@ -26,6 +29,7 @@ export function Composer(props: {
     placeholder = "Escreva uma mensagem",
     autoFocus,
     threadRef,
+    controls,
   } = props;
   const localKey = useId();
   const key = threadRef ? draftKey(threadRef) : localKey;
@@ -118,12 +122,15 @@ export function Composer(props: {
           }}
           className="field-sizing-content block max-h-40 min-h-6 w-full resize-none bg-transparent text-[14px] leading-6 text-fg caret-fg outline-none placeholder:text-fg-3"
         />
+        {error ? (
+          <p role="alert" className="mt-1 mb-0 text-xs text-red-500">
+            {error}
+          </p>
+        ) : null}
         <div className="mt-1 flex items-center gap-2">
-          {error ? (
-            <p role="alert" className="min-w-0 flex-1 text-xs text-red-500">
-              {error}
-            </p>
-          ) : null}
+          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-0.5">
+            {controls ?? (threadRef ? <ThreadSetupChips threadRef={threadRef} /> : null)}
+          </div>
           <Button
             type="submit"
             variant="primary"

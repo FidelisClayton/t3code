@@ -1,6 +1,6 @@
 import type { EnvironmentId, ProjectId, ThreadId } from "@t3tools/contracts";
 import { describe, expect, it, vi } from "vite-plus/test";
-import { userEvent } from "vite-plus/test/browser";
+import { page, userEvent } from "vite-plus/test/browser";
 
 import { render } from "../../test/render";
 import { NewThread } from "./NewThread";
@@ -73,8 +73,8 @@ describe("NewThread", () => {
   it("starts a Codex thread with the chosen model", async () => {
     const { ui, onCreated } = setup();
     await using screen = await render(ui);
-    await userEvent.click(screen.getByRole("button", { name: "Codex" }));
-    await userEvent.selectOptions(screen.getByRole("combobox", { name: "Modelo" }), "gpt-b");
+    await userEvent.click(screen.getByRole("button", { name: "Modelo" }));
+    await userEvent.click(page.getByRole("menuitemradio", { name: "GPT B" }));
     await userEvent.type(screen.getByRole("textbox"), "faça{Enter}");
     await vi.waitFor(() => expect(onCreated).toHaveBeenCalled());
     expect(startThread).toHaveBeenCalledWith({
@@ -83,6 +83,7 @@ describe("NewThread", () => {
       instanceId: "codex",
       model: "gpt-b",
       text: "faça",
+      runtimeMode: "approval-required",
     });
     expect(startOrchestrator).not.toHaveBeenCalled();
     expect(onCreated).toHaveBeenCalledWith({ environmentId: env, threadId: "t1" });
@@ -91,17 +92,19 @@ describe("NewThread", () => {
   it("keeps an unavailable provider disabled and shows its hint", async () => {
     const { ui } = setup();
     await using screen = await render(ui);
-    await expect.element(screen.getByRole("button", { name: "Outro" })).toBeDisabled();
-    await expect.element(screen.getByText("Instale o CLI")).toBeVisible();
+    await userEvent.click(screen.getByRole("button", { name: "Modelo" }));
+    await expect.element(page.getByText("Instale o CLI")).toBeVisible();
+    expect(page.getByRole("menuitemradio", { name: "Outro" }).elements()).toHaveLength(0);
   });
 
   it("starts an orchestrator on Opus with auto preselected", async () => {
     const { ui, onCreated } = setup();
     await using screen = await render(ui);
     await userEvent.click(screen.getByRole("button", { name: "Orquestrador" }));
-    await expect.element(screen.getByRole("combobox", { name: "Modelo" })).toHaveValue("opus");
-    const mode = screen.getByRole("combobox", { name: "Modo de execução" });
-    await expect.element(mode).toHaveValue("auto");
+    await expect.element(screen.getByRole("button", { name: "Modelo" })).toHaveTextContent("Opus");
+    await expect
+      .element(screen.getByRole("button", { name: "Modo de execução" }))
+      .toHaveTextContent("Automático");
     await userEvent.type(screen.getByRole("textbox"), "migrar{Enter}");
     await vi.waitFor(() => expect(onCreated).toHaveBeenCalled());
     expect(startOrchestrator).toHaveBeenCalledWith({
@@ -119,23 +122,28 @@ describe("NewThread", () => {
     const { ui } = setup();
     await using screen = await render(ui);
     await userEvent.click(screen.getByRole("button", { name: "Orquestrador" }));
-    await userEvent.click(screen.getByRole("button", { name: "Codex" }));
-    const mode = screen.getByRole("combobox", { name: "Modo de execução" });
-    await expect.element(mode).toHaveValue("auto-accept-edits");
+    await userEvent.click(screen.getByRole("button", { name: "Modelo" }));
+    await userEvent.click(page.getByRole("menuitemradio", { name: "GPT A" }));
+    const mode = screen.getByRole("button", { name: "Modo de execução" });
+    await expect.element(mode).toHaveTextContent("Aceitar edições");
+    await userEvent.click(mode);
     await expect
-      .element(screen.getByRole("option", { name: "Automático" }))
+      .element(page.getByRole("menuitemradio", { name: "Automático" }))
       .not.toBeInTheDocument();
   });
 
-  it("warns before submit when full access is chosen", async () => {
+  it("warns before submit when full access is chosen, for an agent too", async () => {
     const { ui } = setup();
     await using screen = await render(ui);
-    await userEvent.click(screen.getByRole("button", { name: "Orquestrador" }));
     await expect.element(screen.getByRole("alert")).not.toBeInTheDocument();
-    await userEvent.selectOptions(
-      screen.getByRole("combobox", { name: "Modo de execução" }),
-      "full-access",
-    );
+    await userEvent.click(screen.getByRole("button", { name: "Modo de execução" }));
+    await userEvent.click(page.getByRole("menuitemradio", { name: /Acesso total/ }));
     await expect.element(screen.getByRole("alert")).toBeVisible();
+    await userEvent.type(screen.getByRole("textbox"), "go{Enter}");
+    await vi.waitFor(() =>
+      expect(startThread).toHaveBeenCalledWith(
+        expect.objectContaining({ runtimeMode: "full-access" }),
+      ),
+    );
   });
 });

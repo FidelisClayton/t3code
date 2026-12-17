@@ -1,4 +1,8 @@
 import { useAtomValue } from "@effect/atom-react";
+import {
+  isReasoningControl,
+  selectableProviderOptionChoices,
+} from "@t3tools/client-runtime/model-traits";
 import type { EnvironmentId, RuntimeMode, ServerConfig } from "@t3tools/contracts";
 import { Atom } from "effect/reactivity";
 
@@ -7,10 +11,47 @@ import { serverEnvironment } from "./atoms";
 /** The agents Maestro offers, by the instance ids the server registers them under. */
 const OFFERED_INSTANCE_IDS = ["claudeAgent", "codex"] as const;
 
+/** The model's reasoning-effort control, when its capabilities describe one. */
+export interface ModelEffort {
+  readonly optionId: string;
+  readonly choices: ReadonlyArray<{ readonly id: string; readonly label: string }>;
+  /** The choice the server marks as default, or its current value; null when it names none. */
+  readonly defaultId: string | null;
+}
+
 export interface ProviderModel {
   readonly slug: string;
   readonly name: string;
   readonly isDefault: boolean;
+  /** Absent when the model offers no effort choices. */
+  readonly effort?: ModelEffort;
+}
+
+export const RUNTIME_MODE_LABELS: Record<RuntimeMode, string> = {
+  "approval-required": "Pedir aprovação",
+  "auto-accept-edits": "Aceitar edições",
+  auto: "Automático",
+  "full-access": "Acesso total",
+};
+
+type ServerModel = ServerConfig["providers"][number]["models"][number];
+
+/** The first select the server marks as reasoning, with at least two choices a picker may offer. */
+export function modelEffort(model: Pick<ServerModel, "capabilities">): ModelEffort | undefined {
+  for (const descriptor of model.capabilities?.optionDescriptors ?? []) {
+    if (descriptor.type !== "select" || !isReasoningControl(descriptor)) continue;
+    const choices = selectableProviderOptionChoices(descriptor);
+    if (choices.length < 2) continue;
+    return {
+      optionId: descriptor.id,
+      choices: choices.map(({ id, label }) => ({ id, label })),
+      defaultId:
+        choices.find((choice) => choice.isDefault)?.id ??
+        choices.find((choice) => choice.id === descriptor.currentValue)?.id ??
+        null,
+    };
+  }
+  return undefined;
 }
 
 /** Weakest to broadest, the order a child's ceiling follows. */
@@ -84,11 +125,15 @@ export function selectProviders(
         name: provider.displayName ?? providerDisplayName(instanceId),
         available,
         setupHint: available ? null : unavailableHint(provider),
-        models: provider.models.map((model) => ({
-          slug: model.slug,
-          name: model.name,
-          isDefault: model.isDefault === true,
-        })),
+        models: provider.models.map((model) => {
+          const effort = modelEffort(model);
+          return {
+            slug: model.slug,
+            name: model.name,
+            isDefault: model.isDefault === true,
+            ...(effort ? { effort } : {}),
+          };
+        }),
         supportedRuntimeModes: provider.supportedRuntimeModes ?? [],
       },
     ];

@@ -2,6 +2,10 @@ import type { EnvironmentId, ProjectId, RuntimeMode } from "@t3tools/contracts";
 import { useState } from "react";
 
 import { Composer } from "~/components/Composer";
+import { EffortPicker } from "~/components/composer/EffortPicker";
+import { FolderChip } from "~/components/composer/FolderChip";
+import { ModePicker } from "~/components/composer/ModePicker";
+import { useProjectRoot } from "~/components/composer/useWorkingFolder";
 import { defaultChoice, ProviderPicker, type ProviderChoice } from "~/components/ProviderPicker";
 import { Button } from "~/components/ui/button";
 import { cn } from "~/lib/utils";
@@ -14,13 +18,6 @@ import {
   type ProviderOption,
 } from "~/state/providers";
 import type { ThreadRef } from "~/state/thread";
-
-const MODE_LABELS: Record<RuntimeMode, string> = {
-  "approval-required": "Pedir aprovação",
-  "auto-accept-edits": "Aceitar edições",
-  auto: "Automático",
-  "full-access": "Acesso total",
-};
 
 const orchestratorChoice = (provider: ProviderOption): ProviderChoice => ({
   instanceId: provider.instanceId,
@@ -43,13 +40,17 @@ export function NewThread(props: {
   const choice =
     picked ?? (first ? (orchestrator ? orchestratorChoice(first) : defaultChoice(first)) : null);
   const current = providers.find((p) => p.instanceId === choice?.instanceId);
+  const root = useProjectRoot(environmentId, projectId);
+  const model = current?.models.find((entry) => entry.slug === choice?.model);
   const modes = current ? offeredRuntimeModes(current) : [];
   const mode: RuntimeMode =
     pickedMode !== null && modes.includes(pickedMode)
       ? pickedMode
-      : current
-        ? defaultOrchestratorMode(current)
-        : "auto-accept-edits";
+      : !current
+        ? "auto-accept-edits"
+        : orchestrator
+          ? defaultOrchestratorMode(current)
+          : (modes[0] ?? "approval-required");
 
   const chooseKind = (next: boolean) => {
     setOrchestrator(next);
@@ -81,44 +82,27 @@ export function NewThread(props: {
             </button>
           ))}
         </div>
-        {providers.length === 0 ? (
-          <p className="text-fg-3">Carregando…</p>
-        ) : (
-          <ProviderPicker
-            providers={providers}
-            value={choice}
-            onChange={(next) => {
-              const provider = providers.find((p) => p.instanceId === next.instanceId);
-              const switched = next.instanceId !== choice?.instanceId;
-              setPicked(orchestrator && switched && provider ? orchestratorChoice(provider) : next);
-            }}
-          />
-        )}
-        {orchestrator && current ? (
-          <div className="space-y-2">
-            <select
-              aria-label="Modo de execução"
-              value={mode}
-              onChange={(event) => setPickedMode(event.target.value as RuntimeMode)}
-              className="h-8 rounded-md bg-transparent px-2 text-[13px] text-fg-2 ring-1 ring-line-strong outline-offset-2 focus-visible:outline-2 focus-visible:outline-ring"
-            >
-              {modes.map((value) => (
-                <option key={value} value={value}>
-                  {MODE_LABELS[value]}
-                </option>
-              ))}
-            </select>
-            {mode === "full-access" ? (
-              <p role="alert" className="text-xs text-fg-3">
-                Acesso total: o orquestrador e os sub-agentes executam comandos e editam arquivos
-                sem pedir aprovação.
-              </p>
-            ) : null}
-          </div>
+        {providers.length === 0 ? <p className="text-fg-3">Carregando…</p> : null}
+        {mode === "full-access" ? (
+          <p role="alert" className="text-xs text-fg-3">
+            {orchestrator
+              ? "Acesso total: o orquestrador e os sub-agentes executam comandos e editam arquivos sem pedir aprovação."
+              : "Acesso total: o agente executa comandos e edita arquivos sem pedir aprovação."}
+          </p>
         ) : null}
       </div>
       <Composer
         autoFocus
+        controls={
+          providers.length === 0 ? null : (
+            <>
+              <ModePicker modes={modes} value={mode} onChange={setPickedMode} />
+              <ProviderPicker providers={providers} value={choice} onChange={setPicked} />
+              <EffortPicker effort={model?.effort} />
+              <FolderChip root={root} />
+            </>
+          )
+        }
         placeholder={
           orchestrator
             ? "Descreva o objetivo do orquestrador"
@@ -130,7 +114,7 @@ export function NewThread(props: {
           const target = { environmentId, projectId, ...choice };
           const result = orchestrator
             ? await startOrchestrator({ ...target, runtimeMode: mode, goal: text })
-            : await startThread({ ...target, text });
+            : await startThread({ ...target, text, runtimeMode: mode });
           if (result.ok) onCreated({ environmentId, threadId: result.value.threadId });
           return result;
         }}

@@ -1,0 +1,113 @@
+import { RuntimeRequestId } from "@t3tools/contracts";
+import { beforeEach, expect, it, vi } from "vite-plus/test";
+import { userEvent } from "vite-plus/test/browser";
+
+import { render } from "../../../test/render";
+import type { PendingThreadRequests } from "~/state/thread";
+import { DecisionDock } from "./DecisionDock";
+
+const respondToApproval = vi.fn();
+const respondToUserInput = vi.fn();
+const dock = (value: PendingThreadRequests) => (
+  <DecisionDock pending={value} onApprove={respondToApproval} onAnswer={respondToUserInput} />
+);
+
+const pending: PendingThreadRequests = {
+  userInputs: [
+    {
+      requestId: RuntimeRequestId.make("q1"),
+      createdAt: "2026-12-09T10:00:00.000Z",
+      questions: [
+        {
+          id: "cache",
+          header: "Cache",
+          question: "Qual estratégia de cache?",
+          multiSelect: false,
+          options: [
+            { label: "Invalidar por chave", description: "Só a lista afetada" },
+            { label: "Sem cache", description: "Sempre busca" },
+          ],
+        },
+      ],
+      responseCapability: "live",
+      dismissible: false,
+    },
+  ],
+  approvals: [
+    {
+      requestId: RuntimeRequestId.make("a1"),
+      requestKind: "command",
+      createdAt: "2026-12-09T10:05:00.000Z",
+      detail: "rm -rf dist",
+      responseCapability: "live",
+    },
+  ],
+};
+
+beforeEach(() => {
+  respondToApproval.mockReset();
+  respondToUserInput.mockReset();
+  respondToUserInput.mockResolvedValue({ ok: true, value: undefined });
+});
+
+it("shows the first request in full, counts the others and answers with the digit keys", async () => {
+  await using screen = await render(dock(pending));
+
+  await expect.element(screen.getByText("Qual estratégia de cache?")).toBeVisible();
+  await expect.element(screen.getByText("1 de 2")).toBeVisible();
+  expect(screen.getByText("rm -rf dist").elements()).toHaveLength(0);
+
+  await userEvent.keyboard("1");
+  await expect
+    .element(screen.getByRole("button", { name: /Invalidar por chave/ }))
+    .toHaveAttribute("aria-pressed", "true");
+  await userEvent.keyboard("{Enter}");
+  await vi.waitFor(() =>
+    expect(respondToUserInput).toHaveBeenCalledWith("q1", {
+      cache: "Invalidar por chave",
+    }),
+  );
+});
+
+it("moves between requests with the arrows", async () => {
+  await using screen = await render(dock(pending));
+  await screen.getByRole("button", { name: "Próxima" }).click();
+  await expect.element(screen.getByText("rm -rf dist")).toBeVisible();
+  await expect.element(screen.getByText("2 de 2")).toBeVisible();
+  expect(screen.getByText("Qual estratégia de cache?").elements()).toHaveLength(0);
+});
+
+it("answers an approval with its digit key", async () => {
+  respondToApproval.mockResolvedValue({ ok: true, value: undefined });
+  await using screen = await render(dock(pending));
+  await screen.getByRole("button", { name: "Próxima" }).click();
+  await userEvent.keyboard("3");
+  await vi.waitFor(() => expect(respondToApproval).toHaveBeenCalledWith("a1", "accept"));
+});
+
+it("folds on Depois without calling the server, and opens again on request", async () => {
+  await using screen = await render(dock(pending));
+  await screen.getByRole("button", { name: "Depois" }).click();
+  expect(screen.getByText("Qual estratégia de cache?").elements()).toHaveLength(0);
+  await expect.element(screen.getByText("2 pendentes")).toBeVisible();
+  expect(respondToUserInput).not.toHaveBeenCalled();
+  expect(respondToApproval).not.toHaveBeenCalled();
+
+  await screen.getByRole("button", { name: /Mostrar/ }).click();
+  await expect.element(screen.getByText("Qual estratégia de cache?")).toBeVisible();
+});
+
+it("opens again when a new request arrives after Depois", async () => {
+  await using screen = await render(dock(pending));
+  await screen.getByRole("button", { name: "Depois" }).click();
+  await screen.rerender(
+    dock({
+      ...pending,
+      approvals: [
+        ...pending.approvals,
+        { ...pending.approvals[0]!, requestId: RuntimeRequestId.make("a2") },
+      ],
+    }),
+  );
+  await expect.element(screen.getByText("1 de 3")).toBeVisible();
+});
