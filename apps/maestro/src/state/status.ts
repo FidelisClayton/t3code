@@ -27,6 +27,9 @@ export function resolveThreadStatus(thread: ThreadStatusInput): ThreadStatus {
       return hasUnseenCompletion(thread) ? "done" : "idle";
     case "request":
       return "idle";
+    // The agent waits on work only the user can finish.
+    case "action":
+      return "waiting";
     // An active run whose environment went offline, or that waits on a child thread, has not stopped.
     case "offline":
       return "working";

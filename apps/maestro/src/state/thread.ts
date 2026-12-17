@@ -1,6 +1,7 @@
 import { useAtomMount, useAtomValue } from "@effect/atom-react";
 import { parseThreadKey, threadKey } from "@t3tools/client-runtime/state/entities";
 import type { PendingThreadRequests } from "@t3tools/client-runtime/state/thread-requests";
+import { appThreadOpens } from "@t3tools/client-runtime/state/thread-search";
 import { createThreadVisitTracker } from "@t3tools/client-runtime/state/thread-visits";
 import type { OrchestrationV2ThreadProjection } from "@t3tools/contracts";
 import { Atom } from "effect/reactivity";
@@ -84,7 +85,7 @@ const threadViewAtom = Atom.family((key: string) => {
           : phase === "reconnecting" || phase === "offline"
             ? "reconnecting"
             : "connected",
-      error: hasData ? null : get(environmentThreadDetails.errorAtom(ref)),
+      error: hasData ? null : (get(environmentThreadDetails.errorAtom(ref))?.message ?? null),
       summary: get(threadSummaryAtom(key)),
       rows: hasData ? get(environmentThreadDetails.visibleTurnItemsAtom(ref)) : NO_ROWS,
       pending: get(environmentThreadDetails.pendingRequestsAtom(ref)) ?? NO_PENDING,
@@ -106,6 +107,7 @@ const tabVisibleAtom = Atom.make((get) => {
 });
 
 const threadVisits = createThreadVisitTracker({
+  threadOpens: appThreadOpens,
   threadShellAtom: environmentThreadShells.threadShellAtom,
   sessionGenerationAtom: environmentCatalog.sessionGenerationAtom,
   visit: threadEnvironment.visit,

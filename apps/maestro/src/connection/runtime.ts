@@ -2,6 +2,7 @@
 import { Connection } from "@t3tools/client-runtime/connection";
 import { DpopProof, ManagedRelay } from "@t3tools/client-runtime/relay";
 import { layerRemoteHttpClient } from "@t3tools/client-runtime/rpc";
+import * as ClientState from "@t3tools/client-runtime/state/client-state";
 import { PullRequestDiffLoader } from "@t3tools/client-runtime/state/pull-requests";
 import { ShellSnapshotLoader } from "@t3tools/client-runtime/state/shell";
 import {
@@ -44,7 +45,8 @@ const layerSnapshotLoader = Layer.mergeAll(
   PullRequestDiffLoader.layer,
 );
 
-const layerConnection = layerSnapshotLoader.pipe(
+const layerConnection = ClientState.layer(CLIENT_CAPABILITY_OPTIONS).pipe(
+  Layer.provideMerge(layerSnapshotLoader),
   Layer.provideMerge(
     Connection.layerWithOptions({
       ...CLIENT_CAPABILITY_OPTIONS,
