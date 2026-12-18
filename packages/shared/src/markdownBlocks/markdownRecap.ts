@@ -2,9 +2,9 @@ import { parseMarkdownReferenceHref } from "@t3tools/shared/markdownReferences";
 import { parseThreadLinkHref } from "@t3tools/shared/threadLinks";
 import * as Schema from "effect/Schema";
 
-const text = (max: number) => Schema.String.check(Schema.isPattern(/\S/), Schema.isMaxLength(max));
+const text = Schema.String.check(Schema.isPattern(/\S/));
 const label = {
-  label: text(256),
+  label: text,
   reference: Schema.optionalKey(
     Schema.String.check(
       Schema.makeFilter((value) => parseMarkdownReferenceHref(`ref:${value}`) !== null),
@@ -12,17 +12,17 @@ const label = {
   ),
 };
 const MarkdownRecap = Schema.Struct({
-  lead: text(2048),
+  lead: text,
   items: Schema.NonEmptyArray(
     Schema.Struct({
       ...label,
       status: Schema.Literals(["running", "building"]),
-      summary: text(1024),
-      details: Schema.optionalKey(text(32768)),
+      summary: text,
+      details: Schema.optionalKey(text),
       work: Schema.optionalKey(
         Schema.Struct({
           kind: Schema.Literals(["thread", "subagent"]),
-          url: text(4096),
+          url: text,
         }),
       ),
     }),

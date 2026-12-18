@@ -36,7 +36,6 @@ describe("Markdown next", () => {
       parse({ items: [{ ...item, actions: [{ label: "Push", choice: "no-slash" }] }] }),
     ).toBeNull();
     expect(parse({ items: [{ ...item, extra: 1 }] })).toBeNull();
-    expect(parse({ items: [{ ...item, details: "x".repeat(32769) }] })).toBeNull();
     expect(parse({ items: Array.from({ length: 9 }, () => item) })).toBeNull();
     expect(parseMarkdownNext("x".repeat(262145))).toBeNull();
   });

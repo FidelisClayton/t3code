@@ -33,13 +33,14 @@ describe("Markdown facts", () => {
     expect(parse({ items: [{ ...first, icon: "CircleX" }] })).toBeNull();
     expect(parse({ items: [{ ...first, tone: "neutral" }] })).toBeNull();
   });
+  it("accepts long text fields", () => {
+    expect(parse({ items: [{ ...first, brief: "x".repeat(400) }] })).not.toBeNull();
+  });
   it("rejects empty, oversized and malformed input", () => {
     expect(parse({ items: [] })).toBeNull();
     expect(parse({ title: "Only a title" })).toBeNull();
     expect(parse({ items: Array.from({ length: 13 }, () => first) })).toBeNull();
     expect(parse({ items: [{ ...first, brief: " " }] })).toBeNull();
-    expect(parse({ items: [{ ...first, brief: "x".repeat(281) }] })).toBeNull();
-    expect(parse({ items: [{ ...first, title: "x".repeat(129) }] })).toBeNull();
     expect(parseMarkdownFacts("{")).toBeNull();
     expect(parseMarkdownFacts(JSON.stringify(facts) + " ".repeat(65536))).toBeNull();
   });

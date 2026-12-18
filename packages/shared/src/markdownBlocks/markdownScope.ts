@@ -1,18 +1,18 @@
 import * as Schema from "effect/Schema";
 
-const text = (max: number) => Schema.String.check(Schema.isPattern(/\S/), Schema.isMaxLength(max));
+const text = Schema.String.check(Schema.isPattern(/\S/));
 const MarkdownScope = Schema.Struct({
-  title: text(256),
-  unit: text(64),
+  title: text,
+  unit: text,
   items: Schema.NonEmptyArray(
     Schema.Struct({
-      label: text(128),
+      label: text,
       count: Schema.Number.check(Schema.isFinite(), Schema.isGreaterThanOrEqualTo(0)),
-      note: Schema.optionalKey(text(256)),
+      note: Schema.optionalKey(text),
     }),
   ).check(Schema.isMaxLength(20)),
   overlapping: Schema.optionalKey(Schema.Boolean),
-  caveat: Schema.optionalKey(text(1024)),
+  caveat: Schema.optionalKey(text),
 });
 const decode = Schema.decodeUnknownSync(MarkdownScope, { onExcessProperty: "error" });
 

@@ -36,6 +36,5 @@ describe("Markdown scope", () => {
     ).toBeNull();
     expect(parse({ ...scope, title: undefined })).toBeNull();
     expect(parse({ ...scope, unit: " " })).toBeNull();
-    expect(parse({ ...scope, caveat: "x".repeat(1025) })).toBeNull();
   });
 });

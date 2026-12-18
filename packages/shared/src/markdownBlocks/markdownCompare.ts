@@ -1,23 +1,23 @@
 import * as Schema from "effect/Schema";
 import { parseMarkdownChoiceHref } from "./markdownChoiceHref.ts";
 
-const text = (max: number) => Schema.String.check(Schema.isPattern(/\S/), Schema.isMaxLength(max));
+const text = Schema.String.check(Schema.isPattern(/\S/));
 const id = Schema.String.check(Schema.isPattern(/^[A-Za-z0-9_-]{1,64}$/));
 const unique = (ids: readonly string[]) => new Set(ids).size === ids.length;
 
 const MarkdownCompare = Schema.Struct({
-  title: Schema.optionalKey(text(256)),
-  attributes: Schema.NonEmptyArray(Schema.Struct({ id, label: text(128) })).check(
+  title: Schema.optionalKey(text),
+  attributes: Schema.NonEmptyArray(Schema.Struct({ id, label: text })).check(
     Schema.isMaxLength(12),
     Schema.makeFilter((attributes) => unique(attributes.map((attribute) => attribute.id))),
   ),
   options: Schema.NonEmptyArray(
     Schema.Struct({
       id,
-      title: text(128),
-      summary: Schema.optionalKey(text(512)),
-      values: Schema.Record(Schema.String, text(512)),
-      recommended: Schema.optionalKey(text(512)),
+      title: text,
+      summary: Schema.optionalKey(text),
+      values: Schema.Record(Schema.String, text),
+      recommended: Schema.optionalKey(text),
       choice: Schema.optionalKey(
         Schema.String.check(
           Schema.makeFilter((value) => parseMarkdownChoiceHref(`choice:${value}`) !== null),
