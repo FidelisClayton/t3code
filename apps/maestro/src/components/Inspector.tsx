@@ -1,12 +1,16 @@
-import type { ThreadPullRequestLink } from "@t3tools/contracts";
+import { useAtomValue } from "@effect/atom-react";
+import { isProviderNativeSubagentThread, type ThreadPullRequestLink } from "@t3tools/contracts";
 import type { ReactNode } from "react";
 
 import { StatusGlyph } from "~/components/parts";
 import { STATUS_LABEL } from "~/components/StatusIcon";
 import { cn } from "~/lib/utils";
 import { navigate, type Route } from "~/router";
-import { useProject, useProjects, type AgentView } from "~/state/projects";
+import { environmentThreadShells } from "~/state/atoms";
+import { agentNowLine, useProject, useProjects, type AgentView } from "~/state/projects";
 import { usePullRequests } from "~/state/pullRequests";
+import { latestActivityAt } from "~/state/shell";
+import { resolveThreadStatus } from "~/state/status";
 import { ageText } from "~/state/supervisor";
 
 const link = "rounded text-left text-accent-ink underline decoration-accent/40 underline-offset-4";
@@ -119,7 +123,40 @@ function PullRequests({ agent, titled }: { agent: AgentView; titled?: boolean })
   return titled ? <Section title="Pull request">{list}</Section> : list;
 }
 
+/** Direct app-owned sub-agents of the open thread: waiting first, then working, newest first. */
+function useSubagents(agent: AgentView): ReadonlyArray<AgentView> {
+  const shells = useAtomValue(environmentThreadShells.navigationThreadShellsAtom);
+  return shells
+    .filter(
+      (s) =>
+        s.environmentId === agent.environmentId &&
+        s.archivedAt === null &&
+        s.source.lineage.parentThreadId === agent.id &&
+        s.source.lineage.relationshipToParent === "subagent" &&
+        !isProviderNativeSubagentThread(s.source),
+    )
+    .map((s) => ({
+      environmentId: s.environmentId,
+      id: s.id,
+      projectId: s.projectId,
+      title: s.title,
+      status: resolveThreadStatus(s),
+      now: agentNowLine(s),
+      nowSource: "computed" as const,
+      nowAt: null,
+      lastRunAt: s.latestRun?.completedAt ?? null,
+      latestActivityAt: latestActivityAt(s),
+      model: s.modelSelection.model,
+      planProgress: s.planProgress ?? null,
+    }))
+    .toSorted((a, b) => {
+      const rank = (v: AgentView) => (v.status === "waiting" ? 0 : v.status === "working" ? 1 : 2);
+      return rank(a) - rank(b) || b.latestActivityAt.localeCompare(a.latestActivityAt);
+    });
+}
+
 function ThreadDetails({ agent }: { agent: AgentView }) {
+  const subagents = useSubagents(agent);
   return (
     <div className="flex flex-col gap-6">
       <div>
@@ -143,6 +180,20 @@ function ThreadDetails({ agent }: { agent: AgentView }) {
               }
               onOpen={openCaixa}
             />
+          </List>
+        </Section>
+      )}
+      {subagents.length > 0 && (
+        <Section title="Sub-agentes">
+          <List>
+            {subagents.map((a) => (
+              <AgentRow
+                key={a.id}
+                agent={a}
+                detail={`${STATUS_LABEL[a.status]} · ${a.now}`}
+                onOpen={a.status === "waiting" ? openCaixa : openConversa}
+              />
+            ))}
           </List>
         </Section>
       )}

@@ -10,10 +10,16 @@ import { Inspector } from "./Inspector";
 const environmentId = "env" as EnvironmentId;
 
 const { state } = vi.hoisted(() => ({
-  state: { projects: [] as unknown[], prs: [] as unknown[] },
+  state: { projects: [] as unknown[], prs: [] as unknown[], shells: [] as unknown[] },
+}));
+
+vi.mock("@effect/atom-react", () => ({ useAtomValue: () => state.shells }));
+vi.mock("~/state/atoms", () => ({
+  environmentThreadShells: { navigationThreadShellsAtom: {} },
 }));
 
 vi.mock("~/state/projects", () => ({
+  agentNowLine: (s: { title: string }) => `linha de ${s.title}`,
   useProjects: () => ({ ready: true, projects: state.projects }),
   useProject: (ref: { projectId: string }) =>
     (state.projects as ProjectView[]).find((p) => p.project.id === ref.projectId) ?? null,
@@ -52,6 +58,7 @@ beforeEach(() => {
     view("p2", "Cobrança", [["Exportar", "working"]]),
   ];
   state.prs = [];
+  state.shells = [];
   window.location.hash = "";
 });
 
@@ -99,6 +106,59 @@ describe("Inspector", () => {
     );
     await expect.element(screen.getByText("Escrever testes").first()).toBeVisible();
     await expect.element(screen.getByText("Corrigir filtro")).not.toBeInTheDocument();
+  });
+
+  it("lists the open thread's sub-agents, waiting first, and omits the section without any", async () => {
+    const child = (id: string, title: string, parent: string, waiting: boolean) => ({
+      environmentId,
+      id,
+      projectId: "p1",
+      title,
+      archivedAt: null,
+      hasPendingApprovals: waiting,
+      hasPendingUserInput: false,
+      pendingSubagentRequest: null,
+      runtime: { status: "running" },
+      latestRun: null,
+      lastVisitedAt: null,
+      pendingBackgroundTasks: [],
+      settledOverride: null,
+      snoozedUntil: null,
+      snoozedAt: null,
+      createdAt: "2026-12-09T10:00:00.000Z",
+      latestUserMessageAt: null,
+      modelSelection: { model: "gpt-5" },
+      source: {
+        lineage: { parentThreadId: parent, relationshipToParent: "subagent", rootThreadId: parent },
+        creationSource: "mcp",
+      },
+    });
+    state.shells = [
+      child("c1", "Rodando em segundo plano", "p1-a1", false),
+      child("c2", "Revisar migração", "p1-a1", true),
+      child("c3", "De outra thread", "p1-a0", false),
+    ];
+    const route = (threadId: string) => ({
+      name: "project" as const,
+      environmentId,
+      projectId: "p1" as ProjectId,
+      tab: "conversa" as const,
+      threadId: threadId as ThreadId,
+    });
+    await using screen = await render(<Inspector route={route("p1-a1")} />);
+    const section = screen.getByRole("region", { name: "Sub-agentes" });
+    const rows = section.getByRole("button");
+    await expect.element(rows.first()).toBeVisible();
+    const titles = rows.elements().map((el) => el.firstElementChild?.textContent);
+    expect(titles).toEqual(["Revisar migração", "Rodando em segundo plano"]);
+    await expect.element(screen.getByText("De outra thread")).not.toBeInTheDocument();
+    await userEvent.click(rows.nth(0));
+    expect(window.location.hash).toBe("#/caixa/env/c2");
+    state.shells = [];
+    await using empty = await render(<Inspector route={route("p1-a1")} />);
+    await expect
+      .element(empty.getByRole("region", { name: "Sub-agentes" }))
+      .not.toBeInTheDocument();
   });
 
   it("shows a pull request's facts and opens it in a new tab", async () => {
