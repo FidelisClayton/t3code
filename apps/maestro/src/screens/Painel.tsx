@@ -51,7 +51,7 @@ const conversa = (view: ProjectView, threadId = view.agents[0]?.id ?? null): Rou
   name: "project",
   environmentId: view.project.environmentId,
   projectId: view.project.id,
-  tab: "conversa",
+  tab: view.agents.find((agent) => agent.id === threadId)?.orchestrator ? "relatorio" : "conversa",
   threadId,
 });
 
@@ -315,15 +315,24 @@ export function Painel() {
               <li key={`${entry.environmentId}/${entry.threadId}`}>
                 <button
                   className="flex w-full items-center gap-3 py-2.5 text-left"
-                  onClick={() =>
-                    navigate({
-                      name: "project",
-                      environmentId: entry.environmentId,
-                      projectId: entry.projectId,
-                      tab: "conversa",
-                      threadId: entry.threadId,
-                    })
-                  }
+                  onClick={() => {
+                    const view = projects.find(
+                      (p) =>
+                        p.project.environmentId === entry.environmentId &&
+                        p.project.id === entry.projectId,
+                    );
+                    navigate(
+                      view
+                        ? conversa(view, entry.threadId)
+                        : {
+                            name: "project",
+                            environmentId: entry.environmentId,
+                            projectId: entry.projectId,
+                            tab: "conversa",
+                            threadId: entry.threadId,
+                          },
+                    );
+                  }}
                 >
                   <span className="w-24 shrink-0 text-fg-3">
                     {CLOCK.format(Date.parse(entry.at))}

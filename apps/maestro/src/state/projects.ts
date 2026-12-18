@@ -9,6 +9,7 @@ import { STATUS_LABEL } from "~/components/StatusIcon";
 
 import { agentFingerprint, tarefaFingerprint } from "../../supervisor/contract.ts";
 import { environmentThreadShells } from "./atoms";
+import { isOrchestratorShell, subagentParentIds } from "./orchestration";
 import { latestActivityAt, projectListAtom, type ProjectSummary } from "./shell";
 import { resolveThreadStatus, rollupStatus, STATUS_ORDER, type ThreadStatus } from "./status";
 
@@ -121,6 +122,8 @@ export interface AgentView {
   readonly model: string;
   /** The agent's todo-list progress; null when it has no list. */
   readonly planProgress: AgentShell["planProgress"] | null;
+  /** Opens on the Relatório tab instead of Conversa. */
+  readonly orchestrator?: boolean;
 }
 
 export interface ProjectView {
@@ -148,7 +151,9 @@ const projectsAtom = Atom.make((get): ProjectsState => {
   const now = DateTime.formatIso(DateTime.nowUnsafe());
   const supervisor = get(supervisorAtom);
   const agentsByProject = new Map<string, AgentView[]>();
-  for (const shell of get(environmentThreadShells.navigationThreadShellsAtom)) {
+  const shells = get(environmentThreadShells.navigationThreadShellsAtom);
+  const parentIds = subagentParentIds(shells);
+  for (const shell of shells) {
     if (!isInProgress(shell, now)) continue;
     const key = projectKey({ environmentId: shell.environmentId, projectId: shell.projectId });
     const view: AgentView = {
@@ -162,6 +167,7 @@ const projectsAtom = Atom.make((get): ProjectsState => {
       latestActivityAt: latestActivityAt(shell),
       model: shell.modelSelection.model,
       planProgress: shell.planProgress ?? null,
+      orchestrator: isOrchestratorShell(shell, parentIds),
     };
     const list = agentsByProject.get(key);
     if (list === undefined) agentsByProject.set(key, [view]);

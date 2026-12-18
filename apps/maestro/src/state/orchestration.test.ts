@@ -5,7 +5,9 @@ import { agentFingerprint, type Transition } from "../../supervisor/contract.ts"
 import {
   buildOrchestration,
   findOrchestrators,
+  isOrchestratorShell,
   orchestrationEvents,
+  subagentParentIds,
   ORCHESTRATOR_TAG,
   type OrchSubagent,
 } from "./orchestration";
@@ -266,6 +268,24 @@ describe("buildOrchestration", () => {
       now: NOW,
     });
     expect(byId(tree, "a")?.line).toBe("Escrevendo os testes");
+  });
+});
+
+describe("isOrchestratorShell", () => {
+  it("is true for the tag and for the parent of an app-owned subagent only", () => {
+    const tagged = shell("t", { tags: [ORCHESTRATOR_TAG] });
+    const parent = shell("p1");
+    const native = shell("n", { parent: "plain", native: true });
+    const plain = shell("plain");
+    const all = [tagged, parent, shell("c1", { parent: "p1" }), native, plain];
+    const parents = subagentParentIds(all);
+    expect(all.map((s) => isOrchestratorShell(s, parents))).toEqual([
+      true,
+      true,
+      false,
+      false,
+      false,
+    ]);
   });
 });
 

@@ -16,7 +16,7 @@ const conversa = (view: ProjectView, agent: AgentView): Route => ({
   name: "project",
   environmentId: view.project.environmentId,
   projectId: view.project.id,
-  tab: "conversa",
+  tab: agent.orchestrator ? "relatorio" : "conversa",
   threadId: agent.id,
 });
 

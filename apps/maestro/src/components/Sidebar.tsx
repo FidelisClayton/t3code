@@ -677,7 +677,7 @@ export function Sidebar(props: {
                                 navigate({
                                   name: "project",
                                   ...target,
-                                  tab: open?.tab ?? "conversa",
+                                  tab: agent.orchestrator ? "relatorio" : (open?.tab ?? "conversa"),
                                   threadId: agent.id,
                                 })
                               }

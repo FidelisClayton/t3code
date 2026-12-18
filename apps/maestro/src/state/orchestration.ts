@@ -122,11 +122,9 @@ function span(
 }
 
 /** Top-level threads of the tarefa Clayton handed to an orchestrator: tagged, or with an app-owned child. */
-export function findOrchestrators(
-  shells: ReadonlyArray<AgentShell>,
-  projectId: string,
-): ReadonlyArray<AgentShell> {
-  const parents = new Set(
+/** Ids of the threads that have an app-owned (not provider-native) subagent child. */
+export function subagentParentIds(shells: ReadonlyArray<AgentShell>): ReadonlySet<string> {
+  return new Set(
     shells
       .filter(
         (s) =>
@@ -135,12 +133,23 @@ export function findOrchestrators(
       )
       .map((s) => s.source.lineage.parentThreadId),
   );
+}
+
+/** A top-level thread that is tagged as an orchestrator or has app-owned subagents. */
+export function isOrchestratorShell(shell: AgentShell, parentIds: ReadonlySet<string>): boolean {
+  return (
+    shell.source.lineage.relationshipToParent !== "subagent" &&
+    (shell.source.tags?.includes(ORCHESTRATOR_TAG) === true || parentIds.has(shell.id))
+  );
+}
+
+export function findOrchestrators(
+  shells: ReadonlyArray<AgentShell>,
+  projectId: string,
+): ReadonlyArray<AgentShell> {
+  const parents = subagentParentIds(shells);
   return shells.filter(
-    (s) =>
-      s.projectId === projectId &&
-      s.archivedAt === null &&
-      s.source.lineage.relationshipToParent !== "subagent" &&
-      (s.source.tags?.includes(ORCHESTRATOR_TAG) === true || parents.has(s.id)),
+    (s) => s.projectId === projectId && s.archivedAt === null && isOrchestratorShell(s, parents),
   );
 }
 
