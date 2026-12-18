@@ -98,9 +98,10 @@ function prFacts(pr: ThreadPullRequestLink): Array<[string, string]> {
   return facts.filter((f): f is [string, string] => f[1] !== null);
 }
 
-function PullRequests({ agent }: { agent: AgentView }) {
+function PullRequests({ agent, titled }: { agent: AgentView; titled?: boolean }) {
   const prs = usePullRequests({ environmentId: agent.environmentId, threadId: agent.id });
-  return prs.map((pr) => (
+  if (titled && prs.length === 0) return null;
+  const list = prs.map((pr) => (
     <div key={pr.url} className="mb-3">
       <a href={pr.url} target="_blank" rel="noopener noreferrer" className={link}>
         #{pr.number} {pr.snapshot?.title ?? ""}
@@ -115,6 +116,44 @@ function PullRequests({ agent }: { agent: AgentView }) {
       </dl>
     </div>
   ));
+  return titled ? <Section title="Pull request">{list}</Section> : list;
+}
+
+function ThreadDetails({ agent }: { agent: AgentView }) {
+  return (
+    <div className="flex flex-col gap-6">
+      <div>
+        <h2 className="text-[15px] font-semibold">{agent.title}</h2>
+        <p className="text-xs text-fg-3">
+          {STATUS_LABEL[agent.status]} · {agent.model}
+        </p>
+        <p className="text-xs text-fg-3">
+          {agent.nowSource === "supervisor" ? `${agent.now} · ${ageText(agent.nowAt!)}` : agent.now}
+        </p>
+      </div>
+      {agent.status === "waiting" && (
+        <Section title="Espera você">
+          <List>
+            <AgentRow
+              agent={agent}
+              detail={
+                agent.nowSource === "supervisor"
+                  ? `${agent.now} · ${ageText(agent.nowAt!)}`
+                  : agent.now
+              }
+              onOpen={openCaixa}
+            />
+          </List>
+        </Section>
+      )}
+      <Section title="Plano">
+        <ul className="divide-y divide-line border-y border-line">
+          <PlanRow agent={agent} />
+        </ul>
+      </Section>
+      <PullRequests agent={agent} titled />
+    </div>
+  );
 }
 
 function TarefaDetails({ view }: { view: NonNullable<ReturnType<typeof useProject>> }) {
@@ -199,7 +238,9 @@ function Everything() {
 
 function Open({ route }: { route: Extract<Route, { name: "project" }> }) {
   const view = useProject(route);
-  return view === null ? <Everything /> : <TarefaDetails view={view} />;
+  if (view === null) return <Everything />;
+  const agent = route.threadId ? view.agents.find((a) => a.id === route.threadId) : undefined;
+  return agent ? <ThreadDetails agent={agent} /> : <TarefaDetails view={view} />;
 }
 
 /** "Ao vivo": agents across tarefas, or the open tarefa's details. */
