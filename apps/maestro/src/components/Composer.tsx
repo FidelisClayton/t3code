@@ -113,7 +113,12 @@ export function Composer(props: {
             setText(() => value);
           }}
           onKeyDown={(event) => {
-            if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
+            if (
+              event.key === "Enter" &&
+              !event.shiftKey &&
+              !event.nativeEvent.isComposing &&
+              !window.matchMedia("(pointer: coarse)").matches
+            ) {
               event.preventDefault();
               void send();
             }
@@ -121,7 +126,7 @@ export function Composer(props: {
           className="field-sizing-content block max-h-40 min-h-6 w-full resize-none bg-transparent text-[14px] leading-6 text-fg caret-fg outline-none placeholder:text-fg-3"
         />
         {error ? (
-          <p role="alert" className="mt-1 mb-0 text-xs text-red-500">
+          <p role="alert" className="mt-1 mb-0 text-xs text-del">
             {error}
           </p>
         ) : null}

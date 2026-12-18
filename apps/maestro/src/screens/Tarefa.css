@@ -1,0 +1,19 @@
+/* Fades the chip row's edges only while it overflows (no effect where scroll timelines are missing). */
+@keyframes chips-overflow {
+  from,
+  to {
+    --chips-fade: 1.5rem;
+  }
+}
+.chip-scroller {
+  --chips-fade: 0px;
+  animation: chips-overflow linear;
+  animation-timeline: scroll(self inline);
+  mask-image: linear-gradient(
+    to right,
+    transparent,
+    #000 var(--chips-fade),
+    #000 calc(100% - var(--chips-fade)),
+    transparent
+  );
+}

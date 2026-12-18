@@ -18,6 +18,7 @@ import { useOrchestrators, useSubagentTitle } from "~/state/orchestration";
 import { MAX_SEGMENTS, useProject, type AgentView } from "~/state/projects";
 import { useSidebar } from "~/state/shell";
 import { useThread, type ThreadRef } from "~/state/thread";
+import "./Tarefa.css";
 
 const TAB_LABEL: Record<Tab, string> = {
   conversa: "Conversa",
@@ -120,74 +121,88 @@ export function Tarefa(props: {
     body = null;
   }
 
+  // The chat column and the rows above it share one measure; other tabs keep their own padding.
+  const aligned = tab === "conversa" && !newThread;
+  const pad = aligned ? "chat-pad" : "px-4";
+  const col = aligned ? "chat-col" : "";
+
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <div className="flex items-center gap-1 overflow-x-auto px-4 pt-2 pb-1 [scrollbar-width:none] *:shrink-0">
-        {agents.slice(0, MAX_SEGMENTS).map((agent) => (
-          <button
-            key={agent.id}
-            type="button"
-            aria-current={!newThread && agent.id === threadId ? "true" : undefined}
-            ref={
-              !newThread && agent.id === threadId
-                ? (el) => el?.scrollIntoView({ block: "nearest", inline: "nearest" })
-                : undefined
-            }
-            className={cn(chip, !newThread && agent.id === threadId && "bg-selected text-fg")}
-            onClick={() => {
-              props.onCancelNewThread();
-              go(agent.id);
-            }}
-          >
-            <StatusGlyph status={agent.status} />
-            <span className="truncate">{agent.title}</span>
-          </button>
-        ))}
-        {agents.length > MAX_SEGMENTS && (
-          <MoreAgents
-            agents={agents.slice(MAX_SEGMENTS)}
-            onPick={(id) => {
-              props.onCancelNewThread();
-              go(id);
-            }}
-          />
-        )}
-        {tab === "conversa" && !newThread && threadId && !agents.some((a) => a.id === threadId) && (
-          <SubagentChip threadRef={{ environmentId, threadId }} />
-        )}
-        <button
-          type="button"
-          aria-label="Nova conversa"
-          className={cn(chip, "w-7 justify-center px-0")}
-          onClick={() => props.onNewThread()}
-        >
-          <Plus className="size-4" aria-hidden />
-        </button>
-      </div>
-      <div role="tablist" aria-label="Tarefa" className="flex gap-4 border-b border-line px-4">
-        {(hasOrchestrator
-          ? (["conversa", "plano", "revisao", "orquestracao"] as const)
-          : (["conversa", "plano", "revisao"] as const)
-        ).map((t) => (
-          <button
-            key={t}
-            type="button"
-            role="tab"
-            aria-selected={tab === t}
-            onClick={() => {
-              props.onCancelNewThread();
-              navigate({ name: "project", environmentId, projectId, tab: t, threadId });
-            }}
-            className={cn(
-              "-mb-px cursor-default border-b-2 py-1.5 text-[13px] font-medium outline-offset-2 active:text-fg",
-              tab === t
-                ? "border-accent text-fg"
-                : "border-transparent text-fg-3 [@media(hover:hover)_and_(pointer:fine)]:hover:text-fg",
+      <div className={cn(pad, "pt-2 pb-1")}>
+        <div className={cn(col, "flex items-center gap-1")}>
+          <div className="chip-scroller flex min-w-0 items-center gap-1 overflow-x-auto [scrollbar-width:none] *:shrink-0">
+            {agents.slice(0, MAX_SEGMENTS).map((agent) => (
+              <button
+                key={agent.id}
+                type="button"
+                aria-current={!newThread && agent.id === threadId ? "true" : undefined}
+                ref={
+                  !newThread && agent.id === threadId
+                    ? (el) => el?.scrollIntoView({ block: "nearest", inline: "nearest" })
+                    : undefined
+                }
+                className={cn(chip, !newThread && agent.id === threadId && "bg-selected text-fg")}
+                onClick={() => {
+                  props.onCancelNewThread();
+                  go(agent.id);
+                }}
+              >
+                <StatusGlyph status={agent.status} />
+                <span className="truncate">{agent.title}</span>
+              </button>
+            ))}
+            {agents.length > MAX_SEGMENTS && (
+              <MoreAgents
+                agents={agents.slice(MAX_SEGMENTS)}
+                onPick={(id) => {
+                  props.onCancelNewThread();
+                  go(id);
+                }}
+              />
             )}
+            {tab === "conversa" &&
+              !newThread &&
+              threadId &&
+              !agents.some((a) => a.id === threadId) && (
+                <SubagentChip threadRef={{ environmentId, threadId }} />
+              )}
+          </div>
+          <button
+            type="button"
+            aria-label="Nova conversa"
+            className={cn(chip, "w-7 justify-center px-0")}
+            onClick={() => props.onNewThread()}
           >
-            {TAB_LABEL[t]}
+            <Plus className="size-4" aria-hidden />
           </button>
-        ))}
+        </div>
+      </div>
+      <div className={cn(pad, "border-b border-line")}>
+        <div role="tablist" aria-label="Tarefa" className={cn(col, "flex gap-4")}>
+          {(hasOrchestrator
+            ? (["conversa", "plano", "revisao", "orquestracao"] as const)
+            : (["conversa", "plano", "revisao"] as const)
+          ).map((t) => (
+            <button
+              key={t}
+              type="button"
+              role="tab"
+              aria-selected={!newThread && tab === t}
+              onClick={() => {
+                props.onCancelNewThread();
+                navigate({ name: "project", environmentId, projectId, tab: t, threadId });
+              }}
+              className={cn(
+                "-mb-px cursor-default border-b-2 py-1.5 text-[13px] font-medium outline-offset-2 active:text-fg",
+                !newThread && tab === t
+                  ? "border-accent text-fg"
+                  : "border-transparent text-fg-3 [@media(hover:hover)_and_(pointer:fine)]:hover:text-fg",
+              )}
+            >
+              {TAB_LABEL[t]}
+            </button>
+          ))}
+        </div>
       </div>
       <div className="flex min-h-0 flex-1 flex-col">{body}</div>
     </div>

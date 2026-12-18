@@ -144,7 +144,8 @@ describe("answering from chat blocks", () => {
     await userEvent.type(screen.getByLabelText("Nome *"), "Ana");
     await userEvent.click(screen.getByRole("button", { name: "Enviar" }));
     expect(onSend).toHaveBeenCalledWith('Contato\n\n{\n  "nome": "Ana"\n}');
-    await expect.element(screen.getByRole("button", { name: "Respostas enviadas" })).toBeDisabled();
+    await expect.element(screen.getByText("Respondido")).toBeVisible();
+    expect(screen.getByRole("button", { name: "Respostas enviadas" }).elements()).toHaveLength(0);
   });
 
   it("a next card reads Respondido once a user message has its Selected row", async () => {

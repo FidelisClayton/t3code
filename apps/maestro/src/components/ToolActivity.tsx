@@ -23,7 +23,7 @@ export type { ToolItem };
 
 /** One row style for the run summary and the reasoning toggle, so their icons and text align. */
 export const RUN_ROW =
-  "-mx-2 flex h-7 w-[calc(100%+1rem)] cursor-default items-center gap-2 rounded-md px-2 text-left outline-offset-2 focus-visible:outline-2 focus-visible:outline-ring [@media(hover:hover)_and_(pointer:fine)]:hover:bg-hover";
+  "-mx-1.5 flex h-7 w-[calc(100%+0.75rem)] cursor-default items-center gap-2 rounded-md px-1.5 text-left outline-offset-2 focus-visible:outline-2 focus-visible:outline-ring [@media(hover:hover)_and_(pointer:fine)]:hover:bg-hover";
 
 const STATE_LABEL = {
   running: "em andamento",
@@ -52,6 +52,14 @@ function toolState(item: ToolItem): ToolState {
       return "running";
   }
 }
+
+const TOOL_NAME: Record<string, string> = {
+  Read: "Leitura",
+  Write: "Escrita",
+  Edit: "Edição",
+  Grep: "Busca",
+  Glob: "Arquivos",
+};
 
 function describe(item: ToolItem): {
   name: string;
@@ -96,26 +104,34 @@ function describe(item: ToolItem): {
         Icon: Bot,
       };
     }
-    case "dynamic_tool":
+    case "dynamic_tool": {
+      const toolName = item.toolName ?? "";
+      const title = item.title ?? "";
       return {
-        name: item.toolName ?? "Ferramenta",
-        target: item.title ?? "",
+        name: TOOL_NAME[toolName] ?? (toolName || "Ferramenta"),
+        target:
+          toolName && title.toLowerCase().startsWith(toolName.toLowerCase())
+            ? title.slice(toolName.length).trim()
+            : title,
         args: item.input === undefined ? "" : JSON.stringify(item.input, null, 2),
         hasOutput: item.output !== undefined,
         getOutput: () => JSON.stringify(item.output, null, 2),
         Icon: Wrench,
       };
+    }
   }
 }
 
-function StateGlyph({ state }: { state: ToolState }) {
+function StateGlyph({ state, showDone = true }: { state: ToolState; showDone?: boolean }) {
   const className = "size-3.5 shrink-0";
   return (
     <>
       {state === "running" && (
         <LoaderCircle className={cn(className, "text-running")} aria-hidden />
       )}
-      {state === "done" && <Check className={cn(className, "text-working")} aria-hidden />}
+      {state === "done" && showDone && (
+        <Check className={cn(className, "text-working")} aria-hidden />
+      )}
       {state === "failed" && <CircleX className={cn(className, "text-del")} aria-hidden />}
       {state === "stopped" && <CircleSlash className={cn(className, "text-fg-3")} aria-hidden />}
       <span className="sr-only">{STATE_LABEL[state]}</span>
@@ -188,7 +204,7 @@ function ToolActivity({ item, threadRef }: { item: ToolItem; threadRef: ThreadRe
           className={cn("size-3 shrink-0", !expandable && "invisible", open && "rotate-90")}
           aria-hidden
         />
-        <StateGlyph state={state} />
+        <StateGlyph state={state} showDone={false} />
         <Icon className="size-3.5 shrink-0" aria-hidden />
         <span className={cn("shrink-0 font-medium", state === "running" && "text-running")}>
           {name}
@@ -238,10 +254,13 @@ export function ToolGroup({
   items,
   threadRef,
   workMs,
+  endsRun = true,
 }: {
   items: ReadonlyArray<ToolItem>;
   threadRef: ThreadRef;
   workMs?: number | undefined;
+  /** Only the block that ends its run reports the run's time. */
+  endsRun?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const spans = items.map(millis);
@@ -260,12 +279,12 @@ export function ToolGroup({
         <ChevronRight className={cn("size-3 shrink-0", open && "rotate-90")} aria-hidden />
         <StateGlyph state={state} />
         <span className={cn("shrink-0 font-medium tabular-nums", running && "text-running")}>
-          {`${running ? "" : `Trabalhou por ${formatDuration(workMs ?? itemsMs)} · `}${items.length} ${items.length === 1 ? "ferramenta" : "ferramentas"}`}
+          {`${running || !endsRun ? "" : `Trabalhou por ${formatDuration(workMs ?? itemsMs)} · `}${items.length} ${items.length === 1 ? "ferramenta" : "ferramentas"}`}
         </span>
         <span className="min-w-0 truncate text-fg-3">{summarizeTools(items)}</span>
       </button>
       {open && (
-        <div className="mt-0.5 ms-1.5 border-s border-line ps-2">
+        <div className="mt-0.5 ms-1.5 border-s border-line ps-2.5">
           {items.map((item) => (
             <ToolActivity key={item.id} item={item} threadRef={threadRef} />
           ))}

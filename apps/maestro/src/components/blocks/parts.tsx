@@ -75,13 +75,13 @@ export function Card({
     <section
       aria-label={label}
       className={cn(
-        "block-card my-2 flex max-w-xl flex-col gap-2.5 overflow-clip rounded-xl border bg-surface px-3.5 py-3 text-[13px] leading-snug",
+        "block-card my-2 flex flex-col gap-2.5 overflow-clip rounded-xl border bg-surface px-3.5 py-3 text-[13px] leading-snug",
         TONE[tone].card,
         className,
       )}
     >
       {title ? (
-        <h4 className="m-0 text-sm leading-tight font-semibold text-balance text-fg">{title}</h4>
+        <h3 className="m-0 text-sm leading-tight font-semibold text-balance text-fg">{title}</h3>
       ) : null}
       {children}
     </section>
@@ -89,7 +89,7 @@ export function Card({
 }
 
 const SUMMARY =
-  "-mx-1 flex cursor-default list-none items-baseline gap-1.5 rounded-md px-1 text-start outline-offset-2 focus-visible:outline-2 focus-visible:outline-ring active:opacity-70 [&::-webkit-details-marker]:hidden [@media(hover:hover)_and_(pointer:fine)]:hover:bg-hover";
+  "-mx-1.5 flex cursor-default list-none items-baseline gap-1.5 rounded-md px-1.5 text-start outline-offset-2 focus-visible:outline-2 focus-visible:outline-ring active:opacity-70 [&::-webkit-details-marker]:hidden [@media(hover:hover)_and_(pointer:fine)]:hover:bg-hover";
 
 /** Aligns a row without a disclosure with its siblings that have one. */
 export const Plain = ({ children, indent = true }: { children: ReactNode; indent?: boolean }) => (

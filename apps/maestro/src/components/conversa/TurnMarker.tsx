@@ -25,9 +25,11 @@ function Elapsed({ since }: { since: number }) {
 /** Marks the active run at the end of the list; a static glyph, no animation. */
 export function LiveMarker({ since }: { since: number }) {
   return (
-    <p role="status" className="m-0 flex items-center gap-1.5 text-xs text-running">
+    <p className="m-0 flex items-center gap-1.5 text-xs text-running">
       <LoaderCircle className="size-3.5 shrink-0" aria-hidden />
-      <span className="font-medium">Trabalhando…</span>
+      <span role="status" className="font-medium">
+        Trabalhando…
+      </span>
       <span className="text-fg-3">
         desde {hhmm(since)} · <Elapsed since={since} />
       </span>

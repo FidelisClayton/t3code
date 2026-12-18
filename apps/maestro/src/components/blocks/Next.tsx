@@ -93,7 +93,16 @@ function OtherAction({ action, picked }: { action: Action; picked: boolean }) {
   );
 }
 
-function ItemView({ item, picked }: { item: Item; picked: ReadonlySet<string> }) {
+function ItemView({
+  item,
+  picked,
+  answered,
+}: {
+  item: Item;
+  picked: ReadonlySet<string>;
+  /** The item's pick is sent: its head chip says which, so the locked actions go away. */
+  answered: boolean;
+}) {
   const actions = nextActionsWithOther(item, OTHER_LABEL);
   const danger = isDangerous(item);
   return (
@@ -103,7 +112,7 @@ function ItemView({ item, picked }: { item: Item; picked: ReadonlySet<string> })
           <Body text={item.details} />
         </Details>
       ) : null}
-      {actions.length ? (
+      {actions.length && !answered ? (
         <div className="flex flex-wrap items-center gap-2">
           {actions.map((action) => {
             const choice = parseMarkdownChoiceHref(`choice:${action.choice}`)!;
@@ -169,7 +178,7 @@ export function Next({ next }: { next: MarkdownNextDefinition }) {
     );
   };
   return (
-    <Card label="Próximos passos" className={cn(answered && "border-line bg-window")}>
+    <Card label="Próximos passos" className={cn(answered && "border-line bg-hover")}>
       <p
         className={cn(
           "m-0 flex w-fit items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-medium",
@@ -203,12 +212,12 @@ export function Next({ next }: { next: MarkdownNextDefinition }) {
           >
             {multiple ? (
               <Details summary={head(item)} open={!answered && index === 0}>
-                <ItemView item={item} picked={picked} />
+                <ItemView item={item} picked={picked} answered={pickedLabel(item) !== undefined} />
               </Details>
             ) : (
               <>
                 {head(item)}
-                <ItemView item={item} picked={picked} />
+                <ItemView item={item} picked={picked} answered={pickedLabel(item) !== undefined} />
               </>
             )}
           </div>

@@ -1,7 +1,7 @@
 import { deriveMarkdownAnswers } from "@t3tools/shared/markdownBlocks/markdownAnswers";
 import * as DateTime from "effect/DateTime";
 import { Brain, ChevronRight } from "lucide-react";
-import { memo, useLayoutEffect, useRef } from "react";
+import { memo, useLayoutEffect, useMemo, useRef } from "react";
 
 import type { ThreadRef, TimelineRow } from "~/state/thread";
 import { AnswersContext } from "./blocks/context";
@@ -22,7 +22,7 @@ const Row = memo(function Row({ row, threadRef }: { row: TimelineRow; threadRef:
     case "user_message": {
       const { text, images } = splitUserImages(item);
       return (
-        <div className="ms-auto mt-4 max-w-[85%] rounded-xl bg-accent-wash px-3 py-2 text-[14px] break-words whitespace-pre-wrap first:mt-0">
+        <div className="ms-auto max-w-[85%] rounded-xl bg-accent-wash px-3 py-2 text-[14px] break-words whitespace-pre-wrap">
           {images.length > 0 && (
             <UserImages environmentId={threadRef.environmentId} images={images} />
           )}
@@ -62,7 +62,7 @@ const Row = memo(function Row({ row, threadRef }: { row: TimelineRow; threadRef:
               <span className="font-medium">Raciocínio</span>
             )}
           </summary>
-          <p className="m-0 mt-1 ms-1.5 border-s border-line ps-3 text-xs whitespace-pre-wrap">
+          <p className="m-0 mt-1 ms-1.5 border-s border-line ps-2.5 text-xs whitespace-pre-wrap">
             {item.text}
           </p>
         </details>
@@ -77,7 +77,7 @@ const Row = memo(function Row({ row, threadRef }: { row: TimelineRow; threadRef:
         </p>
       );
     case "system_notice":
-      return <p className="m-0 text-xs text-fg-3">{item.message}</p>;
+      return <p className="m-0 ps-5 text-xs text-fg-3">{item.message}</p>;
     default:
       return null;
   }
@@ -154,6 +154,37 @@ export function toBlocks(rows: ReadonlyArray<TimelineRow>): Block[] {
   return blocks;
 }
 
+const isRunRow = (block: Block) =>
+  block.kind === "tools" ||
+  (block.kind === "row" && block.row.item.type === "reasoning" && !!block.row.item.text);
+
+/** Each user message and each agent turn (from its header) is one group. */
+function toTurns(blocks: ReadonlyArray<Block>): Block[][] {
+  const turns: Block[][] = [];
+  for (const block of blocks) {
+    const opens =
+      block.kind === "header" || (block.kind === "row" && block.row.item.type === "user_message");
+    if (opens || turns.length === 0) turns.push([block]);
+    else turns.at(-1)!.push(block);
+  }
+  return turns;
+}
+
+/** Consecutive run rows (tool blocks, reasoning) sit tighter than the rest of a turn. */
+function groupRunRows(turn: ReadonlyArray<Block>): Array<Block | Block[]> {
+  const out: Array<Block | Block[]> = [];
+  for (const block of turn) {
+    const tail = out.at(-1);
+    if (!isRunRow(block)) out.push(block);
+    else if (Array.isArray(tail)) tail.push(block);
+    else if (tail && isRunRow(tail)) out[out.length - 1] = [tail, block];
+    else out.push(block);
+  }
+  return out;
+}
+
+const blockKey = (block: Block) => (block.kind === "row" ? block.row.sourceItemId : block.key);
+
 const workMsOf = (run: RunTimes | undefined) =>
   run?.completedAt ? run.completedAt - run.startedAt : undefined;
 
@@ -171,20 +202,52 @@ export function MessageList({
   const following = useRef(true);
   const runs = useRunTimes(threadRef);
   const activeSince = [...runs.values()].find((run) => run.active)?.startedAt;
-  const answers = deriveMarkdownAnswers(
-    rows.flatMap(({ item }) =>
-      item.type === "user_message" || item.type === "assistant_message"
-        ? [
-            {
-              role: item.type === "user_message" ? "user" : "assistant",
-              id: item.messageId,
-              text: item.text,
-            },
-          ]
-        : [],
-    ),
-    threadRef,
+  const answers = useMemo(
+    () =>
+      deriveMarkdownAnswers(
+        rows.flatMap(({ item }) =>
+          item.type === "user_message" || item.type === "assistant_message"
+            ? [
+                {
+                  role: item.type === "user_message" ? "user" : "assistant",
+                  id: item.messageId,
+                  text: item.text,
+                },
+              ]
+            : [],
+        ),
+        threadRef,
+      ),
+    [rows, threadRef],
   );
+  const turns = useMemo(() => toTurns(toBlocks(rows)), [rows]);
+  const renderBlock = (block: Block) =>
+    block.kind === "header" ? (
+      <p key={`h-${block.key}`} className="m-0 text-xs text-fg-3">
+        <span className="font-medium text-fg-2">{agentName}</span> · {block.time}
+      </p>
+    ) : block.kind === "tools" ? (
+      <ToolGroup
+        key={block.key}
+        items={block.items}
+        threadRef={threadRef}
+        endsRun={block.endsRun || !block.runId}
+        workMs={block.runId ? workMsOf(runs.get(block.runId)) : undefined}
+      />
+    ) : block.kind === "actions" ? (
+      runs.get(block.runId)?.active === false && (
+        <StepActions
+          key={block.key}
+          threadRef={threadRef}
+          summary={summarizeTools(block.items)}
+          rewind={runs.get(block.runId)?.rewind ?? null}
+        />
+      )
+    ) : (
+      <Row key={block.row.sourceItemId} row={block.row} threadRef={threadRef} />
+    );
+  const last = rows.at(-1)?.item;
+  const finished = activeSince === undefined && last?.type === "assistant_message";
 
   // Streamed text arrives as a new `rows` array each tick, so [rows] keeps auto-follow working.
   useLayoutEffect(() => {
@@ -200,40 +263,30 @@ export function MessageList({
         const el = event.currentTarget;
         following.current = el.scrollHeight - el.scrollTop - el.clientHeight <= BOTTOM_SLACK_PX;
       }}
-      className="chat-pad min-h-0 flex-1 overflow-y-auto py-4"
+      className="chat-pad min-h-0 flex-1 overflow-y-auto py-4 [mask-image:linear-gradient(to_bottom,transparent,#000_12px)]"
     >
-      <div className="chat-col flex flex-col gap-2">
+      <div className="chat-col flex flex-col gap-6">
         <AnswersContext value={answers}>
-          {toBlocks(rows).map((block) =>
-            block.kind === "header" ? (
-              <p key={`h-${block.key}`} className="m-0 mt-4 text-xs text-fg-3 first:mt-0">
-                <span className="font-medium text-fg-2">{agentName}</span> · {block.time}
-              </p>
-            ) : block.kind === "tools" ? (
-              <ToolGroup
-                key={block.key}
-                items={block.items}
-                threadRef={threadRef}
-                workMs={
-                  block.endsRun && block.runId !== null
-                    ? workMsOf(runs.get(block.runId))
-                    : undefined
-                }
-              />
-            ) : block.kind === "actions" ? (
-              runs.get(block.runId)?.active === false && (
-                <StepActions
-                  key={block.key}
-                  threadRef={threadRef}
-                  summary={summarizeTools(block.items)}
-                  rewind={runs.get(block.runId)?.rewind ?? null}
-                />
-              )
-            ) : (
-              <Row key={block.row.sourceItemId} row={block.row} threadRef={threadRef} />
-            ),
-          )}
-          {activeSince !== undefined && <LiveMarker since={activeSince} />}
+          {turns.map((turn, index) => (
+            <div key={blockKey(turn[0]!)} className="flex flex-col gap-3">
+              {groupRunRows(turn).map((group) =>
+                Array.isArray(group) ? (
+                  <div key={blockKey(group[0]!)} className="flex flex-col gap-1">
+                    {group.map((block) => renderBlock(block))}
+                  </div>
+                ) : (
+                  renderBlock(group)
+                ),
+              )}
+              {index === turns.length - 1 && activeSince !== undefined && (
+                <LiveMarker since={activeSince} />
+              )}
+            </div>
+          ))}
+          {turns.length === 0 && activeSince !== undefined && <LiveMarker since={activeSince} />}
+          <p role="status" className="sr-only">
+            {finished ? `${agentName} respondeu` : ""}
+          </p>
         </AnswersContext>
       </div>
     </div>

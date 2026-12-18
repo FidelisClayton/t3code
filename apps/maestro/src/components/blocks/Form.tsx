@@ -38,7 +38,7 @@ export function Form({
   const set = (name: string, value: string) => setValues({ ...values, [name]: value });
 
   return (
-    <Card label={form.title} className={cn(status === "sent" && "border-line bg-window")}>
+    <Card label={form.title} className={cn(status === "sent" && "border-line bg-hover")}>
       <form
         data-citation-ignore
         className="flex flex-col gap-2"
@@ -108,15 +108,13 @@ export function Form({
             {error}
           </p>
         ) : null}
-        <div>
-          <Button type="submit" variant="primary" disabled={disabled}>
-            {status === "pending"
-              ? "Enviando…"
-              : status === "sent"
-                ? "Respostas enviadas"
-                : (form.submitLabel ?? "Enviar")}
-          </Button>
-        </div>
+        {status !== "sent" && (
+          <div>
+            <Button type="submit" variant="primary" disabled={disabled}>
+              {status === "pending" ? "Enviando…" : (form.submitLabel ?? "Enviar")}
+            </Button>
+          </div>
+        )}
       </form>
     </Card>
   );

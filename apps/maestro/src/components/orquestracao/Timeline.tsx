@@ -1,16 +1,9 @@
 import { formatDuration } from "~/lib/format";
 import { cn } from "~/lib/utils";
 import type { NodeState, OrchNode } from "~/state/orchestration";
-import type { TimelineLayout } from "./timeline";
+import { WORD, type TimelineLayout } from "./timeline";
 
 const ROW = 36;
-const WORD: Record<NodeState, string> = {
-  done: "feito",
-  working: "trabalhando",
-  waiting: "espera você",
-  failed: "falhou",
-  queued: "na fila",
-};
 const BAR: Record<NodeState, string> = {
   done: "bg-working",
   working: "bg-running",
@@ -23,7 +16,7 @@ const BAR: Record<NodeState, string> = {
 export function Timeline(props: { layout: TimelineLayout; onOpen: (node: OrchNode) => void }) {
   const { rows, links, spanMs } = props.layout;
   return (
-    <div className="min-h-0 flex-1 overflow-auto px-4 py-3 scrollbar-gutter-both">
+    <div className="min-h-0 flex-1 overflow-auto px-4 py-3 shell:px-8 scrollbar-gutter-both">
       <div className="mx-auto max-w-[1000px]">
         <div className="flex ps-44 pe-1 pb-1 text-[11px] text-fg-3 tabular-nums">
           <span>início</span>
@@ -35,16 +28,20 @@ export function Timeline(props: { layout: TimelineLayout; onOpen: (node: OrchNod
               <li key={n.id} className="flex items-center" style={{ blockSize: ROW }}>
                 <div className="w-44 shrink-0 pe-3">
                   {n.opens === null ? (
-                    <span className="block truncate text-[12px]">{n.title}</span>
+                    <span className="block truncate text-[12px] leading-4">{n.title}</span>
                   ) : (
                     <button
                       type="button"
                       onClick={() => props.onOpen(n)}
-                      className="block w-full cursor-default truncate rounded-sm text-start text-[12px] outline-offset-2 focus-visible:outline-2 focus-visible:outline-ring active:opacity-70 [@media(hover:hover)_and_(pointer:fine)]:hover:underline"
+                      className="block w-full cursor-default truncate rounded-sm text-start text-[12px] leading-4 outline-offset-2 focus-visible:outline-2 focus-visible:outline-ring active:opacity-70 [@media(hover:hover)_and_(pointer:fine)]:hover:underline"
                     >
                       {n.title}
                     </button>
                   )}
+                  <span className="block truncate text-[11px] leading-4 text-fg-3 tabular-nums">
+                    {WORD[n.state]}
+                    {n.durationMs === null ? "" : ` · ${formatDuration(n.durationMs)}`}
+                  </span>
                 </div>
                 <div className="relative h-full min-w-0 flex-1 border-s border-line">
                   {bar !== null && (

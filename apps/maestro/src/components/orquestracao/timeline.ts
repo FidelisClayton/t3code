@@ -1,4 +1,13 @@
-import type { OrchNode } from "~/state/orchestration";
+import type { NodeState, OrchNode } from "~/state/orchestration";
+
+/** The word every page uses for a node state; shape and color never carry it alone. */
+export const WORD: Record<NodeState, string> = {
+  done: "feito",
+  working: "trabalhando",
+  waiting: "espera você",
+  failed: "falhou",
+  queued: "na fila",
+};
 
 export interface TimelineRow {
   readonly node: OrchNode;

@@ -34,7 +34,8 @@ function Thumbnail({ url, name }: { url: string; name: string }) {
         src={url}
         alt={name}
         onError={() => setFailed(true)}
-        className={`${FRAME} block max-inline-size-full object-contain`}
+        className={`${FRAME} block max-w-full object-contain`}
+        loading="lazy"
       />
     </a>
   );

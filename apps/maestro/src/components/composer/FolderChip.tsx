@@ -11,11 +11,23 @@ export function FolderChip({ root, worktree }: { root: string | null; worktree?:
   return (
     <StaticChip>
       <Folder className="size-3.5 shrink-0" aria-hidden />
-      <span className="max-w-64 truncate">{root ?? path}</span>
+      <span
+        className="max-w-64 truncate"
+        // oxlint-disable-next-line t3code/no-native-title-tooltip -- Maestro has no Tooltip component; the title only reveals text the row truncates
+        title={root ?? path}
+      >
+        {tail(root ?? path)}
+      </span>
       {worktree ? (
         <>
           <GitBranch className="size-3 shrink-0" aria-hidden />
-          <span className="truncate">{tail(worktree)}</span>
+          <span
+            className="truncate"
+            // oxlint-disable-next-line t3code/no-native-title-tooltip -- Maestro has no Tooltip component; the title only reveals text the row truncates
+            title={worktree}
+          >
+            {tail(worktree)}
+          </span>
         </>
       ) : null}
     </StaticChip>

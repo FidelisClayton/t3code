@@ -9,6 +9,7 @@ import { MessageList } from "~/components/MessageList";
 import { STATUS_LABEL } from "~/components/StatusIcon";
 import { Button } from "~/components/ui/button";
 import { interruptThread, respondToApproval, respondToUserInput } from "~/state/commands";
+import { StatusGlyph } from "~/components/parts";
 import { providerDisplayName } from "~/state/providers";
 import { useMarkThreadSeen, useThread, type ThreadRef } from "~/state/thread";
 
@@ -67,11 +68,22 @@ export function Conversa({
     <div className="flex h-full min-h-0 flex-col">
       <header className="chat-pad">
         <div className="chat-col flex min-h-8 items-center gap-3 pt-1">
-          <h1 className="sr-only">{summary?.title ?? "Conversa"}</h1>
-          {summary && (
-            <p className="m-0 min-w-0 flex-1 truncate text-xs text-fg-3">
-              {providerDisplayName(summary.providerInstanceId)} · {STATUS_LABEL[summary.status]}
-            </p>
+          {summary ? (
+            <>
+              <h2
+                className="m-0 min-w-0 truncate text-sm font-medium"
+                // oxlint-disable-next-line t3code/no-native-title-tooltip -- Maestro has no Tooltip component; the title only reveals text the row truncates
+                title={summary.title}
+              >
+                {summary.title}
+              </h2>
+              <p className="m-0 flex shrink-0 items-center gap-1.5 text-xs text-fg-3">
+                <StatusGlyph status={summary.status} />
+                {STATUS_LABEL[summary.status]}
+              </p>
+            </>
+          ) : (
+            <h2 className="sr-only">Conversa</h2>
           )}
           {summary?.running && (
             <Button

@@ -37,7 +37,7 @@ function HtmlRenderFrame({ source }: { source: string }) {
 
   return (
     <div
-      className="relative my-2 max-w-xl overflow-clip rounded-xl border border-line bg-surface"
+      className="relative my-2 overflow-clip rounded-xl border border-line bg-surface"
       style={{ blockSize: height ?? HTML_RENDER_MIN_HEIGHT }}
     >
       {height === null ? (

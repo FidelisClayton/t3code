@@ -86,6 +86,6 @@ it("shows effort only for a model that offers it", async () => {
 
 it("shows the project folder, and the worktree when there is one", async () => {
   await using screen = await render(<FolderChip root="/srv/proj" worktree="/srv/wt/feat-x" />);
-  await expect.element(screen.getByText("/srv/proj")).toBeVisible();
+  await expect.element(screen.getByText("proj", { exact: true })).toBeVisible();
   await expect.element(screen.getByText("feat-x")).toBeVisible();
 });
