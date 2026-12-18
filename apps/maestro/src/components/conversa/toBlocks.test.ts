@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { toBlocks, withoutActivity } from "../MessageList";
+import {
+  toBlocks,
+  withoutActivity,
+  withoutEmptyTurns,
+  withoutSubagentChatter,
+} from "../MessageList";
 
 const row = (id: string, type: string, runId: string | null = "r1") =>
   ({
@@ -35,5 +40,31 @@ describe("toBlocks", () => {
       "assistant_message",
       "assistant_message",
     ]);
+  });
+
+  describe("orchestrator chatter", () => {
+    const msg = (id: string, type: string, extra: object) =>
+      ({ sourceItemId: id, item: { ...(row(id, type) as any).item, ...extra } }) as never;
+    const chatter = [
+      msg("wake", "user_message", { createdBy: "agent", text: "Delegated task t1 (x)" }),
+      msg("note", "notification", { source: { kind: "delegated_task" } }),
+      msg("sdk", "user_message", { createdBy: "user", text: "<task-notification>x" }),
+      msg("quiet", "assistant_message", { text: " [sem novidade]\n" }),
+    ];
+    const human = msg("human", "user_message", { createdBy: "user", text: "oi" });
+    const answer = msg("answer", "assistant_message", { text: "feito" });
+
+    it("removes sub-agent chatter and keeps human messages and real replies", () => {
+      const ids = withoutSubagentChatter([human, ...chatter, answer]).map((r) => r.sourceItemId);
+      expect(ids).toEqual(["human", "answer"]);
+    });
+
+    it("drops a turn left with only its header", () => {
+      const tools = withoutActivity(toBlocks([human, row("t", "command_execution")]));
+      expect(withoutEmptyTurns(tools).map((b) => b.kind)).toEqual(["row"]);
+      const quiet = withoutActivity(toBlocks([row("r", "reasoning"), human]));
+      expect(quiet.map((b) => b.kind)).toEqual(["header", "row"]);
+      expect(withoutEmptyTurns(quiet).map((b) => b.kind)).toEqual(["row"]);
+    });
   });
 });

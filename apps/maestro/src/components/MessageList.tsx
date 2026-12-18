@@ -1,9 +1,13 @@
 import { deriveMarkdownAnswers } from "@t3tools/shared/markdownBlocks/markdownAnswers";
 import * as DateTime from "effect/DateTime";
 import { Brain, ChevronRight } from "lucide-react";
+import { useAtomValue } from "@effect/atom-react";
+import { isProviderNativeSubagentThread } from "@t3tools/contracts";
 import { memo, useLayoutEffect, useMemo, useRef } from "react";
 
 import { useCleanChat } from "~/lib/chatView";
+import { environmentThreadShells } from "~/state/atoms";
+import { ORCHESTRATOR_TAG } from "~/state/orchestration";
 import type { ThreadRef, TimelineRow } from "~/state/thread";
 import { AnswersContext } from "./blocks/context";
 import { Markdown } from "./Markdown";
@@ -108,6 +112,26 @@ export const withoutActivity = (blocks: ReadonlyArray<Block>) =>
     (block) =>
       block.kind !== "tools" && !(block.kind === "row" && block.row.item.type === "reasoning"),
   );
+
+/** Sub-agent wakes and the orchestrator's "no news" replies; shown only in normal threads. */
+const isSubagentChatter = ({ item }: TimelineRow) =>
+  (item.type === "user_message" &&
+    (item.createdBy !== "user" || item.text.startsWith("<task-notification>"))) ||
+  (item.type === "notification" && item.source.kind === "delegated_task") ||
+  (item.type === "assistant_message" && item.text.trim() === "[sem novidade]");
+
+export const withoutSubagentChatter = (rows: ReadonlyArray<TimelineRow>) =>
+  rows.filter((row) => !isSubagentChatter(row));
+
+/** A turn left with only its header (and step actions) after the filters says nothing. */
+export function withoutEmptyTurns(blocks: ReadonlyArray<Block>): Block[] {
+  return toTurns(blocks)
+    .filter(
+      (turn) =>
+        turn[0]?.kind !== "header" || turn.some((b) => b.kind !== "header" && b.kind !== "actions"),
+    )
+    .flat();
+}
 
 /**
  * A header opens each agent turn; the tool rows in a run become one collapsible block, and a
@@ -228,10 +252,24 @@ export function MessageList({
     [rows, threadRef],
   );
   const [clean] = useCleanChat();
+  const shells = useAtomValue(environmentThreadShells.threadShellsAtom);
+  const orchestrator = useMemo(
+    () =>
+      shells.some(
+        (s) =>
+          s.environmentId === threadRef.environmentId &&
+          ((s.id === threadRef.threadId && s.source.tags?.includes(ORCHESTRATOR_TAG) === true) ||
+            (s.source.lineage.parentThreadId === threadRef.threadId &&
+              s.source.lineage.relationshipToParent === "subagent" &&
+              !isProviderNativeSubagentThread(s.source))),
+      ),
+    [shells, threadRef],
+  );
   const turns = useMemo(() => {
-    const blocks = toBlocks(rows);
-    return toTurns(clean ? withoutActivity(blocks) : blocks);
-  }, [rows, clean]);
+    let blocks = toBlocks(orchestrator ? withoutSubagentChatter(rows) : rows);
+    if (clean) blocks = withoutActivity(blocks);
+    return toTurns(orchestrator ? withoutEmptyTurns(blocks) : blocks);
+  }, [rows, clean, orchestrator]);
   const renderBlock = (block: Block) =>
     block.kind === "header" ? (
       <p key={`h-${block.key}`} className="m-0 text-xs text-fg-3">
