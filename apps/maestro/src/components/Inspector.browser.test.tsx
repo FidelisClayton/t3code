@@ -15,7 +15,7 @@ const { state } = vi.hoisted(() => ({
 
 vi.mock("@effect/atom-react", () => ({ useAtomValue: () => state.shells }));
 vi.mock("~/state/atoms", () => ({
-  environmentThreadShells: { navigationThreadShellsAtom: {} },
+  environmentThreadShells: { quietThreadShellsAtom: {} },
 }));
 
 vi.mock("~/state/projects", () => ({

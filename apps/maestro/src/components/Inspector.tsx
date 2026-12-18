@@ -125,7 +125,8 @@ function PullRequests({ agent, titled }: { agent: AgentView; titled?: boolean })
 
 /** Direct app-owned sub-agents of the open thread: waiting first, then working, newest first. */
 function useSubagents(agent: AgentView): ReadonlyArray<AgentView> {
-  const shells = useAtomValue(environmentThreadShells.navigationThreadShellsAtom);
+  // Not the navigation list: it leaves sub-agents out.
+  const shells = useAtomValue(environmentThreadShells.quietThreadShellsAtom);
   return shells
     .filter(
       (s) =>

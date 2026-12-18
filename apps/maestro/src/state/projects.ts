@@ -152,7 +152,8 @@ const projectsAtom = Atom.make((get): ProjectsState => {
   const supervisor = get(supervisorAtom);
   const agentsByProject = new Map<string, AgentView[]>();
   const shells = get(environmentThreadShells.navigationThreadShellsAtom);
-  const parentIds = subagentParentIds(shells);
+  // The navigation list leaves sub-agents out, so parents are found in the full quiet list.
+  const parentIds = subagentParentIds(get(environmentThreadShells.quietThreadShellsAtom));
   for (const shell of shells) {
     if (!isInProgress(shell, now)) continue;
     const key = projectKey({ environmentId: shell.environmentId, projectId: shell.projectId });
