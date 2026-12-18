@@ -134,6 +134,8 @@ export interface T3ClientConfig {
   readonly origin: string;
   readonly repoRoot: string;
   readonly baseDir: string;
+  /** Installed `t3` CLI. Set it when the server runs another version than this checkout, so issuing a token never migrates that server's database. */
+  readonly t3Bin?: string | undefined;
 }
 
 const execFile = (file: string, args: ReadonlyArray<string>, cwd: string) =>
@@ -151,9 +153,9 @@ export const makeShellConnector = (
   let token: string | undefined;
   const issueToken = () =>
     execFile(
-      process.execPath,
+      config.t3Bin ?? process.execPath,
       [
-        NodePath.join(config.repoRoot, "apps/server/src/bin.ts"),
+        ...(config.t3Bin ? [] : [NodePath.join(config.repoRoot, "apps/server/src/bin.ts")]),
         "auth",
         "session",
         "issue",
@@ -250,7 +252,7 @@ export const runConnection = <E>(options: {
       const result = yield* Effect.result(attempt);
       const refused = Result.isFailure(result) && isRefused(result.failure);
       if (Result.isFailure(result))
-        yield* Effect.logWarning(`T3 connection lost: ${String(result.failure)}`);
+        yield* Effect.logWarning(`T3 connection lost: ${String(result.failure)}`, result.failure);
       yield* options.setHealth({ connection: refused ? "sem acesso" : "desconectado" });
       yield* options.wait(refused);
     }),
