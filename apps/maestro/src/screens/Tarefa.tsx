@@ -122,12 +122,17 @@ export function Tarefa(props: {
 
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <div className="flex flex-wrap items-center gap-1 px-4 pt-2">
+      <div className="flex items-center gap-1 overflow-x-auto px-4 pt-2 pb-1 [scrollbar-width:none] *:shrink-0">
         {agents.slice(0, MAX_SEGMENTS).map((agent) => (
           <button
             key={agent.id}
             type="button"
             aria-current={!newThread && agent.id === threadId ? "true" : undefined}
+            ref={
+              !newThread && agent.id === threadId
+                ? (el) => el?.scrollIntoView({ block: "nearest", inline: "nearest" })
+                : undefined
+            }
             className={cn(chip, !newThread && agent.id === threadId && "bg-selected text-fg")}
             onClick={() => {
               props.onCancelNewThread();
