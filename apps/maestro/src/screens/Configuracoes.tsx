@@ -38,7 +38,7 @@ export function Configuracoes({ page }: { page: ConfigPage }) {
     <div className="grid h-full min-h-0 md:grid-cols-[13rem_minmax(0,1fr)]">
       <nav
         aria-label="Configurações"
-        className="flex gap-0.5 overflow-x-auto border-be border-line bg-sidebar p-2.5 md:flex-col md:border-be-0 md:border-ie"
+        className="flex gap-0.5 overflow-x-auto border-be border-line bg-sidebar p-2.5 md:flex-col md:border-be-0 md:border-e"
       >
         {CONFIG_PAGES.map((entry) => (
           <a

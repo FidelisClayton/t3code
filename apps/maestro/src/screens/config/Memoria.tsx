@@ -113,7 +113,7 @@ export function MemoriaView({
       {openPath === null ? null : (
         <Card>
           <CardHead title={splitPath(openPath).name} meta={openPath} />
-          <div className="max-bs-[28rem] overflow-auto px-3.5 pbe-3">
+          <div className="max-h-[28rem] overflow-auto px-3.5 pbe-3">
             {content === null ? (
               <p className="text-fg-2">Carregando…</p>
             ) : !content.ok ? (

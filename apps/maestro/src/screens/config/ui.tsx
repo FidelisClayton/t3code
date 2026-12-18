@@ -141,7 +141,7 @@ export function Switch({
       <span
         aria-hidden
         className={cn(
-          "absolute inset-bs-[2px] inset-is-[2px] size-3.5 rounded-full bg-white motion-safe:transition-transform motion-safe:duration-200",
+          "absolute inset-bs-[2px] start-[2px] size-3.5 rounded-full bg-white motion-safe:transition-transform motion-safe:duration-200",
           checked && "translate-x-3 rtl:-translate-x-3",
         )}
       />
@@ -193,7 +193,7 @@ export function Confirm({
     <AlertDialog.Root open={open} onOpenChange={(next) => !next && onClose()}>
       <AlertDialog.Portal>
         <AlertDialog.Backdrop className="fixed inset-0 z-40 bg-black/40" />
-        <AlertDialog.Popup className="fixed inset-bs-1/3 inset-is-1/2 z-50 w-[24rem] max-w-[calc(100vw-2rem)] -translate-x-1/2 rounded-lg bg-popover p-4 shadow-[var(--shadow-dialog)] ring-1 ring-line-strong">
+        <AlertDialog.Popup className="fixed inset-bs-1/3 left-1/2 z-50 w-[24rem] max-w-[calc(100vw-2rem)] -translate-x-1/2 rounded-lg bg-popover p-4 shadow-[var(--shadow-dialog)] ring-1 ring-line-strong">
           <AlertDialog.Title className="text-sm font-semibold text-fg">{title}</AlertDialog.Title>
           <AlertDialog.Description className="mt-1 text-fg-2">
             {description}
