@@ -15,6 +15,11 @@ describe("orchestratorPrompt", () => {
     }
   });
 
+  it("has the no-news reply and the final report block", () => {
+    expect(prompt).toContain("[sem novidade]");
+    expect(prompt).toContain("```maestro-relatorio");
+  });
+
   it("tells the agent to reply to Clayton in Portuguese", () => {
     expect(prompt).toMatch(/Portuguese/);
   });
