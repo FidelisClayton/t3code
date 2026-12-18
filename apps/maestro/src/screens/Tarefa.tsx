@@ -12,6 +12,7 @@ import { Conversa } from "~/screens/Conversa";
 import { Orquestracao } from "~/screens/Orquestracao";
 import { NewThread } from "~/screens/NewThread";
 import { Plano } from "~/screens/Plano";
+import { Relatorio } from "~/screens/Relatorio";
 import { Revisao } from "~/screens/Revisao";
 import { sendMessage } from "~/state/commands";
 import { useOrchestrators, useSubagentTitle } from "~/state/orchestration";
@@ -21,6 +22,7 @@ import { useThread, type ThreadRef } from "~/state/thread";
 import "./Tarefa.css";
 
 const TAB_LABEL: Record<Tab, string> = {
+  relatorio: "Relatório",
   conversa: "Conversa",
   plano: "Plano",
   revisao: "Revisão",
@@ -80,6 +82,10 @@ export function Tarefa(props: {
     );
   } else if (tab === "plano") {
     body = <Plano agents={agents} threadRef={threadId ? { environmentId, threadId } : null} />;
+  } else if (tab === "relatorio") {
+    body = (
+      <Relatorio environmentId={environmentId} projectId={projectId} orchestratorId={threadId} />
+    );
   } else if (tab === "orquestracao") {
     body = (
       <Orquestracao environmentId={environmentId} projectId={projectId} orchestratorId={threadId} />
@@ -180,7 +186,7 @@ export function Tarefa(props: {
       <div className={cn(pad, "border-b border-line")}>
         <div role="tablist" aria-label="Tarefa" className={cn(col, "flex gap-4")}>
           {(hasOrchestrator
-            ? (["conversa", "plano", "revisao", "orquestracao"] as const)
+            ? (["relatorio", "conversa", "plano", "revisao", "orquestracao"] as const)
             : (["conversa", "plano", "revisao"] as const)
           ).map((t) => (
             <button

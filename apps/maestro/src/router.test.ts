@@ -17,6 +17,7 @@ const routes: Route[] = [
   { name: "project", environmentId, projectId, tab: "revisao", threadId: null },
   { name: "project", environmentId, projectId, tab: "orquestracao", threadId },
   { name: "project", environmentId, projectId, tab: "orquestracao", threadId: null },
+  { name: "project", environmentId, projectId, tab: "relatorio", threadId },
   { name: "thread", ref },
   { name: "config", page: "mcp" },
   { name: "config", page: "memoria" },

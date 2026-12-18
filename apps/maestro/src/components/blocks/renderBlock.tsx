@@ -14,6 +14,8 @@ import { parseMarkdownSwatches } from "@t3tools/shared/markdownBlocks/markdownSw
 import { parseMarkdownReferenceDefinition } from "@t3tools/shared/markdownReferences";
 import type { ReactNode } from "react";
 
+import { FinalReport } from "../orquestracao/FinalReport";
+import { parseMaestroRelatorio } from "~/lib/maestroRelatorio";
 import { Compare } from "./Compare";
 import { Facts } from "./Facts";
 import { HtmlRender } from "./HtmlRender";
@@ -102,8 +104,13 @@ export function renderBlock({
   closed: boolean;
   streaming: boolean;
 }): ReactNode | undefined {
-  if (!isPendingMarkdownComponent(language, meta)) return undefined;
+  const relatorio = language === "maestro-relatorio" && meta === undefined;
+  if (!relatorio && !isPendingMarkdownComponent(language, meta)) return undefined;
   if (!closed) return streaming ? <Pending /> : undefined;
+  if (relatorio) {
+    const report = parseMaestroRelatorio(code);
+    return report ? <FinalReport report={report} /> : undefined;
+  }
   const render = BLOCKS[language];
   if (!render) return undefined;
   return render(code) ?? <Invalid language={language} source={code} />;
