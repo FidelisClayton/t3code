@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { toBlocks } from "../MessageList";
+import { toBlocks, withoutActivity } from "../MessageList";
 
 const row = (id: string, type: string, runId: string | null = "r1") =>
   ({
@@ -19,5 +19,21 @@ describe("toBlocks", () => {
     ]);
     const tools = blocks.filter((block) => block.kind === "tools");
     expect(tools.map((block) => block.endsRun)).toEqual([false, true]);
+  });
+
+  it("drops tool groups and reasoning rows for the clean chat", () => {
+    const blocks = withoutActivity(
+      toBlocks([
+        row("a", "assistant_message"),
+        row("b", "reasoning"),
+        row("c", "command_execution"),
+        row("d", "assistant_message"),
+      ]),
+    );
+    expect(blocks.map((block) => block.kind)).toEqual(["header", "row", "row", "actions"]);
+    expect(blocks.flatMap((block) => (block.kind === "row" ? [block.row.item.type] : []))).toEqual([
+      "assistant_message",
+      "assistant_message",
+    ]);
   });
 });

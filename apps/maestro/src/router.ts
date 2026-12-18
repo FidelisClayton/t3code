@@ -8,6 +8,7 @@ export type Tab = (typeof TABS)[number];
 
 export const CONFIG_PAGES = [
   "permissoes",
+  "conversa",
   "provedores",
   "dispositivos",
   "skills",

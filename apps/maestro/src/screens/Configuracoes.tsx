@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 
 import { cn } from "~/lib/utils";
 import { CONFIG_PAGES, buildHash, type ConfigPage } from "~/router";
+import { Conversa } from "./config/Conversa";
 import { Diagnostico } from "./config/Diagnostico";
 import { Dispositivos } from "./config/Dispositivos";
 import { Historico } from "./config/Historico";
@@ -13,6 +14,7 @@ import { Skills } from "./config/Skills";
 
 const LABELS: Record<ConfigPage, string> = {
   permissoes: "Permissões",
+  conversa: "Conversa",
   provedores: "Provedores e modelos",
   dispositivos: "Dispositivos",
   skills: "Skills",
@@ -24,6 +26,7 @@ const LABELS: Record<ConfigPage, string> = {
 
 const PAGES: Record<ConfigPage, () => ReactNode> = {
   permissoes: () => <Permissoes />,
+  conversa: () => <Conversa />,
   provedores: () => <Provedores />,
   dispositivos: () => <Dispositivos />,
   skills: () => <Skills />,
