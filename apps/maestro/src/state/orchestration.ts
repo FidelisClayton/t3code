@@ -123,7 +123,7 @@ function span(
 
 /** Top-level threads of the tarefa Clayton handed to an orchestrator: tagged, or with an app-owned child. */
 /** Ids of the threads that have an app-owned (not provider-native) subagent child. */
-export function subagentParentIds(shells: ReadonlyArray<AgentShell>): ReadonlySet<string> {
+export function subagentParentIds(shells: ReadonlyArray<AgentShell>): ReadonlySet<string | null> {
   return new Set(
     shells
       .filter(
@@ -136,7 +136,10 @@ export function subagentParentIds(shells: ReadonlyArray<AgentShell>): ReadonlySe
 }
 
 /** A top-level thread that is tagged as an orchestrator or has app-owned subagents. */
-export function isOrchestratorShell(shell: AgentShell, parentIds: ReadonlySet<string>): boolean {
+export function isOrchestratorShell(
+  shell: AgentShell,
+  parentIds: ReadonlySet<string | null>,
+): boolean {
   return (
     shell.source.lineage.relationshipToParent !== "subagent" &&
     (shell.source.tags?.includes(ORCHESTRATOR_TAG) === true || parentIds.has(shell.id))
