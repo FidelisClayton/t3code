@@ -1,3 +1,4 @@
+// oxlint-disable effecttsgo/global-date -- Test fixtures read the wall clock directly.
 import { describe, expect, it } from "vite-plus/test";
 
 import { agentFingerprint, type Transition } from "../../supervisor/contract.ts";

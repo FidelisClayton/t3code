@@ -1,3 +1,4 @@
+// oxlint-disable effecttsgo/global-fetch, effecttsgo/node-builtin-import -- Plain Node supervisor process, not an Effect service.
 import * as NodeCrypto from "node:crypto";
 import type * as NodeHttp from "node:http";
 import * as Effect from "effect/Effect";

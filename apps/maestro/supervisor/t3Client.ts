@@ -1,3 +1,4 @@
+// oxlint-disable effecttsgo/global-fetch, effecttsgo/node-builtin-import -- Plain Node supervisor process, not an Effect service.
 // Read-only client of the T3 server. It never dispatches a command or calls a write RPC (R7).
 import * as NodeChildProcess from "node:child_process";
 import * as NodePath from "node:path";

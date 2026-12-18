@@ -1,3 +1,4 @@
+// oxlint-disable effecttsgo/global-date -- UI code runs in React handlers and hooks, outside an Effect runtime.
 import { Dialog } from "@base-ui/react/dialog";
 import { Popover } from "@base-ui/react/popover";
 import {

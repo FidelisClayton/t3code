@@ -1,4 +1,4 @@
-// @effect-diagnostics globalFetch:off
+// oxlint-disable effecttsgo/global-fetch -- Connection bootstrap runs outside an Effect runtime.
 import { getPairingTokenFromUrl, stripPairingTokenFromUrl } from "@t3tools/shared/remote";
 
 export type AuthState =

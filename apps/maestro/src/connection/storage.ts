@@ -1,4 +1,4 @@
-// @effect-diagnostics effectFnOpportunity:off
+// oxlint-disable effecttsgo/effect-fn-opportunity -- Plain callbacks wrap these Effects; Effect.fn adds nothing.
 import {
   putRemoteDpopTokenInCatalog,
   registerConnectionInCatalog,

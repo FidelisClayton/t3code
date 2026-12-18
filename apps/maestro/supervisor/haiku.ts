@@ -1,3 +1,4 @@
+// oxlint-disable effecttsgo/global-date, effecttsgo/node-builtin-import -- Plain Node supervisor process, not an Effect service.
 import * as NodeChildProcess from "node:child_process";
 import * as NodeOS from "node:os";
 

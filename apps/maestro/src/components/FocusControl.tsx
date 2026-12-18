@@ -1,3 +1,4 @@
+// oxlint-disable effecttsgo/global-date, effecttsgo/global-timers -- UI code runs in React handlers and hooks, outside an Effect runtime.
 import { useEffect, useState } from "react";
 
 import { Button } from "~/components/ui/button";

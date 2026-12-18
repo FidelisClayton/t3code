@@ -1,3 +1,4 @@
+// oxlint-disable effecttsgo/global-date -- Plain Node supervisor process, not an Effect service.
 // The browser's status words for a thread, so a tarefa line's fingerprint matches what Maestro computes (KTD6).
 import { presentThreadShell } from "@t3tools/client-runtime/state/models";
 import { effectiveSnoozed } from "@t3tools/client-runtime/state/thread-settled";

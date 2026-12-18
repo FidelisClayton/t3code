@@ -1,4 +1,4 @@
-// @effect-diagnostics cryptoRandomUUID:off globalDate:off - Called from UI event handlers, outside an Effect runtime.
+// oxlint-disable effecttsgo/crypto-random-uuid, effecttsgo/global-console, effecttsgo/global-date -- Called from UI event handlers, outside an Effect runtime.
 import { errorDisplayMessage } from "@t3tools/client-runtime/errors";
 import {
   type AtomCommand,

@@ -1,4 +1,5 @@
-// @effect-diagnostics anyUnknownInErrorContext:off - The fake registry runs whatever effect it is given.
+// oxlint-disable effecttsgo/any-unknown-in-error-context -- The fake registry runs whatever effect it is given.
+// oxlint-disable t3code/no-mock-soup-in-tests -- This test stubs the live T3 server connection, which a unit test cannot run.
 import { EnvironmentId, ProjectId, ThreadId } from "@t3tools/contracts";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";

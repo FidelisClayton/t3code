@@ -1,3 +1,4 @@
+// oxlint-disable t3code/no-mock-soup-in-tests -- This test stubs the live T3 server connection and state hooks, which a browser test cannot run.
 import { beforeEach, expect, it, vi } from "vite-plus/test";
 
 import { render } from "../test/render";

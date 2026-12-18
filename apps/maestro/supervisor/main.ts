@@ -1,3 +1,4 @@
+// oxlint-disable effecttsgo/node-builtin-import, effecttsgo/process-env-in-effect -- Plain Node supervisor process, not an Effect service.
 // The supervisor: watches the T3 server as a read-only client and serves Maestro over HTTP.
 // Started by scripts/dev.ts, which restarts it alone when it exits.
 import * as NodeFS from "node:fs";

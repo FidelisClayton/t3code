@@ -1,3 +1,4 @@
+// oxlint-disable effecttsgo/global-fetch-in-effect, effecttsgo/node-builtin-import -- Plain Node supervisor process, not an Effect service.
 import * as NodeHttp from "node:http";
 import type * as NodeNet from "node:net";
 import { assert, it } from "@effect/vitest";

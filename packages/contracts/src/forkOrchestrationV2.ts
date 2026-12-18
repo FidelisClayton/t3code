@@ -109,8 +109,6 @@ export class ForkThreadCostError extends Schema.TaggedError<ForkThreadCostError>
   },
 ) {}
 
-export const FORK_NOT_IMPLEMENTED_MESSAGE = "Not implemented";
-
 export const ActivityFeedCursor = Schema.Struct({ updatedAt: IsoDateTime, id: Schema.String });
 export const ForkActivityFeedInput = Schema.Struct({
   projectId: Schema.optional(ProjectId),

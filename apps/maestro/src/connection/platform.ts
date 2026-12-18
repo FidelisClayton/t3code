@@ -1,4 +1,3 @@
-// @effect-diagnostics effectFnOpportunity:off
 import { ClientCapabilities, PlatformConnectionSource } from "@t3tools/client-runtime/platform";
 import {
   ConnectionBlockedError,
@@ -99,13 +98,13 @@ const layerWakeups = Wakeups.layer({
   ),
 });
 
-// Retries until the server answers: Vite can be up before the server is.
+// Retries while the server comes up: Vite can be up before the server is.
 const loadPrimaryRegistration = Effect.gen(function* () {
   const { httpBaseUrl, wsBaseUrl } = readPrimaryTarget();
   const descriptor = yield* fetchRemoteEnvironmentDescriptor({ httpBaseUrl }).pipe(
     Effect.mapError(mapRemoteEnvironmentError),
-    Effect.retry(Schedule.spaced("1 second")),
-    Effect.orDie, // unreachable: the schedule never stops
+    Effect.retry(Schedule.spaced("1 second").pipe(Schedule.upTo({ duration: "10 minutes" }))),
+    Effect.orDie, // a server down for 10 minutes is a startup failure
   );
   return new PrimaryConnectionRegistration({
     target: new PrimaryConnectionTarget({

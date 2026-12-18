@@ -40,7 +40,7 @@ export function formatHistory(messages: ReadonlyArray<{ role: Role; text: string
   return lines.toReversed().join("\n\n");
 }
 
-export function describeRequest(item: RequestItem): string {
+function describeRequest(item: RequestItem): string {
   if (item.type === "approval_request") {
     const options = (item.options ?? []).map((option) => option.label).join(", ");
     return [
@@ -61,7 +61,7 @@ export function describeRequest(item: RequestItem): string {
   return `The agent asks the user:\n${clip(questions, MESSAGE_CHAR_CAP)}`;
 }
 
-export function buildReplyPrompt(request: string, history: string): string {
+function buildReplyPrompt(request: string, history: string): string {
   return `You draft the user's reply to a coding agent that is waiting on them.
 Write one short message, in first person as the user, in the language of the user's own messages in the conversation (the "user:" lines); if there are none, in the language of the pending request. Answer what the agent asks; do not add new tasks. Return only the reply text, no quotes or preamble.
 

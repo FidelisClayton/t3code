@@ -1,3 +1,4 @@
+// oxlint-disable effecttsgo/node-builtin-import -- UI code runs in React handlers and hooks, outside an Effect runtime.
 import * as NodePath from "node:path";
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";

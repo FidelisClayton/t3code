@@ -1,4 +1,4 @@
-// @effect-diagnostics globalFetch:off
+// oxlint-disable effecttsgo/global-fetch -- Connection bootstrap runs outside an Effect runtime.
 import { Connection } from "@t3tools/client-runtime/connection";
 import { DpopProof, ManagedRelay } from "@t3tools/client-runtime/relay";
 import { layerRemoteHttpClient } from "@t3tools/client-runtime/rpc";

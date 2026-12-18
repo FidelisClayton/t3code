@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// oxlint-disable effecttsgo/global-console, effecttsgo/global-date, effecttsgo/global-timers, effecttsgo/node-builtin-import -- Plain Node supervisor process, not an Effect service.
 // Maestro dev: an isolated T3 server (state in <repo>/.t3) plus Maestro's Vite, which proxies it.
 import * as NodeChildProcess from "node:child_process";
 import * as NodePath from "node:path";
