@@ -20,11 +20,13 @@ import {
   ErrorLine,
   PageHead,
   Row,
+  plural,
+  radioGroupKeys,
   useWrite,
 } from "./ui";
 
 const INPUT =
-  "h-7 min-w-0 rounded-[7px] border border-line-strong bg-window px-2.5 text-[12.5px] text-fg outline-offset-1 focus-visible:outline-2 focus-visible:outline-ring";
+  "h-8 min-w-0 rounded-[7px] border border-line-strong bg-surface px-2.5 text-[12.5px] pointer-coarse:h-11 text-fg outline-offset-1 focus-visible:outline-2 focus-visible:outline-ring";
 
 const ORIGIN = { settings: "servidor", project: "projeto" } as const;
 
@@ -83,7 +85,7 @@ export function Mcp() {
       />
       {failures.length > 0 ? (
         <Card className="border-[color-mix(in_oklch,var(--del)_40%,transparent)]">
-          <CardHead title="Falhas ao iniciar" meta={`${failures.length}`} />
+          <CardHead title="Falhas ao iniciar" meta={plural(failures.length, "falha", "falhas")} />
           <ul>
             {failures.map((failure) => (
               <Row
@@ -98,9 +100,14 @@ export function Mcp() {
         </Card>
       ) : null}
       <Card>
-        <CardHead title="Servidores" meta={`${tools.mcpServers.length}`} />
+        <CardHead
+          title="Servidores"
+          meta={plural(tools.mcpServers.length, "servidor", "servidores")}
+        />
         {tools.mcpServers.length === 0 ? (
-          <p className="px-3.5 pbe-3 text-fg-3">Nenhum servidor configurado.</p>
+          <p className="px-3.5 pbe-3 text-fg-3">
+            Nenhum servidor configurado. Adicione um abaixo para os agentes iniciarem.
+          </p>
         ) : (
           <ul>
             {tools.mcpServers.map((server) => (
@@ -111,7 +118,11 @@ export function Mcp() {
               >
                 {server.settingsEnabled ? null : <Chip>desativado</Chip>}
                 {server.definedBy === "settings" ? (
-                  <Button variant="ghost" onClick={() => setRemoving(server.name)}>
+                  <Button
+                    variant="ghost"
+                    aria-label={`Remover ${server.name}`}
+                    onClick={() => setRemoving(server.name)}
+                  >
                     Remover
                   </Button>
                 ) : null}
@@ -132,6 +143,7 @@ export function Mcp() {
           <div
             role="radiogroup"
             aria-label="Tipo"
+            onKeyDown={radioGroupKeys}
             className="inline-flex w-fit gap-0.5 rounded-lg bg-hover p-0.5"
           >
             {(["stdio", "http"] as const).map((option) => (
@@ -140,6 +152,7 @@ export function Mcp() {
                 type="button"
                 role="radio"
                 aria-checked={kind === option}
+                tabIndex={kind === option ? 0 : -1}
                 onClick={() => setKind(option)}
                 className={cn(
                   "h-6 rounded-md px-2.5 text-xs font-medium active:scale-[0.96] motion-safe:transition-transform motion-safe:duration-150",
@@ -150,22 +163,32 @@ export function Mcp() {
               </button>
             ))}
           </div>
-          <div className="flex flex-wrap gap-2">
-            <input
-              aria-label="Nome do servidor"
-              placeholder="nome"
-              value={name}
-              onChange={(event) => setName(event.target.value)}
-              className={cn(INPUT, "w-40")}
-            />
-            <input
-              aria-label={kind === "http" ? "URL do servidor" : "Comando do servidor"}
-              placeholder={kind === "http" ? "https://exemplo.com/mcp" : "npx -y @exemplo/servidor"}
-              value={target}
-              onChange={(event) => setTarget(event.target.value)}
-              className={cn(INPUT, "min-w-56 flex-1")}
-            />
-            <Button type="submit" variant="primary" disabled={busy}>
+          <div className="flex flex-wrap items-end gap-2">
+            <label className="grid gap-1 text-xs text-fg-2">
+              Nome
+              <input
+                placeholder="nome"
+                value={name}
+                onChange={(event) => setName(event.target.value)}
+                className={cn(INPUT, "w-40")}
+              />
+            </label>
+            <label className="grid min-w-56 flex-1 gap-1 text-xs text-fg-2">
+              {kind === "http" ? "URL" : "Comando"}
+              <input
+                placeholder={
+                  kind === "http" ? "https://exemplo.com/mcp" : "npx -y @exemplo/servidor"
+                }
+                value={target}
+                onChange={(event) => setTarget(event.target.value)}
+                className={INPUT}
+              />
+            </label>
+            <Button
+              type="submit"
+              variant="primary"
+              disabled={busy || name.trim() === "" || target.trim() === ""}
+            >
               Adicionar
             </Button>
           </div>

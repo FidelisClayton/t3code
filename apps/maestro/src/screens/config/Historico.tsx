@@ -3,23 +3,35 @@ import { enabledEnvironmentIds } from "@t3tools/client-runtime/state/connections
 import type { ForkSettingsChangesResult } from "@t3tools/contracts";
 import { useEffect, useState } from "react";
 
+import { cn } from "~/lib/utils";
 import { environmentCatalog } from "~/state/atoms";
 import { loadSettingsChanges } from "~/state/fork";
+import { RUNTIME_MODE_LABELS } from "~/state/providers";
 import { useClientSessions } from "~/state/settings";
-import { Card, PageHead } from "./ui";
+import { Card, Changed, ErrorLine, PageHead } from "./ui";
 
 type Change = ForkSettingsChangesResult["changes"][number];
 
 const when = new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeStyle: "medium" });
 
-const readable = (value: unknown) =>
-  typeof value === "string"
-    ? value
-    : typeof value === "boolean"
-      ? value
-        ? "sim"
-        : "não"
-      : JSON.stringify(value);
+const KEY_LABEL: Record<string, string> = {
+  defaultRuntimeMode: "Permissões padrão",
+  disabledSkills: "Skills desativadas",
+  mcpServers: "Servidores MCP",
+};
+
+const SUBJECT_LABEL: Record<string, string> = { "one-time-token": "Pareamento" };
+
+const MODE_LABEL: Record<string, string> = RUNTIME_MODE_LABELS;
+
+/** Mapped values are words; anything else stays as the server stored it, in mono. */
+const readable = (key: string, value: unknown) => {
+  if (key === "defaultRuntimeMode" && typeof value === "string" && value in MODE_LABEL)
+    return { text: MODE_LABEL[value] ?? value, mapped: true };
+  if (typeof value === "string") return { text: value, mapped: false };
+  if (typeof value === "boolean") return { text: value ? "sim" : "não", mapped: true };
+  return { text: JSON.stringify(value), mapped: false };
+};
 
 /** One save writes one row per key with the same time and session; show them as one entry. */
 const groupBySave = (changes: ReadonlyArray<Change>, currentSessionId: string | undefined) => {
@@ -32,6 +44,7 @@ const groupBySave = (changes: ReadonlyArray<Change>, currentSessionId: string | 
         id: change.sessionId ?? "",
         at: change.at,
         who:
+          SUBJECT_LABEL[change.subject ?? ""] ??
           change.subject ??
           (currentSessionId !== undefined && change.sessionId === currentSessionId
             ? "Este dispositivo"
@@ -47,14 +60,18 @@ function Values({ changes }: { changes: ReadonlyArray<Change> }) {
   if (stored.length === 0) return null;
   return (
     <dl className="m-0 mbs-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-xs">
-      {stored.map((change) => (
-        <div key={change.key} className="contents">
-          <dt className="text-fg-3">{change.key}</dt>
-          <dd className="m-0 min-w-0 break-words font-mono text-fg-2">
-            {readable(change.newValue)}
-          </dd>
-        </div>
-      ))}
+      {stored.map((change) => {
+        const after = readable(change.key, change.newValue);
+        const before = change.oldValue === null ? null : readable(change.key, change.oldValue);
+        return (
+          <div key={change.key} className="contents">
+            <dt className="text-fg-3">{KEY_LABEL[change.key] ?? change.key}</dt>
+            <dd className={cn("m-0 min-w-0 break-words text-fg-2", !after.mapped && "font-mono")}>
+              {before === null ? after.text : <Changed before={before.text} after={after.text} />}
+            </dd>
+          </div>
+        );
+      })}
     </dl>
   );
 }
@@ -90,23 +107,21 @@ export function Historico() {
   const saves = state.status === "ok" ? groupBySave(state.changes, currentSessionId) : [];
 
   return (
-    <section className="flex max-w-2xl flex-col gap-4 p-6" aria-labelledby="historico-titulo">
+    <>
       <PageHead
         title="Histórico de ajustes"
         lead="Quem mudou as configurações do servidor e quando. Valores sensíveis nunca são guardados."
       />
       {environmentId === null ? (
-        <p className="m-0 text-sm text-fg-2">Nenhum servidor pareado.</p>
+        <p className="text-fg-2">Nenhum servidor pareado.</p>
       ) : state.status === "loading" ? (
-        <p className="m-0 text-sm text-fg-3" role="status">
+        <p className="text-fg-3" role="status">
           Carregando…
         </p>
       ) : state.status === "error" ? (
-        <p className="m-0 text-sm text-del" role="alert">
-          {state.message}
-        </p>
+        <ErrorLine>{state.message}</ErrorLine>
       ) : saves.length === 0 ? (
-        <p className="m-0 text-sm text-fg-2">Nenhum ajuste registrado ainda.</p>
+        <p className="text-fg-2">Nenhum ajuste registrado ainda.</p>
       ) : (
         <Card>
           <ol className="m-0 list-none p-0" aria-label="Ajustes">
@@ -136,6 +151,6 @@ export function Historico() {
           </ol>
         </Card>
       )}
-    </section>
+    </>
   );
 }

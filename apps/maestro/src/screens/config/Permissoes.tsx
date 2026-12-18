@@ -14,7 +14,7 @@ import {
   useSettingsEnvironment,
   type Changes,
 } from "~/state/settings";
-import { Changed, ErrorLine, PageHead, useWrite } from "./ui";
+import { Changed, ErrorLine, PageHead, radioGroupKeys, useWrite } from "./ui";
 
 export function PermissoesView({
   current,
@@ -48,7 +48,12 @@ export function PermissoesView({
         title="Permissões"
         lead="Quanto um agente pode fazer sem pedir. Vale como padrão do servidor para novas conversas."
       />
-      <div role="radiogroup" aria-label="Modo de execução" className="grid gap-2.5 sm:grid-cols-2">
+      <div
+        role="radiogroup"
+        aria-label="Modo de execução"
+        onKeyDown={radioGroupKeys}
+        className="grid gap-2.5 sm:grid-cols-2"
+      >
         {RUNTIME_PRESETS.map(({ mode, allows, asks }) => {
           const on = mode === selected;
           return (
@@ -57,6 +62,7 @@ export function PermissoesView({
               type="button"
               role="radio"
               aria-checked={on}
+              tabIndex={on ? 0 : -1}
               onClick={() => setPicked(mode)}
               className={cn(
                 "grid cursor-default content-start gap-1.5 rounded-xl border p-3 text-start outline-offset-2 focus-visible:outline-2 focus-visible:outline-ring active:scale-[0.985] motion-safe:transition-transform motion-safe:duration-150",
@@ -70,7 +76,9 @@ export function PermissoesView({
                   {RUNTIME_MODE_LABELS[mode]}
                 </span>
                 {mode === baseline ? (
-                  <span className="text-xs font-normal text-fg-3">atual</span>
+                  <span className={cn("text-xs font-normal", on ? "text-fg-2" : "text-fg-3")}>
+                    atual
+                  </span>
                 ) : null}
                 <span
                   aria-hidden
@@ -85,15 +93,19 @@ export function PermissoesView({
                 </span>
               </span>
               <span className="text-[12.5px] text-fg-2">{allows}</span>
-              <span className="text-xs text-fg-3">{asks}</span>
+              <span className={cn("text-xs", on ? "text-fg-2" : "text-fg-3")}>{asks}</span>
             </button>
           );
         })}
       </div>
       <div className="flex flex-wrap items-center gap-3">
-        <Button variant="primary" disabled={!dirty || busy} onClick={save}>
-          Salvar padrão
-        </Button>
+        {dirty ? (
+          <Button variant="primary" disabled={busy} onClick={save}>
+            Salvar padrão
+          </Button>
+        ) : (
+          <span className="text-xs text-fg-3">Escolha outro modo para alterar o padrão.</span>
+        )}
         {changed ? <Changed before={changed.before} after={changed.after} /> : null}
         {error ? <ErrorLine>{error}</ErrorLine> : null}
       </div>

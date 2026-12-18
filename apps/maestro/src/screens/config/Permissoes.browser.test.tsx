@@ -24,4 +24,19 @@ describe("Permissoes", () => {
     expect(struck?.textContent).toContain("Pedir aprovação");
     expect(screen.container.querySelector("s + span + b")?.textContent).toContain("Automático");
   });
+
+  it("moves between the modes with the arrow keys", async () => {
+    const onSave = vi.fn(async () => ({ ok: true as const, value: undefined }));
+    await using screen = await render(
+      <PermissoesView current="approval-required" onSave={onSave} />,
+    );
+    screen
+      .getByRole("radio", { name: /Pedir aprovação/ })
+      .element()
+      .focus();
+    await userEvent.keyboard("{ArrowRight}");
+    await expect
+      .element(screen.getByRole("radio", { name: /Aceitar edições/ }))
+      .toHaveAttribute("aria-checked", "true");
+  });
 });

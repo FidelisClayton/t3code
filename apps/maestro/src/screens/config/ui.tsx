@@ -1,16 +1,43 @@
 import { AlertDialog } from "@base-ui/react/alert-dialog";
-import { useState, type ReactNode } from "react";
+import { useState, type KeyboardEvent, type ReactNode } from "react";
 
 import { Button } from "~/components/ui/button";
 import { cn } from "~/lib/utils";
 import type { CommandResult } from "~/state/commands";
 import type { Changes } from "~/state/settings";
 
-export function PageHead({ title, lead }: { title: string; lead: string }) {
+export const plural = (count: number, one: string, many: string) =>
+  `${count} ${count === 1 ? one : many}`;
+
+/** Arrow keys move focus and selection between the `role="radio"` children (roving tabindex). */
+export function radioGroupKeys(event: KeyboardEvent<HTMLElement>) {
+  const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[event.key];
+  if (step === undefined) return;
+  const radios = [...event.currentTarget.querySelectorAll<HTMLElement>('[role="radio"]')];
+  const from = radios.indexOf(event.target as HTMLElement);
+  if (from === -1) return;
+  event.preventDefault();
+  const next = radios[(from + step + radios.length) % radios.length];
+  next?.focus();
+  next?.click();
+}
+
+export function PageHead({
+  title,
+  lead,
+  action,
+}: {
+  title: string;
+  lead: string;
+  action?: ReactNode;
+}) {
   return (
-    <header>
-      <h1 className="text-lg font-semibold tracking-tight text-fg">{title}</h1>
-      <p className="mt-0.5 text-fg-2">{lead}</p>
+    <header className="flex items-start justify-between gap-3">
+      <div className="min-w-0">
+        <h2 className="text-lg font-semibold tracking-tight text-fg">{title}</h2>
+        <p className="mt-0.5 text-fg-2">{lead}</p>
+      </div>
+      {action}
     </header>
   );
 }
@@ -25,9 +52,9 @@ export function Card({ children, className }: { children: ReactNode; className?:
 
 export function CardHead({ title, meta }: { title: string; meta?: ReactNode }) {
   return (
-    <div className="flex items-baseline justify-between gap-3 px-3.5 pbs-3 pbe-2.5">
-      <h2 className="text-[13px] font-semibold text-fg">{title}</h2>
-      {meta ? <span className="text-xs text-fg-3">{meta}</span> : null}
+    <div className="flex min-h-8 items-center justify-between gap-3 px-3.5 pbs-3 pbe-2.5">
+      <h3 className="text-[13px] font-semibold text-fg">{title}</h3>
+      {meta ? <div className="flex items-center gap-2.5 text-xs text-fg-3">{meta}</div> : null}
     </div>
   );
 }
@@ -36,17 +63,39 @@ export function CardHead({ title, meta }: { title: string; meta?: ReactNode }) {
 export function Row({
   title,
   detail,
+  leading,
+  wrapDetail,
+  onActivate,
   children,
 }: {
   title: ReactNode;
   detail?: ReactNode;
+  leading?: ReactNode;
+  wrapDetail?: boolean;
+  /** Makes the whole row a mouse and touch target; the control inside stays the keyboard one. */
+  onActivate?: () => void;
   children?: ReactNode;
 }) {
   return (
-    <li className="flex min-h-11 items-center gap-3 border-bs border-line px-3.5 py-1.5 first:border-bs-0">
+    <li
+      onClick={
+        onActivate
+          ? (event) => {
+              if (!(event.target as Element).closest("button")) onActivate();
+            }
+          : undefined
+      }
+      className={cn(
+        "flex min-h-12 items-center gap-3 border-bs border-line px-3.5 py-1.5 first:border-bs-0",
+        onActivate && "active:bg-hover [@media(hover:hover)_and_(pointer:fine)]:hover:bg-hover",
+      )}
+    >
+      {leading}
       <div className="min-w-0 flex-1">
         <div className="truncate text-[13px] font-medium text-fg">{title}</div>
-        {detail ? <div className="truncate text-xs text-fg-3">{detail}</div> : null}
+        {detail ? (
+          <div className={cn("text-xs text-fg-3", !wrapDetail && "truncate")}>{detail}</div>
+        ) : null}
       </div>
       {children}
     </li>
@@ -135,7 +184,7 @@ export function Switch({
       onClick={() => onChange(!checked)}
       className={cn(
         "relative h-[18px] w-[30px] shrink-0 rounded-full outline-offset-2 focus-visible:outline-2 focus-visible:outline-ring active:opacity-80",
-        checked ? "bg-accent" : "bg-line-strong",
+        checked ? "bg-accent" : "bg-fg-3",
       )}
     >
       <span

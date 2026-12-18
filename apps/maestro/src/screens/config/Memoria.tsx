@@ -11,7 +11,7 @@ import type { CommandResult } from "~/state/commands";
 import { listInstructions, readInstruction } from "~/state/fork";
 import { useSettingsEnvironment } from "~/state/settings";
 import { useSidebar } from "~/state/shell";
-import { Card, CardHead, Chip, ErrorLine, PageHead } from "./ui";
+import { Card, CardHead, Chip, ErrorLine, PageHead, plural } from "./ui";
 
 type InstructionFile = ForkListInstructionsResult["files"][number];
 type Load<T> = { readonly key: string; readonly result: CommandResult<T> };
@@ -61,7 +61,7 @@ export function MemoriaView({
     <>
       <PageHead
         title="Memória"
-        lead="Arquivos CLAUDE.md e AGENTS.md que os agentes leem nesta conversa."
+        lead="Arquivos CLAUDE.md e AGENTS.md que os agentes leem na conversa escolhida."
       />
       {threads.length === 0 ? (
         <p className="text-fg-2">
@@ -75,10 +75,16 @@ export function MemoriaView({
             onChange={(event) => onThread(event.target.value as ThreadId)}
             className="h-8 min-w-0 flex-1 rounded-lg border border-line bg-surface px-2 text-fg focus-visible:outline-2 focus-visible:outline-ring"
           >
-            {threads.map((thread) => (
-              <option key={thread.id} value={thread.id}>
-                {thread.projectTitle} · {thread.title}
-              </option>
+            {[...new Set(threads.map((thread) => thread.projectTitle))].map((project) => (
+              <optgroup key={project} label={project}>
+                {threads
+                  .filter((thread) => thread.projectTitle === project)
+                  .map((thread) => (
+                    <option key={thread.id} value={thread.id}>
+                      {thread.title}
+                    </option>
+                  ))}
+              </optgroup>
             ))}
           </select>
         </label>
@@ -95,7 +101,7 @@ export function MemoriaView({
           if (group.length === 0) return null;
           return (
             <Card key={scope}>
-              <CardHead title={title} meta={`${group.length}`} />
+              <CardHead title={title} meta={plural(group.length, "arquivo", "arquivos")} />
               <ul>
                 {group.map((file) => (
                   <FileRow
@@ -113,7 +119,7 @@ export function MemoriaView({
       {openPath === null ? null : (
         <Card>
           <CardHead title={splitPath(openPath).name} meta={openPath} />
-          <div className="max-h-[28rem] overflow-auto px-3.5 pbe-3">
+          <div className="max-h-[28rem] overflow-auto px-3.5 pbe-3 [&>div]:text-[13px] [&_div_h1]:text-sm [&_div_h2]:text-[13px] [&_div_h3]:text-[13px]">
             {content === null ? (
               <p className="text-fg-2">Carregando…</p>
             ) : !content.ok ? (
@@ -123,7 +129,7 @@ export function MemoriaView({
             ) : (
               <>
                 {content.value.truncated ? (
-                  <p className="text-xs text-amber">Arquivo truncado em 256 KB.</p>
+                  <p className="text-xs text-amber-ink">Arquivo truncado em 256 KB.</p>
                 ) : null}
                 <Markdown text={content.value.content} />
               </>
@@ -158,7 +164,7 @@ function FileRow({
       >
         <span className="min-w-0 flex-1">
           <span className="block truncate text-[13px] font-medium text-fg">{name}</span>
-          <span className="block truncate text-xs text-fg-3" dir="rtl">
+          <span className="block truncate text-left text-xs text-fg-3" dir="rtl">
             <bdi>{dir}</bdi>
           </span>
         </span>

@@ -125,8 +125,8 @@ export function serverChecks(environmentId: EnvironmentId): CheckStep[] {
           status: bad.length === 0 ? "ok" : "warn",
           detail:
             bad.length === 0
-              ? `${enabled.length} provedor(es) prontos`
-              : `${bad.length} de ${enabled.length} provedor(es) com aviso ou erro`,
+              ? `${enabled.length} ${enabled.length === 1 ? "provedor pronto" : "provedores prontos"}`
+              : `${bad.length} de ${enabled.length} ${enabled.length === 1 ? "provedor" : "provedores"} com aviso ou erro`,
           timed: false,
         };
       },
@@ -138,11 +138,17 @@ export function serverChecks(environmentId: EnvironmentId): CheckStep[] {
           serverEnvironment.processDiagnostics({ environmentId, input: {} }),
         );
         if (Option.isSome(result.error)) {
-          return { status: "warn", detail: result.error.value.message };
+          const { message } = result.error.value;
+          return {
+            status: "warn",
+            detail: /resource monitor binary was not found/i.test(message)
+              ? "Monitor de recursos indisponível nesta plataforma; uso de CPU e memória não aparece."
+              : message,
+          };
         }
         return {
           status: "ok",
-          detail: `${result.processCount} processos, ${kb(result.totalRssBytes)} de memória`,
+          detail: `${result.processCount} ${result.processCount === 1 ? "processo" : "processos"}, ${kb(result.totalRssBytes)} de memória`,
         };
       },
     },

@@ -62,6 +62,24 @@ describe("Historico", () => {
     expect(screen.container.querySelectorAll("ol > li")).toHaveLength(3);
   });
 
+  it("shows readable names, the mode label and the value it replaced", async () => {
+    rows.value = [
+      {
+        at: "2026-12-17T10:00:00.000Z",
+        sessionId: "a",
+        subject: "one-time-token",
+        key: "defaultRuntimeMode",
+        oldValue: "approval-required",
+        newValue: "auto",
+      },
+    ];
+    await using screen = await render(<Historico />);
+    await expect.element(screen.getByText("Pareamento")).toBeVisible();
+    await expect.element(screen.getByText("Permissões padrão")).toBeVisible();
+    expect(screen.container.querySelector("b")?.textContent).toContain("Automático");
+    expect(screen.container.querySelector("s")?.textContent).toContain("Pedir aprovação");
+  });
+
   it("shows an empty state", async () => {
     rows.value = [];
     await using screen = await render(<Historico />);

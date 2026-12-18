@@ -35,16 +35,21 @@ const PAGES: Record<ConfigPage, () => ReactNode> = {
 
 export function Configuracoes({ page }: { page: ConfigPage }) {
   return (
-    <div className="grid h-full min-h-0 md:grid-cols-[13rem_minmax(0,1fr)]">
+    <div className="grid h-full min-h-0 grid-rows-[auto_minmax(0,1fr)] md:grid-cols-[13rem_minmax(0,1fr)] md:grid-rows-1">
       <nav
         aria-label="Configurações"
-        className="flex gap-0.5 overflow-x-auto border-be border-line bg-sidebar p-2.5 md:flex-col md:border-be-0 md:border-e"
+        className="flex gap-0.5 overflow-x-auto border-be border-line bg-window py-2.5 ps-2.5 pe-6 [mask-image:linear-gradient(to_right,black_calc(100%-1.5rem),transparent)] md:flex-col md:border-be-0 md:border-e md:py-5 md:pe-2.5 md:[mask-image:none]"
       >
         {CONFIG_PAGES.map((entry) => (
           <a
             key={entry}
             href={buildHash({ name: "config", page: entry })}
             aria-current={entry === page ? "page" : undefined}
+            ref={
+              entry === page
+                ? (link) => link?.scrollIntoView({ block: "nearest", inline: "nearest" })
+                : undefined
+            }
             className={cn(
               "flex h-[30px] shrink-0 items-center rounded-[7px] px-2 text-[13px] whitespace-nowrap outline-offset-2 focus-visible:outline-2 focus-visible:outline-ring active:scale-[0.98] motion-safe:transition-transform motion-safe:duration-150",
               entry === page
@@ -56,11 +61,11 @@ export function Configuracoes({ page }: { page: ConfigPage }) {
           </a>
         ))}
       </nav>
-      <main className="min-h-0 overflow-y-auto scrollbar-gutter-both px-4 py-5">
+      <div className="min-h-0 overflow-y-auto px-4 py-5 [scrollbar-gutter:stable] md:px-6">
         <div key={page} className="mx-auto grid max-w-[56rem] gap-4">
           {PAGES[page]()}
         </div>
-      </main>
+      </div>
     </div>
   );
 }
