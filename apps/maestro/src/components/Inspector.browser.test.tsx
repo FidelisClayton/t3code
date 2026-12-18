@@ -85,6 +85,22 @@ describe("Inspector", () => {
     await expect.element(screen.getByText("2 de 5 passos · Rodar testes").first()).toBeVisible();
   });
 
+  it("shows only the open thread when the route has a threadId", async () => {
+    await using screen = await render(
+      <Inspector
+        route={{
+          name: "project",
+          environmentId,
+          projectId: "p1" as ProjectId,
+          tab: "conversa",
+          threadId: "p1-a1" as ThreadId,
+        }}
+      />,
+    );
+    await expect.element(screen.getByText("Escrever testes").first()).toBeVisible();
+    await expect.element(screen.getByText("Corrigir filtro")).not.toBeInTheDocument();
+  });
+
   it("shows a pull request's facts and opens it in a new tab", async () => {
     state.prs = [
       {

@@ -92,7 +92,10 @@ const program = Effect.gen(function* () {
   );
 
   return yield* runConnection({
-    connect: makeShellConnector({ origin, repoRoot, baseDir }, reader),
+    connect: makeShellConnector(
+      { origin, repoRoot, baseDir, t3Bin: process.env.MAESTRO_T3_BIN },
+      reader,
+    ),
     onItem: (item) =>
       Effect.forEach(
         mirror.apply(item),

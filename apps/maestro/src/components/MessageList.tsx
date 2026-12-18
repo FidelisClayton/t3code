@@ -3,6 +3,7 @@ import * as DateTime from "effect/DateTime";
 import { Brain, ChevronRight } from "lucide-react";
 import { memo, useLayoutEffect, useMemo, useRef } from "react";
 
+import { useCleanChat } from "~/lib/chatView";
 import type { ThreadRef, TimelineRow } from "~/state/thread";
 import { AnswersContext } from "./blocks/context";
 import { Markdown } from "./Markdown";
@@ -101,6 +102,12 @@ const timeOf = (row: TimelineRow) =>
     hour: "2-digit",
     minute: "2-digit",
   });
+
+export const withoutActivity = (blocks: ReadonlyArray<Block>) =>
+  blocks.filter(
+    (block) =>
+      block.kind !== "tools" && !(block.kind === "row" && block.row.item.type === "reasoning"),
+  );
 
 /**
  * A header opens each agent turn; the tool rows in a run become one collapsible block, and a
@@ -220,7 +227,11 @@ export function MessageList({
       ),
     [rows, threadRef],
   );
-  const turns = useMemo(() => toTurns(toBlocks(rows)), [rows]);
+  const [clean] = useCleanChat();
+  const turns = useMemo(() => {
+    const blocks = toBlocks(rows);
+    return toTurns(clean ? withoutActivity(blocks) : blocks);
+  }, [rows, clean]);
   const renderBlock = (block: Block) =>
     block.kind === "header" ? (
       <p key={`h-${block.key}`} className="m-0 text-xs text-fg-3">
