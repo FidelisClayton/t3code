@@ -1,4 +1,7 @@
-import type { OrchestrationV2ThreadShell } from "@t3tools/contracts";
+import {
+  isProviderNativeSubagentThread,
+  type OrchestrationV2ThreadShell,
+} from "@t3tools/contracts";
 import * as Clock from "effect/Clock";
 import * as Effect from "effect/Effect";
 import type { SqlError } from "effect/sql/SqlError";
@@ -6,7 +9,12 @@ import type { SqlError } from "effect/sql/SqlError";
 import type { makeBudget } from "./budget.ts";
 import { agentFingerprint, tarefaFingerprint } from "./contract.ts";
 import type { HaikuRunner } from "./haiku.ts";
-import { agentLinePrompt, requestContextPrompt, tarefaLinePrompt } from "./prompts.ts";
+import {
+  agentLinePrompt,
+  partSummaryPrompt,
+  requestContextPrompt,
+  tarefaLinePrompt,
+} from "./prompts.ts";
 import { tarefaState } from "./status.ts";
 import type { Store } from "./store.ts";
 import type { ShellChange, ThreadText } from "./t3Client.ts";
@@ -20,8 +28,8 @@ const BACKFILL_WINDOW = 12 * 60 * MINUTE;
 /** Retry wait after the budget refuses a call. */
 const REFUSED_RETRY = MINUTE;
 
-/** Lower runs first (KTD5): request contexts, recap, running agents' lines, tarefa lines. */
-export const PRIORITY = { request: 0, recap: 1, agent: 2, tarefa: 3 } as const;
+/** Lower runs first (KTD5): request contexts, finished parts, recap, running agents' lines, tarefa lines. */
+export const PRIORITY = { request: 0, part: 1, recap: 2, agent: 3, tarefa: 4 } as const;
 
 export interface Job {
   readonly key: string;
@@ -143,6 +151,33 @@ export const makePipeline = Effect.fn("makePipeline")(function* (options: {
     scheduleTarefa(shell.projectId, now + TAREFA_DEBOUNCE, "latest");
   });
 
+  const partJob = Effect.fn("pipeline.partJob")(function* (threadId: string, fingerprint: string) {
+    const shell = options.shells().get(threadId);
+    if (!shell) return;
+    const text = yield* options.readThread(threadId, null);
+    if (!text?.lastAssistantMessage) return;
+    const { prompt, schema } = partSummaryPrompt({
+      threadTitle: shell.title,
+      status: shell.status,
+      lastAssistantMessage: text.lastAssistantMessage,
+    });
+    const result = yield* budget.run("part", haiku.run(prompt, schema));
+    const now = yield* Clock.currentTimeMillis;
+    if (result.status === "refused" || result.status === "rate-limited")
+      return retryAfter(result, now);
+    const summary =
+      result.status === "ok" ? (result.value as { summary?: unknown }).summary : undefined;
+    if (typeof summary !== "string") return;
+    yield* store.upsertSummary({
+      scope: "part",
+      id: threadId,
+      threadId,
+      text: summary,
+      fingerprint,
+      updatedAt: now,
+    });
+  });
+
   const requestJob = Effect.fn("pipeline.requestJob")(function* (
     threadId: string,
     requestId: string,
@@ -246,6 +281,7 @@ export const makePipeline = Effect.fn("makePipeline")(function* (options: {
       const now = yield* Clock.currentTimeMillis;
       if (change.kind === "removed") {
         queue.drop(`agent:${change.threadId}`);
+        queue.drop(`part:${change.threadId}`);
         for (const map of [runStartedAt, lastLineAt, lastMessage]) map.delete(change.threadId);
         turnEnded.delete(change.threadId);
         return;
@@ -291,7 +327,19 @@ export const makePipeline = Effect.fn("makePipeline")(function* (options: {
         if (thread.activeRunId) {
           turnEnded.add(thread.id);
           addAgent(thread.id, now);
-        } else scheduleTarefa(thread.projectId, now + TAREFA_DEBOUNCE, "latest");
+        } else {
+          scheduleTarefa(thread.projectId, now + TAREFA_DEBOUNCE, "latest");
+          if (
+            thread.lineage.relationshipToParent === "subagent" &&
+            !isProviderNativeSubagentThread(thread)
+          )
+            queue.add({
+              key: `part:${thread.id}`,
+              priority: PRIORITY.part,
+              dueAt: now,
+              run: partJob(thread.id, `${prev.activeRunId}:${thread.status}`),
+            });
+        }
       }
     }),
   };

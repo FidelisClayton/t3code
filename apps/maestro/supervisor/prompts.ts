@@ -1,6 +1,7 @@
 const MESSAGE_MAX = 1500;
 const DETAIL_MAX = 500;
 const LINE_MAX = 90;
+const PART_MAX = 220;
 const MARKER = "[redigido]";
 
 const SECRET_PATTERNS: ReadonlyArray<readonly [RegExp, string]> = [
@@ -85,4 +86,18 @@ export const recapPrompt = (f: { readonly eventLines: ReadonlyArray<string> }) =
     additionalProperties: false,
   },
   prompt: `${OUTPUT} Conte em um parágrafo curto o que aconteceu enquanto o usuário esteve ausente.\n${DATA}\n\nEventos:\n${f.eventLines.map((l) => `- ${redact(l)}`).join("\n")}`,
+});
+
+export const partSummaryPrompt = (f: {
+  readonly threadTitle: string;
+  readonly status: string;
+  readonly lastAssistantMessage: string;
+}) => ({
+  schema: {
+    type: "object",
+    properties: { summary: { type: "string", maxLength: PART_MAX } },
+    required: ["summary"],
+    additionalProperties: false,
+  },
+  prompt: `${OUTPUT} Em no máximo duas frases e ${PART_MAX} caracteres, diga o que esta parte entregou ou por que falhou. Apenas fatos, sem elogios.\n${DATA}\n\nTítulo da parte: ${redact(f.threadTitle)}\nStatus final: ${f.status}\nÚltima mensagem do agente:\n${clean(f.lastAssistantMessage, MESSAGE_MAX)}`,
 });

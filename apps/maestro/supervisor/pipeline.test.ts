@@ -58,15 +58,17 @@ const waiting = (id: string, requestId: string) =>
     pendingRuntimeRequest: { id: requestId, kind: "command_execution_approval", createdAt: utc(0) },
   });
 
-type Kind = "agent" | "tarefa" | "request" | "recap";
+type Kind = "agent" | "tarefa" | "request" | "recap" | "part";
 const kindOf = (prompt: string, schema: object): Kind =>
   "context" in (schema as { properties: object }).properties
     ? "request"
-    : "recap" in (schema as { properties: object }).properties
-      ? "recap"
-      : prompt.includes("Agentes:")
-        ? "tarefa"
-        : "agent";
+    : "summary" in (schema as { properties: object }).properties
+      ? "part"
+      : "recap" in (schema as { properties: object }).properties
+        ? "recap"
+        : prompt.includes("Agentes:")
+          ? "tarefa"
+          : "agent";
 
 const setup = Effect.gen(function* () {
   const clock = yield* Clock.Clock;
@@ -89,7 +91,9 @@ const setup = Effect.gen(function* () {
         ? { context: "contexto", urgent: false }
         : kind === "recap"
           ? { recap: "resumo" }
-          : { line: `linha ${calls.length}` },
+          : kind === "part"
+            ? { summary: "parte" }
+            : { line: `linha ${calls.length}` },
   });
   const pipeline = yield* makePipeline({
     store,
@@ -432,6 +436,49 @@ it.effect("rows match the fingerprints the browser computes from the same shells
         row("tarefa", "p1")?.fingerprint,
         tarefaFingerprint("waiting", ["working", "waiting"]),
       );
+    }),
+  ),
+);
+
+const subagent = (id: string, over: Record<string, unknown> = {}) =>
+  shell({ id, lineage: { parentThreadId: "o1", relationshipToParent: "subagent" }, ...over });
+
+it.effect("a finished sub-agent run stores one part summary; a top-level thread stores none", () =>
+  withSetup((s) =>
+    Effect.gen(function* () {
+      s.texts.set("c1", "entreguei X");
+      s.texts.set("t1", "pronto");
+      yield* s.feed(subagent("c1", { activeRunId: "r1", status: "running" }));
+      yield* s.feed(running("t1", "r1"));
+      yield* s.feed(subagent("c1", { latestRunId: "r1", status: "idle" }));
+      yield* s.feed(shell({ latestRunId: "r1" }));
+      assert.include(s.jobs(), "part:c1");
+      assert.notInclude(s.jobs(), "part:t1");
+      yield* s.pipeline.runDue;
+      assert.strictEqual(s.calls.filter((k) => k === "part").length, 1);
+      const parts = (yield* summaries(s)).filter((x) => x.scope === "part");
+      assert.deepStrictEqual(
+        parts.map((x) => [x.id, x.threadId, x.text, x.fingerprint]),
+        [["c1", "c1", "parte", "r1:idle"]],
+      );
+    }),
+  ),
+);
+
+it.effect("a refused part job retries after the budget allows it", () =>
+  withSetup((s) =>
+    Effect.gen(function* () {
+      for (let i = 0; i < 60; i++)
+        yield* s.budget.run("part", Effect.succeed<HaikuResult>({ status: "invalid-output" }));
+      s.texts.set("c1", "entreguei X");
+      yield* s.feed(subagent("c1", { activeRunId: "r1", status: "running" }));
+      yield* s.feed(subagent("c1", { latestRunId: "r1", status: "failed" }));
+      yield* s.pipeline.runDue;
+      assert.deepStrictEqual(s.calls, []);
+      assert.include(s.jobs(), "part:c1");
+      yield* settle(s, HOUR);
+      assert.deepStrictEqual(s.calls, ["part"]);
+      assert.strictEqual((yield* summaries(s))[0]?.fingerprint, "r1:failed");
     }),
   ),
 );

@@ -4,7 +4,7 @@ import * as Schema from "effect/Schema";
 const FOCUS_MINUTES = [25, 50, 90] as const;
 
 export const Summary = Schema.Struct({
-  scope: Schema.Literals(["agent", "tarefa", "request"]),
+  scope: Schema.Literals(["agent", "tarefa", "request", "part"]),
   /** Thread id, project id or request id, by scope. */
   id: Schema.String,
   /** The thread the row belongs to, so removing the thread removes the row. Null for a tarefa. */

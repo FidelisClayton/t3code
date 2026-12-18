@@ -4,7 +4,7 @@ import * as SqlClient from "effect/sql/SqlClient";
 
 import type { HaikuResult } from "./haiku.ts";
 
-export type CallKind = "request" | "recap" | "agent" | "tarefa";
+export type CallKind = "request" | "part" | "recap" | "agent" | "tarefa";
 
 const HOUR = 3_600_000;
 const TOTAL_PER_HOUR = 60;
