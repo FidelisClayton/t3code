@@ -71,54 +71,64 @@ const markClass = "flex min-w-[112px] flex-1 flex-col items-center gap-1 px-1 te
 
 function Line({ marks, now }: { marks: LineMarks<ScheduleItem>; now: number }) {
   return (
-    <div className="overflow-x-auto rounded-xl bg-surface px-3 py-4 ring-1 ring-line">
-      <ol
-        aria-label="Linha do tempo das execuções"
-        className="relative m-0 flex min-w-max list-none items-start p-0"
-      >
-        <span aria-hidden className="absolute inset-x-0 inset-bs-[5px] h-px bg-line-strong" />
-        {marks.past.map(({ item, at }) => (
-          <li key={`p${keyOf(item)}`} className={markClass}>
-            <span
-              aria-hidden
-              className={cn(
-                "relative size-[11px] rounded-full ring-2 ring-surface",
-                item.task.lastRunStatus === "failed" ? "bg-del" : "bg-fg-3",
-              )}
-            />
-            <span className="max-w-full truncate text-xs text-fg-2">{item.task.title}</span>
-            <span className="text-xs text-fg-3">{relativeTime(at, now)}</span>
+    <div className="rounded-xl bg-surface ring-1 ring-line">
+      <div className="flex justify-between px-4 pt-3 text-xs text-fg-3">
+        <span>Últimas</span>
+        <span>Próximas</span>
+      </div>
+      <div className="overflow-x-auto px-3 pb-4 pt-3">
+        <ol
+          aria-label="Linha do tempo das execuções"
+          className="relative m-0 flex min-w-max list-none items-start p-0"
+        >
+          <span aria-hidden className="absolute inset-x-0 inset-bs-[5px] h-px bg-line-strong" />
+          {marks.past.map(({ item, at }) => (
+            <li key={`p${keyOf(item)}`} className={markClass}>
+              <span
+                aria-hidden
+                className={cn(
+                  "relative size-[11px] rounded-full ring-2 ring-surface",
+                  item.task.lastRunStatus === "failed" ? "bg-del" : "bg-fg-3",
+                )}
+              />
+              <span className="max-w-full truncate text-xs text-fg-2">{item.task.title}</span>
+              <span className="text-xs text-fg-3">{relativeTime(at, now)}</span>
+            </li>
+          ))}
+          <li className="flex min-w-[64px] flex-col items-center gap-1 px-1">
+            <span aria-hidden className="relative h-[11px] w-0.5 rounded-full bg-accent" />
+            <span className="text-xs font-medium text-accent-ink">agora</span>
           </li>
-        ))}
-        <li className="flex min-w-[64px] flex-col items-center gap-1 px-1">
-          <span aria-hidden className="relative h-[11px] w-0.5 rounded-full bg-accent" />
-          <span className="text-xs font-medium text-accent-ink">agora</span>
-        </li>
-        {marks.next.map(({ item, at }, index) => (
-          <li key={`n${keyOf(item)}`} className={markClass}>
-            <span
-              aria-hidden
-              className={cn(
-                "relative size-[11px] rounded-full ring-2 ring-surface",
-                index === 0 ? "bg-accent" : "bg-fg-2",
-              )}
-            />
-            <span className="max-w-full truncate text-xs text-fg">{item.task.title}</span>
-            <span className="text-xs text-fg-3">{relativeTime(at, now)}</span>
-          </li>
-        ))}
-      </ol>
+          {marks.next.map(({ item, at }, index) => (
+            <li key={`n${keyOf(item)}`} className={markClass}>
+              <span
+                aria-hidden
+                className={cn(
+                  "relative size-[11px] rounded-full ring-2 ring-surface",
+                  index === 0 ? "bg-accent" : "bg-fg-2",
+                )}
+              />
+              <span className="max-w-full truncate text-xs text-fg">{item.task.title}</span>
+              <span className="text-xs text-fg-3">{relativeTime(at, now)}</span>
+            </li>
+          ))}
+        </ol>
+      </div>
     </div>
   );
 }
 
-function RunHistory({
-  item,
-  onLoadRuns,
-}: {
-  item: ScheduleItem;
-  onLoadRuns: typeof loadScheduledTaskRuns;
-}) {
+const REASON = "Só o dono deste servidor pode operar.";
+
+type Pending = "run" | "skip" | "toggle";
+type Controls = {
+  busy: Pending | null;
+  onToggle: () => void;
+  onRun: () => void;
+  onSkip: () => void;
+};
+
+function useRunHistory(item: ScheduleItem, onLoadRuns: typeof loadScheduledTaskRuns) {
   const [open, setOpen] = useState(false);
   const [result, setResult] = useState<RunsResult | null>(null);
   const toggle = async () => {
@@ -127,132 +137,155 @@ function RunHistory({
     if (opening)
       setResult(await onLoadRuns(item.environmentId, { taskId: item.task.id, limit: 20 }));
   };
-  return (
-    <>
-      <Button
-        variant="ghost"
-        aria-expanded={open}
-        aria-label={`Histórico de ${item.task.title}`}
-        onClick={toggle}
-      >
-        <ChevronRight
-          aria-hidden
-          className="size-3.5 motion-safe:transition-transform"
-          style={open ? { rotate: "90deg" } : undefined}
-        />
-        Histórico
-      </Button>
-      {open ? (
-        <div className="basis-full text-xs">
-          {result === null ? (
-            <p role="status" className="m-0 text-fg-3">
-              Carregando…
-            </p>
-          ) : !result.ok ? (
-            <p role="alert" className="m-0 text-del">
-              {result.error}
-            </p>
-          ) : result.value.runs.length === 0 ? (
-            <p className="m-0 text-fg-3">Nenhuma execução registrada ainda.</p>
-          ) : (
-            <ul
-              aria-label={`Execuções de ${item.task.title}`}
-              className="m-0 flex list-none flex-col gap-1 p-0"
-            >
-              {result.value.runs.map((run) => {
-                const outcome = OUTCOME[run.outcome as keyof typeof OUTCOME];
-                return (
-                  <li key={run.startedAt} className="flex flex-wrap items-baseline gap-x-3">
-                    <span className="tabular-nums text-fg-2">
-                      {whenFormat.format(Date.parse(run.startedAt))}
-                    </span>
-                    <span className={outcome?.tone ?? "text-fg-2"}>
-                      {outcome?.text ?? run.outcome}
-                    </span>
-                    {run.finishedAt ? (
-                      <span className="tabular-nums text-fg-3">
-                        {formatDuration(Date.parse(run.finishedAt) - Date.parse(run.startedAt))}
-                      </span>
-                    ) : null}
-                    {run.threadId ? (
-                      <a
-                        href={buildHash({
-                          name: "thread",
-                          ref: { environmentId: item.environmentId, threadId: run.threadId },
-                        })}
-                        className="text-accent-ink underline-offset-2 [@media(hover:hover)_and_(pointer:fine)]:hover:underline focus-visible:outline-2 focus-visible:outline-accent"
-                      >
-                        Abrir conversa
-                      </a>
-                    ) : null}
-                    {run.error ? (
-                      <span className="min-w-0 truncate text-del">{run.error}</span>
-                    ) : null}
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-        </div>
-      ) : null}
-    </>
+  const button = (
+    <Button
+      variant="ghost"
+      aria-expanded={open}
+      aria-label={`Histórico de ${item.task.title}`}
+      onClick={toggle}
+    >
+      <ChevronRight
+        aria-hidden
+        className="size-3.5 motion-safe:transition-transform"
+        style={open ? { rotate: "90deg" } : undefined}
+      />
+      Histórico
+    </Button>
   );
+  const blank = <span aria-hidden className="@max-[34rem]:hidden" />;
+  const panel = open ? (
+    <div className="col-span-full text-xs">
+      {result === null ? (
+        <p role="status" className="m-0 text-fg-3">
+          Carregando…
+        </p>
+      ) : !result.ok ? (
+        <p role="alert" className="m-0 text-del">
+          {result.error}
+        </p>
+      ) : result.value.runs.length === 0 ? (
+        <p className="m-0 text-fg-3">Nenhuma execução registrada ainda.</p>
+      ) : (
+        <ul
+          aria-label={`Execuções de ${item.task.title}`}
+          className="@container m-0 flex list-none flex-col gap-1.5 p-0"
+        >
+          {result.value.runs.map((run) => {
+            const outcome = OUTCOME[run.outcome as keyof typeof OUTCOME];
+            return (
+              <li
+                key={run.startedAt}
+                className="flex flex-wrap items-baseline gap-x-3 @[34rem]:grid @[34rem]:grid-cols-[9.5rem_5rem_4.5rem_auto_minmax(0,1fr)]"
+              >
+                <span className="tabular-nums text-fg-2">
+                  {whenFormat.format(Date.parse(run.startedAt))}
+                </span>
+                <span className={outcome?.tone ?? "text-fg-2"}>{outcome?.text ?? run.outcome}</span>
+                {run.finishedAt ? (
+                  <span className="tabular-nums text-fg-3">
+                    {formatDuration(Date.parse(run.finishedAt) - Date.parse(run.startedAt))}
+                  </span>
+                ) : (
+                  blank
+                )}
+                {run.threadId ? (
+                  <a
+                    href={buildHash({
+                      name: "thread",
+                      ref: { environmentId: item.environmentId, threadId: run.threadId },
+                    })}
+                    className="text-accent-ink underline-offset-2 [@media(hover:hover)_and_(pointer:fine)]:hover:underline focus-visible:outline-2 focus-visible:outline-accent"
+                  >
+                    Abrir conversa
+                  </a>
+                ) : (
+                  blank
+                )}
+                {run.error ? (
+                  <span
+                    // oxlint-disable-next-line t3code/no-native-title-tooltip -- Maestro has no Tooltip component; the title only reveals text the row truncates
+                    title={run.error}
+                    className="min-w-0 truncate text-del"
+                  >
+                    {run.error}
+                  </span>
+                ) : (
+                  blank
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </div>
+  ) : null;
+  return { button, panel };
 }
 
 function Actions({
   item,
-  busy,
-  onToggle,
-  onRun,
-  onSkip,
+  controls,
+  history,
   size,
 }: {
   item: ScheduleItem;
-  busy: boolean;
-  onToggle: () => void;
-  onRun: () => void;
-  onSkip: () => void;
+  controls: Controls;
+  history: React.ReactNode;
   size?: "compact" | undefined;
 }) {
   const variant = size === "compact" ? "ghost" : "outline";
+  const { busy } = controls;
+  const disabled = busy !== null || !item.canOperate;
   return (
-    <div className="flex shrink-0 flex-wrap items-center gap-1.5">
-      <Button variant={variant} disabled={busy || !item.canOperate} onClick={onRun}>
+    <div
+      // oxlint-disable-next-line t3code/no-native-title-tooltip -- Maestro has no Tooltip component; a disabled button takes no hover, so the title on its wrapper says why
+      title={item.canOperate ? undefined : REASON}
+      className="flex shrink-0 flex-wrap items-center gap-1.5"
+    >
+      <Button variant={variant} disabled={disabled} onClick={controls.onRun}>
         <Play aria-hidden className="size-3.5" />
-        Rodar agora
+        {busy === "run" ? "Rodando…" : "Rodar agora"}
       </Button>
       {canSkip(item) ? (
-        <Button variant={variant} disabled={busy || !item.canOperate} onClick={onSkip}>
+        <Button variant={variant} disabled={disabled} onClick={controls.onSkip}>
           <FastForward aria-hidden className="size-3.5" />
-          Pular próxima
+          {busy === "skip" ? "Pulando…" : "Pular próxima"}
         </Button>
       ) : null}
-      <Button variant={variant} disabled={busy || !item.canOperate} onClick={onToggle}>
+      <Button variant={variant} disabled={disabled} onClick={controls.onToggle}>
         {item.task.enabled ? (
           <Pause aria-hidden className="size-3.5" />
         ) : (
           <Play aria-hidden className="size-3.5" />
         )}
-        {item.task.enabled ? "Pausar" : "Retomar"}
+        {busy === "toggle"
+          ? item.task.enabled
+            ? "Pausando…"
+            : "Retomando…"
+          : item.task.enabled
+            ? "Pausar"
+            : "Retomar"}
       </Button>
+      {history}
     </div>
   );
 }
 
-function NextCard({
-  item,
-  now,
-  actions,
-}: {
+type RowProps = {
   item: ScheduleItem;
   now: number;
-  actions: React.ReactNode;
-}) {
+  controls: Controls;
+  error: string | null;
+  onLoadRuns: typeof loadScheduledTaskRuns;
+};
+
+function NextCard({ item, now, controls, error, onLoadRuns }: RowProps) {
   const { task } = item;
+  const history = useRunHistory(item, onLoadRuns);
   return (
     <section
       aria-labelledby="agendamento-proximo"
-      className="flex flex-col gap-3 rounded-xl bg-surface p-4 ring-1 ring-accent/50"
+      className="grid gap-3 rounded-xl bg-surface p-4 ring-1 ring-accent/50"
     >
       <p className="m-0 text-xs font-medium text-accent-ink">
         Próxima a rodar · {task.nextRunAt ? relativeTime(task.nextRunAt, now) : ""}
@@ -291,41 +324,48 @@ function NextCard({
       {task.lastRunStatus === "failed" && task.lastRunError ? (
         <p className="m-0 text-xs text-del">{task.lastRunError}</p>
       ) : null}
-      {actions}
+      <Actions item={item} controls={controls} history={history.button} />
+      {error ? (
+        <p role="alert" className="m-0 text-xs text-del">
+          {error}
+        </p>
+      ) : null}
+      {history.panel}
     </section>
   );
 }
 
-function CompactRow({
-  item,
-  now,
-  actions,
-}: {
-  item: ScheduleItem;
-  now: number;
-  actions: React.ReactNode;
-}) {
+function CompactRow({ item, now, controls, error, onLoadRuns }: RowProps) {
   const { task } = item;
+  const history = useRunHistory(item, onLoadRuns);
   return (
-    <li className="flex flex-wrap items-center gap-x-4 gap-y-1 border-bs border-line px-4 py-2.5 first:border-bs-0">
-      <div className="min-w-[180px] flex-1">
-        <p className="m-0 truncate font-medium">{task.title}</p>
-        <p className="m-0 truncate text-xs text-fg-3">
-          {rhythmText(task.schedule)}
-          {item.projectTitle ? ` · ${item.projectTitle}` : ""}
-        </p>
-      </div>
-      {task.enabled ? (
-        <span className="w-28 text-xs text-fg-2 tabular-nums">
-          {task.nextRunAt ? relativeTime(task.nextRunAt, now) : "sem próxima"}
-        </span>
-      ) : (
-        <span className="w-28 text-xs font-medium text-amber-ink">Pausada</span>
-      )}
-      <span className="w-24">
+    <li className="@container border-bs border-line px-4 py-2.5 first:border-bs-0">
+      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 @[52rem]:grid-cols-[minmax(0,1fr)_7rem_6rem_auto]">
+        <div className="col-span-2 min-w-0 @[52rem]:col-span-1">
+          <p className="m-0 truncate font-medium">{task.title}</p>
+          <p className="m-0 truncate text-xs text-fg-3">
+            {rhythmText(task.schedule)}
+            {item.projectTitle ? ` · ${item.projectTitle}` : ""}
+          </p>
+        </div>
+        {task.enabled ? (
+          <span className="text-xs text-fg-2 tabular-nums">
+            {task.nextRunAt ? relativeTime(task.nextRunAt, now) : "sem próxima"}
+          </span>
+        ) : (
+          <span className="text-xs font-medium text-amber-ink">Pausada</span>
+        )}
         <RunStatus item={item} />
-      </span>
-      {actions}
+        <div className="col-span-2 @[52rem]:col-span-1">
+          <Actions item={item} controls={controls} history={history.button} size="compact" />
+        </div>
+        {error ? (
+          <p role="alert" className="col-span-full m-0 text-xs text-del">
+            {error}
+          </p>
+        ) : null}
+        {history.panel}
+      </div>
     </li>
   );
 }
@@ -356,36 +396,39 @@ export function AgendamentosView({
   onLoadRuns: typeof loadScheduledTaskRuns;
 }) {
   const now = useNow();
-  const [busy, setBusy] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState<{ key: string; action: Pending } | null>(null);
+  const [error, setError] = useState<{ key: string; message: string } | null>(null);
 
-  const act = async (item: ScheduleItem, command: () => Promise<CommandResult>) => {
-    setBusy(keyOf(item));
+  const act = async (
+    item: ScheduleItem,
+    action: Pending,
+    command: () => Promise<CommandResult>,
+  ) => {
+    setBusy({ key: keyOf(item), action });
     setError(null);
     const result = await command();
     setBusy(null);
-    if (!result.ok) setError(result.error);
+    if (!result.ok) setError({ key: keyOf(item), message: result.error });
   };
-  const actionsFor = (item: ScheduleItem, size?: "compact") => (
-    <>
-      <Actions
-        item={item}
-        size={size}
-        busy={busy === keyOf(item)}
-        onRun={() => act(item, () => onRun(item.environmentId, item.task.id))}
-        onSkip={() =>
-          act(item, async () => {
-            const result = await onSkip(item.environmentId, { taskId: item.task.id });
-            return result.ok ? { ok: true, value: undefined } : result;
-          })
-        }
-        onToggle={() =>
-          act(item, () => onSetEnabled(item.environmentId, item.task.id, !item.task.enabled))
-        }
-      />
-      <RunHistory item={item} onLoadRuns={onLoadRuns} />
-    </>
-  );
+  const rowProps = (item: ScheduleItem): RowProps => ({
+    item,
+    now,
+    onLoadRuns,
+    error: error?.key === keyOf(item) ? error.message : null,
+    controls: {
+      busy: busy?.key === keyOf(item) ? busy.action : null,
+      onRun: () => act(item, "run", () => onRun(item.environmentId, item.task.id)),
+      onSkip: () =>
+        act(item, "skip", async () => {
+          const result = await onSkip(item.environmentId, { taskId: item.task.id });
+          return result.ok ? { ok: true, value: undefined } : result;
+        }),
+      onToggle: () =>
+        act(item, "toggle", () =>
+          onSetEnabled(item.environmentId, item.task.id, !item.task.enabled),
+        ),
+    },
+  });
 
   const ordered = orderSchedules(items);
   const [first, ...rest] = ordered;
@@ -393,20 +436,12 @@ export function AgendamentosView({
   const others = prominent ? rest : ordered;
 
   return (
-    <div className="h-full overflow-y-auto scrollbar-gutter-both">
-      <div className="mx-auto flex max-w-[880px] flex-col gap-5 p-6">
+    <div className="h-full overflow-y-auto [scrollbar-gutter:stable] min-[52rem]:scrollbar-gutter-both">
+      <div className="mx-auto flex w-full max-w-[880px] flex-col gap-4 p-4 min-[52rem]:p-6">
         <header>
           <h1 className="m-0 text-lg font-semibold text-fg">Agendamentos</h1>
-          <p className="m-0 mt-1 text-fg-2">
-            Tarefas que rodam sozinhas. O que rodou por último fica à esquerda de agora, o que vem a
-            seguir, à direita.
-          </p>
+          <p className="m-0 mt-1 text-fg-2">Tarefas que rodam sozinhas.</p>
         </header>
-        {error ? (
-          <p role="alert" className="m-0 text-xs text-del">
-            {error}
-          </p>
-        ) : null}
         {!ready && items.length === 0 ? (
           <p role="status" className="m-0 text-fg-3">
             Carregando…
@@ -416,25 +451,21 @@ export function AgendamentosView({
             Não foi possível ler os agendamentos.
           </p>
         ) : items.length === 0 ? (
-          <p className="m-0 text-fg-3">Nenhum agendamento ainda.</p>
+          <p className="m-0 max-w-prose text-fg-3">
+            Nenhum agendamento ainda. Peça a um agente em uma conversa, por exemplo “rode a revisão
+            dos PRs toda manhã às 9h”, e a tarefa aparece aqui.
+          </p>
         ) : (
           <>
             <Line marks={lineMarks(items)} now={now} />
-            {prominent ? (
-              <NextCard item={prominent} now={now} actions={actionsFor(prominent)} />
-            ) : null}
+            {prominent ? <NextCard key={keyOf(prominent)} {...rowProps(prominent)} /> : null}
             {others.length > 0 ? (
               <ul
                 aria-label="Outros agendamentos"
                 className="m-0 list-none overflow-clip rounded-xl bg-surface p-0 ring-1 ring-line"
               >
                 {others.map((item) => (
-                  <CompactRow
-                    key={keyOf(item)}
-                    item={item}
-                    now={now}
-                    actions={actionsFor(item, "compact")}
-                  />
+                  <CompactRow key={keyOf(item)} {...rowProps(item)} />
                 ))}
               </ul>
             ) : null}

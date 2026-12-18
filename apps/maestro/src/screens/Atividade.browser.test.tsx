@@ -1,4 +1,4 @@
-import { ProjectId, ThreadId } from "@t3tools/contracts";
+import { EnvironmentId, ProjectId, ThreadId } from "@t3tools/contracts";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 
@@ -22,6 +22,7 @@ const entry = (id: string, thread: string, over: Record<string, unknown> = {}) =
 
 const view = (over: Partial<Parameters<typeof AtividadeView>[0]> = {}) => {
   const props = {
+    environmentId: EnvironmentId.make("env"),
     entries: [
       entry("a", "t1"),
       entry("b", "t2", { status: "failed", failure: "exit 2: boom", durationMs: 134_000 }),
