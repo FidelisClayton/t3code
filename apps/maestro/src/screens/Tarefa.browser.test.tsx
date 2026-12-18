@@ -319,8 +319,12 @@ describe("Tarefa", () => {
         progress: { completed: 1, total: 2, current: "Passo atual" },
       },
     };
-    await using screen = await render(ui({ threadId: "a1", tab: "plano" }));
-    await expect.element(screen.getByText("Nenhum plano ainda")).toBeVisible();
+    {
+      await using screen = await render(ui({ threadId: "a1", tab: "plano" }));
+      await expect.element(screen.getByText("Nenhum plano ainda")).toBeVisible();
+      expect(screen.getByRole("heading", { name: "Fazer" }).elements()).toHaveLength(0);
+    }
+    await using screen = await render(ui({ threadId: "a2", tab: "plano" }));
     await expect.element(screen.getByRole("heading", { name: "Fazer" })).toBeVisible();
     await expect.element(screen.getByText("Passo feito")).toBeVisible();
     await expect.element(screen.getByText("Passo atual")).toBeVisible();

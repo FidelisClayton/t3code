@@ -206,13 +206,13 @@ describe("Revisao", () => {
       const hunk = parsePatch(PATCH)[0]!.hunks[0]!;
       sessionStorage.setItem(key, JSON.stringify({ [hunkKey("src/a.ts", hunk)]: "ok" }));
       await using screen = await render(ui());
-      await expect.element(screen.getByText("1 de 1 trechos revisados")).toBeVisible();
+      await expect.element(screen.getByText("1 de 1 trecho revisado")).toBeVisible();
     });
 
     it("treats invalid JSON as no marks", async () => {
       sessionStorage.setItem(key, "{not json");
       await using screen = await render(ui());
-      await expect.element(screen.getByText("0 de 1 trechos revisados")).toBeVisible();
+      await expect.element(screen.getByText("0 de 1 trecho revisado")).toBeVisible();
     });
   });
 
@@ -245,7 +245,9 @@ describe("Revisao", () => {
       });
     };
     const press = (key: string) =>
-      window.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true }));
+      window.dispatchEvent(
+        new KeyboardEvent("keydown", { key, shiftKey: key === "R", bubbles: true }),
+      );
     const focused = (screen: { container: HTMLElement }) =>
       screen.container.querySelector('[aria-current="true"]')?.getAttribute("aria-label");
 
@@ -269,9 +271,9 @@ describe("Revisao", () => {
       await expect
         .element(screen.getByLabelText("Trecho 2 de 3 em src/a.ts"))
         .toHaveAttribute("aria-current", "true");
-      await screen.getByRole("button", { name: "Precisa de ajuste" }).click();
+      await screen.getByRole("button", { name: /^Precisa de ajuste/ }).click();
       await expect.element(screen.getByText(/2 de 3 trechos revisados/)).toBeVisible();
-      await expect.element(screen.getByText(/1 precisam de ajuste/)).toBeVisible();
+      await expect.element(screen.getByText(/1 precisa de ajuste/)).toBeVisible();
       expect(screen.container.querySelector('[data-mark="fix"]')).not.toBeNull();
       press("u");
       await expect.element(screen.getByText("1 de 3 trechos revisados")).toBeVisible();
@@ -303,12 +305,12 @@ describe("Revisao", () => {
       await using screen = await render(ui());
       press("y");
       await expect.element(screen.getByRole("alert")).toHaveTextContent("patch does not apply");
-      await expect.element(screen.getByText("0 de 1 trechos revisados")).toBeVisible();
+      await expect.element(screen.getByText("0 de 1 trecho revisado")).toBeVisible();
     });
 
-    it("asks before reverting with N, and Cancelar reverts nothing", async () => {
+    it("asks before reverting with Shift+R, and Cancelar reverts nothing", async () => {
       await using screen = await render(ui());
-      press("n");
+      press("R");
       await expect.element(screen.getByText("Reverter este trecho?")).toBeVisible();
       await expect.element(screen.getByText(/será desfeita no arquivo e perdida/)).toBeVisible();
       await screen.getByRole("button", { name: "Cancelar" }).click();
@@ -317,7 +319,7 @@ describe("Revisao", () => {
 
     it("reverts the hunk after the confirm", async () => {
       await using screen = await render(ui());
-      press("n");
+      press("R");
       await screen.getByRole("button", { name: "Reverter trecho" }).click();
       await vi.waitFor(() => expect(mocks.applyHunkAndRefresh).toHaveBeenCalledTimes(1));
       expect(mocks.applyHunkAndRefresh.mock.calls[0]?.slice(0, 1)).toEqual([env]);
@@ -336,7 +338,7 @@ describe("Revisao", () => {
 
     it("quotes the hunk in an editable diff message and sends it to the agent", async () => {
       await using screen = await render(ui());
-      await screen.getByRole("button", { name: "Precisa de ajuste" }).click();
+      await screen.getByRole("button", { name: /^Precisa de ajuste/ }).click();
       await screen.getByRole("button", { name: "Pedir ajuste" }).click();
       const box = screen.getByLabelText(/Mensagem ao agente/);
       await expect

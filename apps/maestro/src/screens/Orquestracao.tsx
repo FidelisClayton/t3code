@@ -1,13 +1,13 @@
 import { ThreadId, type EnvironmentId, type ProjectId } from "@t3tools/contracts";
 import { Maximize2, Minus, Plus, X } from "lucide-react";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import { useNow } from "~/components/painel/useNow";
+import { Segmented } from "~/components/orquestracao/Segmented";
 import { Timeline } from "~/components/orquestracao/Timeline";
-import { layoutTimeline, parallelCount } from "~/components/orquestracao/timeline";
+import { layoutTimeline, parallelCount, WORD } from "~/components/orquestracao/timeline";
 import { useThreadUsage } from "~/components/orquestracao/usage";
 import { StatusGlyph } from "~/components/parts";
-import { Button } from "~/components/ui/button";
 import { formatDuration, formatPercent, formatTokens } from "~/lib/format";
 import { cn } from "~/lib/utils";
 import { navigate } from "~/router";
@@ -20,13 +20,6 @@ import {
   type OrchNode,
 } from "~/state/orchestration";
 
-const WORD: Record<NodeState, string> = {
-  done: "feito",
-  working: "trabalhando",
-  waiting: "espera você",
-  failed: "falhou",
-  queued: "na fila",
-};
 const PILL: Record<NodeState, string> = {
   done: "text-fg-2 ring-line-strong",
   working: "text-fg ring-line-strong",
@@ -73,12 +66,17 @@ function Pill({ state }: { state: NodeState }) {
 const VIEW_KEY = "maestro.orquestracao.view";
 type View = "grafo" | "linha";
 
+/** The graph needs room: a phone starts on the timeline until the user picks a view. */
+const defaultView = (): View =>
+  globalThis.matchMedia?.("(max-width: 639px)").matches ? "linha" : "grafo";
+
 /** localStorage can throw (blocked site data, private windows), so every access is guarded. */
 function readView(): View {
   try {
-    return globalThis.localStorage?.getItem(VIEW_KEY) === "linha" ? "linha" : "grafo";
+    const stored = globalThis.localStorage?.getItem(VIEW_KEY);
+    return stored === "linha" || stored === "grafo" ? stored : defaultView();
   } catch {
-    return "grafo";
+    return defaultView();
   }
 }
 
@@ -123,13 +121,15 @@ function ThreadCostLabel(props: { environmentId: EnvironmentId; threadId: string
 }
 
 const W = 196;
-const H = 72;
+const H = 80;
 const GX = 14;
 const GY = 12;
 const IND = 16;
 const LABEL = 20;
 const ORQ_W = 264;
 const BUS = 56;
+/** Below 640px the graph never shrinks past this, so card text stays readable. */
+const NARROW_MIN_ZOOM = 0.6;
 
 const ctl =
   "grid size-7 pointer-coarse:size-11 cursor-default place-items-center rounded-md text-fg-2 outline-offset-2 active:scale-[0.95] motion-safe:transition-transform motion-safe:duration-150 [@media(hover:hover)_and_(pointer:fine)]:hover:bg-hover [@media(hover:hover)_and_(pointer:fine)]:hover:text-fg";
@@ -141,12 +141,13 @@ function Card(props: {
   y: number;
   w: number;
   onOpen: (node: OrchNode) => void;
+  onFocus: () => void;
 }) {
   const { node: n } = props;
   const body = (
     <>
       <span className="flex items-center gap-2">
-        <span className="min-w-0 flex-1 truncate text-[12px] font-semibold">{n.title}</span>
+        <span className="min-w-0 flex-1 truncate text-[13px] font-semibold">{n.title}</span>
         <Pill state={n.state} />
       </span>
       <span
@@ -157,7 +158,7 @@ function Card(props: {
       >
         {n.line}
       </span>
-      <span className="mt-1.5 flex items-center gap-2 text-[11px] text-fg-3">
+      <span className="mt-1 flex items-center gap-2 text-[12px] text-fg-3">
         <span className="truncate">{n.model ?? ""}</span>
         <NodeUsage environmentId={props.environmentId} node={n} />
         <NodeCost environmentId={props.environmentId} node={n} />
@@ -190,11 +191,15 @@ function Card(props: {
       type="button"
       data-node={n.id}
       onClick={() => props.onOpen(n)}
+      onFocus={props.onFocus}
       aria-label={`${label}. ${n.opens === "caixa" ? "Abrir o pedido na Caixa" : "Abrir a conversa"}`}
       style={style}
       className={cn(
         cls,
-        "cursor-default outline-offset-2 focus-visible:outline-2 focus-visible:outline-ring active:scale-[0.99] motion-safe:transition-transform motion-safe:duration-150 [@media(hover:hover)_and_(pointer:fine)]:hover:ring-amber",
+        "cursor-default outline-offset-2 focus-visible:outline-2 focus-visible:outline-ring active:scale-[0.99] motion-safe:transition-transform motion-safe:duration-150",
+        n.state === "waiting"
+          ? "[@media(hover:hover)_and_(pointer:fine)]:hover:ring-amber"
+          : "[@media(hover:hover)_and_(pointer:fine)]:hover:ring-fg-3",
       )}
     >
       {body}
@@ -218,7 +223,7 @@ function Graph(props: {
   const { box, paths, width, height } = useMemo(() => {
     const box: Record<string, Box> = {};
     const width = Math.max(ORQ_W, columns.length * (W + GX) - GX);
-    const top = 72 + BUS + LABEL;
+    const top = H + BUS + LABEL;
     const bottoms: number[] = [H];
     const paths: { d: string; id: string }[] = [];
     const orchestrator = nodes.find((n) => n.kind === "orchestrator");
@@ -232,7 +237,7 @@ function Graph(props: {
         const parent = n.parentId === null ? undefined : box[n.parentId];
         if (n.depth === 1 || parent === undefined) {
           const cx = b.x + b.w / 2;
-          paths.push({ id: n.id, d: `M${width / 2} 72V${72 + BUS / 2}H${cx}V${b.y}` });
+          paths.push({ id: n.id, d: `M${width / 2} ${H}V${H + BUS / 2}H${cx}V${b.y}` });
         } else {
           paths.push({ id: n.id, d: `M${parent.x + 10} ${parent.y + H}V${b.y + H / 2}H${b.x}` });
         }
@@ -249,7 +254,7 @@ function Graph(props: {
   const fit = (cw = size.w, ch = size.h) => {
     const z = Math.min(
       1,
-      Math.max(cw < 640 ? 0.3 : 0.55, Math.min((cw - 48) / width, (ch - 40) / height)),
+      Math.max(cw < 640 ? NARROW_MIN_ZOOM : 0.55, Math.min((cw - 48) / width, (ch - 40) / height)),
     );
     setV({ z, x: Math.max(24, (cw - width * z) / 2), y: 24 });
   };
@@ -266,7 +271,7 @@ function Graph(props: {
         const z = Math.min(
           1,
           Math.max(
-            r.width < 640 ? 0.3 : 0.78,
+            r.width < 640 ? NARROW_MIN_ZOOM : 0.78,
             Math.min((r.width - 48) / width, (r.height - 40) / height),
           ),
         );
@@ -279,10 +284,21 @@ function Graph(props: {
 
   const zoomAt = (f: number, cx: number, cy: number) =>
     setV((o) => {
-      const z = Math.min(1.5, Math.max(size.w < 640 ? 0.3 : 0.5, o.z * f));
+      const z = Math.min(1.5, Math.max(size.w < 640 ? NARROW_MIN_ZOOM : 0.5, o.z * f));
       return { z, x: cx - ((cx - o.x) / o.z) * z, y: cy - ((cy - o.y) / o.z) * z };
     });
   const zoom = (f: number) => zoomAt(f, size.w / 2, size.h / 2);
+  // The canvas is clipped, so a card focused by Tab may sit outside it; pan until it shows.
+  const reveal = (b: Box) =>
+    setV((o) => {
+      const m = 12;
+      const left = o.x + b.x * o.z;
+      const top = o.y + b.y * o.z;
+      const dx =
+        left < m ? m - left : left + b.w * o.z > size.w - m ? size.w - m - left - b.w * o.z : 0;
+      const dy = top < m ? m - top : top + H * o.z > size.h - m ? size.h - m - top - H * o.z : 0;
+      return dx === 0 && dy === 0 ? o : { ...o, x: o.x + dx, y: o.y + dy };
+    });
   // Pointers on the canvas: one pans, two pinch-zoom around their midpoint (mouse and touch alike).
   const ptrs = useRef(new Map<number, { x: number; y: number }>());
   const dist = () => {
@@ -373,7 +389,7 @@ function Graph(props: {
           <span
             key={nodes.find((n) => n.column === i)?.id ?? label}
             className="absolute max-w-[196px] truncate text-[11px] font-medium text-fg-3"
-            style={{ left: i * (W + GX), top: 72 + BUS }}
+            style={{ left: i * (W + GX), top: H + BUS }}
           >
             {label}
           </span>
@@ -397,6 +413,7 @@ function Graph(props: {
               y={b.y}
               w={b.w}
               onOpen={props.onOpen}
+              onFocus={() => reveal(b)}
             />
           );
         })}
@@ -449,17 +466,17 @@ function Events(props: { events: ReadonlyArray<OrchEvent>; unavailable: string |
       aria-label="Eventos"
       className="flex max-h-[188px] shrink-0 flex-col overflow-y-auto border-t border-line-strong"
     >
-      <h2 className="m-0 px-4 pt-2 pb-1 text-[12px] font-medium text-fg-3">Eventos</h2>
+      <h2 className="m-0 px-4 pt-2 pb-1 shell:px-8 text-[12px] font-medium text-fg-3">Eventos</h2>
       {props.unavailable !== null ? (
-        <p className="m-0 px-4 py-2 text-fg-3">
+        <p className="m-0 px-4 py-2 shell:px-8 text-fg-3">
           Histórico indisponível <span className="text-[12px]">({props.unavailable})</span>
         </p>
       ) : props.events.length === 0 ? (
-        <p className="m-0 px-4 py-2 text-fg-3">Nada aconteceu ainda.</p>
+        <p className="m-0 px-4 py-2 shell:px-8 text-fg-3">Nada aconteceu ainda.</p>
       ) : (
         <ul className="m-0 list-none divide-y divide-line p-0">
           {props.events.map((e) => (
-            <li key={e.id} className="flex items-center gap-3 px-4 py-2">
+            <li key={e.id} className="flex items-center gap-3 px-4 py-2 shell:px-8">
               <span className="w-12 shrink-0 text-fg-3">{clock.format(e.at)}</span>
               <span>{e.text}</span>
             </li>
@@ -479,40 +496,42 @@ export function Orquestracao(props: {
   const { environmentId, projectId } = props;
   const orchestrators = useOrchestrators({ environmentId, projectId });
   const current = orchestrators.find((o) => o.id === props.orchestratorId) ?? orchestrators[0];
-  if (current === undefined) return null;
+  if (current === undefined) {
+    return (
+      <div className="flex flex-col gap-1 px-4 py-6 shell:px-8">
+        <p className="m-0 text-fg">Este projeto não tem orquestrador.</p>
+        <p className="m-0 max-w-[72ch] text-fg-3">
+          Um orquestrador divide um objetivo e delega as partes a sub-agentes. Inicie uma Nova
+          conversa e escolha Orquestrador.
+        </p>
+      </div>
+    );
+  }
   return (
     <div className="flex h-full min-h-0 flex-1 flex-col">
-      {orchestrators.length > 1 && (
-        <div role="group" aria-label="Orquestradores" className="flex flex-wrap gap-1 px-4 py-2">
-          {orchestrators.map((o) => (
-            <button
-              key={o.id}
-              type="button"
-              aria-pressed={o.id === current.id}
-              onClick={() =>
-                navigate({
-                  name: "project",
-                  environmentId,
-                  projectId,
-                  tab: "orquestracao",
-                  threadId: o.id,
-                })
-              }
-              className={cn(
-                "inline-flex h-7 max-w-56 cursor-default items-center rounded-md px-2 text-[13px] outline-offset-2 focus-visible:outline-2 focus-visible:outline-ring [@media(hover:hover)_and_(pointer:fine)]:hover:bg-hover",
-                o.id === current.id && "bg-selected text-fg",
-              )}
-            >
-              <span className="truncate">{o.title}</span>
-            </button>
-          ))}
-        </div>
-      )}
       <Tree
         key={current.id}
         environmentId={environmentId}
         projectId={projectId}
         orchestratorId={current.id}
+        switcher={
+          orchestrators.length > 1 ? (
+            <Segmented
+              label="Orquestradores"
+              value={current.id}
+              options={orchestrators.map((o) => ({ value: o.id, label: o.title }))}
+              onChange={(id) =>
+                navigate({
+                  name: "project",
+                  environmentId,
+                  projectId,
+                  tab: "orquestracao",
+                  threadId: id,
+                })
+              }
+            />
+          ) : null
+        }
       />
     </div>
   );
@@ -522,6 +541,7 @@ function Tree(props: {
   environmentId: EnvironmentId;
   projectId: ProjectId;
   orchestratorId: ThreadId;
+  switcher: ReactNode;
 }) {
   const { environmentId, projectId } = props;
   const view = useOrchestration(environmentId, props.orchestratorId);
@@ -538,28 +558,27 @@ function Tree(props: {
   };
   return (
     <>
-      <div className="flex shrink-0 items-center gap-3 px-4 py-1.5">
+      <div className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2 shell:px-8">
+        {props.switcher}
         <p className="m-0 text-[12px] text-fg-3 tabular-nums" aria-live="polite">
           <span className={cn("font-medium", parallel > 0 ? "text-running" : "text-fg-2")}>
             {parallel}
           </span>{" "}
           {parallel === 1 ? "agente em paralelo" : "agentes em paralelo"}
         </p>
-        <div role="group" aria-label="Visão da orquestração" className="ms-auto flex gap-1">
-          {(["grafo", "linha"] as const).map((option) => (
-            <Button
-              key={option}
-              aria-pressed={mode === option}
-              className={cn(mode === option && "bg-hover text-fg")}
-              onClick={() => {
-                writeView(option);
-                setMode(option);
-              }}
-            >
-              {option === "grafo" ? "Grafo" : "Linha do tempo"}
-            </Button>
-          ))}
-        </div>
+        <Segmented
+          label="Visão da orquestração"
+          className="ms-auto"
+          value={mode}
+          options={[
+            { value: "grafo", label: "Grafo" },
+            { value: "linha", label: "Linha do tempo" },
+          ]}
+          onChange={(option) => {
+            writeView(option);
+            setMode(option);
+          }}
+        />
       </div>
       {mode === "linha" ? (
         <Timeline layout={layoutTimeline(view.nodes, now)} onOpen={open} />

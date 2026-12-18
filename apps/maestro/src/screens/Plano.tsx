@@ -1,8 +1,7 @@
 import { Check, Circle, CircleDot } from "lucide-react";
 
-import { cn } from "~/lib/utils";
 import { Markdown } from "~/components/Markdown";
-import { StatusGlyph } from "~/components/parts";
+import { cn } from "~/lib/utils";
 import { RunHeader } from "~/components/orquestracao/RunHeader";
 import type { ThreadRef } from "~/state/commands";
 import type { AgentView } from "~/state/projects";
@@ -14,17 +13,21 @@ const STEP_LABEL = {
   completed: "Concluído",
 } as const;
 const STEP_ICON = { pending: Circle, running: CircleDot, completed: Check } as const;
+const STEP_COLOR = {
+  pending: "text-fg-3",
+  running: "text-running",
+  completed: "text-working",
+} as const;
 
 function AgentPlan({ agent }: { agent: AgentView }) {
   // Opening the plan subscribes this agent's detail (KTD1); the Plano tab only mounts for the open tarefa.
   const plan = usePlan({ environmentId: agent.environmentId, threadId: agent.id });
   return (
-    <section aria-label={`Plano de ${agent.title}`} className="space-y-3">
-      <h2 className="m-0 flex items-center gap-2 text-sm font-semibold text-fg">
-        <StatusGlyph status={agent.status} />
-        {agent.title}
+    <section aria-label={`Plano de ${agent.title}`} className="flex flex-col gap-3">
+      <h2 className="m-0 flex items-baseline gap-2 text-sm font-semibold text-fg">
+        Plano
         {plan?.progress && (
-          <span className="text-xs font-normal text-fg-3">
+          <span className="text-xs font-normal text-fg-3 tabular-nums">
             {plan.progress.completed} de {plan.progress.total}
           </span>
         )}
@@ -32,21 +35,34 @@ function AgentPlan({ agent }: { agent: AgentView }) {
       {plan === null ? (
         <p className="m-0 text-fg-3">Carregando…</p>
       ) : !plan.proposedPlan && plan.steps.length === 0 ? (
-        <p className="m-0 text-fg-3">Nenhum plano ainda</p>
+        <div className="flex flex-col gap-1">
+          <p className="m-0 text-fg-2">Nenhum plano ainda</p>
+          <p className="m-0 max-w-[72ch] text-fg-3">
+            O plano aparece quando o agente propõe um plano ou monta uma lista de passos.
+          </p>
+        </div>
       ) : (
         <>
           {plan.proposedPlan && <Markdown text={plan.proposedPlan.markdown} />}
           {plan.steps.length > 0 && (
-            <ul className="m-0 list-none space-y-1.5 p-0">
+            <ul className="m-0 flex list-none flex-col gap-1.5 p-0">
               {plan.steps.map((step) => {
                 const Icon = STEP_ICON[step.status];
                 return (
                   <li key={step.id} className="flex items-start gap-2">
-                    <Icon className="mt-0.5 size-3.5 shrink-0 text-fg-2" aria-hidden />
-                    <span className={step.status === "completed" ? "text-fg-3" : "text-fg"}>
+                    <Icon
+                      className={cn("mt-[3px] size-3.5 shrink-0", STEP_COLOR[step.status])}
+                      aria-hidden
+                    />
+                    <span
+                      className={cn(
+                        "min-w-0 [text-wrap:pretty]",
+                        step.status === "completed" ? "text-fg-3" : "text-fg",
+                      )}
+                    >
                       {step.text}
                     </span>
-                    <span className="ml-auto shrink-0 text-xs text-fg-3">
+                    <span className="ms-auto shrink-0 text-xs text-fg-3">
                       {STEP_LABEL[step.status]}
                     </span>
                   </li>
@@ -60,27 +76,25 @@ function AgentPlan({ agent }: { agent: AgentView }) {
   );
 }
 
-/** Read-only: each agent's latest proposed plan and todo steps. */
+/** Read-only: the open agent's latest proposed plan and todo steps. The chips above switch agents. */
 export function Plano({
   agents,
   threadRef,
 }: {
   agents: ReadonlyArray<AgentView>;
-  /** The open agent; its run header is fixed above the plans. */
+  /** The open agent; its run header is fixed above the plan. */
   threadRef: ThreadRef | null;
 }) {
-  if (agents.length === 0) return <p className="p-6 text-fg-3">Nenhum agente em andamento.</p>;
+  const agent = agents.find((a) => a.id === threadRef?.threadId) ?? agents[0];
+  if (agent === undefined) {
+    return <p className="chat-pad chat-col m-0 py-6 text-fg-3">Nenhum agente em andamento.</p>;
+  }
   return (
-    <div
-      className={cn(
-        "mx-auto min-h-0 w-full max-w-[720px] flex-1 space-y-8 overflow-y-auto px-4 pb-6 shell:px-8",
-        threadRef === null && "pt-6",
-      )}
-    >
+    <div className="min-h-0 flex-1 overflow-y-auto">
       {threadRef !== null && <RunHeader threadRef={threadRef} />}
-      {agents.map((agent) => (
-        <AgentPlan key={agent.id} agent={agent} />
-      ))}
+      <div className="chat-pad chat-col py-6">
+        <AgentPlan agent={agent} />
+      </div>
     </div>
   );
 }

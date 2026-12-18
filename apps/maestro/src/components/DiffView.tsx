@@ -23,40 +23,46 @@ interface DiffRow {
 export function DiffLines({ lines }: { lines: ReadonlyArray<DiffRow> }) {
   return (
     <div className="overflow-x-auto py-1 font-mono text-xs leading-5">
-      {lines.map((line) => (
-        <div key={`${line.old}:${line.now}`}>
-          <div data-kind={line.kind} className={cn("flex min-w-max", TINT[line.kind])}>
-            <span aria-hidden className="w-9 shrink-0 pr-2 text-right text-fg-3 select-none">
-              {line.old}
-            </span>
-            <span aria-hidden className="w-9 shrink-0 pr-2 text-right text-fg-3 select-none">
-              {line.now}
-            </span>
-            <span
-              className={cn(
-                "w-4 shrink-0 select-none",
-                line.kind === "add" && "text-working",
-                line.kind === "del" && "text-del",
-              )}
-            >
-              {line.kind !== "ctx" && (
-                <span className="sr-only">{line.kind === "add" ? "adicionada " : "removida "}</span>
-              )}
-              <span aria-hidden>{SIGN[line.kind]}</span>
-            </span>
-            <span
-              className="pr-4 whitespace-pre"
-              // highlight() escapes the code it is given.
-              dangerouslySetInnerHTML={{ __html: highlight(line.text || " ") }}
-            />
-          </div>
-          {line.noNewline && (
-            <div className="ps-[5.5rem] text-fg-3 italic">
-              Sem quebra de linha no fim do arquivo
+      {lines.map((line) => {
+        // fg-3 numbers fall under 4.5:1 on the add and delete tints.
+        const gutter = line.kind === "ctx" ? "text-fg-3" : "text-fg-2";
+        return (
+          <div key={`${line.old}:${line.now}`}>
+            <div data-kind={line.kind} className={cn("flex min-w-max", TINT[line.kind])}>
+              <span aria-hidden className={cn("w-9 shrink-0 pe-2 text-end select-none", gutter)}>
+                {line.old}
+              </span>
+              <span aria-hidden className={cn("w-9 shrink-0 pe-2 text-end select-none", gutter)}>
+                {line.now}
+              </span>
+              <span
+                className={cn(
+                  "w-4 shrink-0 select-none",
+                  line.kind === "add" && "text-working",
+                  line.kind === "del" && "text-del",
+                )}
+              >
+                {line.kind !== "ctx" && (
+                  <span className="sr-only">
+                    {line.kind === "add" ? "adicionada " : "removida "}
+                  </span>
+                )}
+                <span aria-hidden>{SIGN[line.kind]}</span>
+              </span>
+              <span
+                className="pe-4 whitespace-pre"
+                // highlight() escapes the code it is given.
+                dangerouslySetInnerHTML={{ __html: highlight(line.text || " ") }}
+              />
             </div>
-          )}
-        </div>
-      ))}
+            {line.noNewline && (
+              <div className="ps-[5.5rem] text-fg-3 italic">
+                Sem quebra de linha no fim do arquivo
+              </div>
+            )}
+          </div>
+        );
+      })}
     </div>
   );
 }

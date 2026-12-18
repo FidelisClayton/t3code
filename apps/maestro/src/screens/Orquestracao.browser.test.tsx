@@ -66,6 +66,8 @@ const ui = (orchestratorId: string | null = null) => (
 
 beforeEach(() => {
   window.location.hash = "";
+  // The test viewport is narrow, where the view defaults to the timeline.
+  window.localStorage.setItem("maestro.orquestracao.view", "grafo");
   mocks.orchestrators.current = [{ id: "orq", title: "Orquestrador" }];
   mocks.view.current = view();
 });
@@ -143,6 +145,12 @@ describe("Orquestracao", () => {
     await expect
       .element(screen.getByRole("group", { name: /3 sub-agentes nativos/ }))
       .toBeVisible();
+  });
+
+  it("explains an empty tab when the project has no orchestrator", async () => {
+    mocks.orchestrators.current = [];
+    await using screen = await render(ui());
+    await expect.element(screen.getByText("Este projeto não tem orquestrador.")).toBeVisible();
   });
 
   it("picks among several orchestrators with chips", async () => {

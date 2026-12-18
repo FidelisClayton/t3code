@@ -7,12 +7,13 @@ import { FolderChip } from "~/components/composer/FolderChip";
 import { ModePicker } from "~/components/composer/ModePicker";
 import { useProjectRoot } from "~/components/composer/useWorkingFolder";
 import { defaultChoice, ProviderPicker, type ProviderChoice } from "~/components/ProviderPicker";
+import { Segmented } from "~/components/orquestracao/Segmented";
 import { Button } from "~/components/ui/button";
-import { cn } from "~/lib/utils";
 import { startOrchestrator, startThread } from "~/state/commands";
 import {
   defaultOrchestratorMode,
   offeredRuntimeModes,
+  RUNTIME_MODE_LABELS,
   strongModel,
   useProviders,
   type ProviderOption,
@@ -65,32 +66,36 @@ export function NewThread(props: {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="mx-auto w-full max-w-[720px] flex-1 space-y-4 px-4 py-6 shell:px-8">
+      <div className="chat-pad chat-col flex flex-1 flex-col gap-4 py-6">
         <div className="flex items-center justify-between">
           <h1 className="text-base font-semibold text-fg">Nova conversa em {projectTitle}</h1>
           <Button onClick={onCancel}>Cancelar</Button>
         </div>
-        <div role="group" aria-label="Tipo" className="flex gap-2">
-          {([false, true] as const).map((isOrchestrator) => (
-            <button
-              key={String(isOrchestrator)}
-              type="button"
-              aria-pressed={orchestrator === isOrchestrator}
-              onClick={() => chooseKind(isOrchestrator)}
-              className={cn(
-                "h-8 rounded-md px-3 text-[13px] font-medium ring-1 ring-line-strong outline-offset-2 focus-visible:outline-2 focus-visible:outline-ring",
-                orchestrator === isOrchestrator
-                  ? "bg-accent text-on-accent ring-0"
-                  : "text-fg-2 hover:bg-hover",
-              )}
-            >
-              {isOrchestrator ? "Orquestrador" : "Agente"}
-            </button>
-          ))}
+        <div className="flex flex-col gap-1.5">
+          <Segmented
+            label="Tipo"
+            value={orchestrator ? "orquestrador" : "agente"}
+            options={[
+              { value: "agente", label: "Agente" },
+              { value: "orquestrador", label: "Orquestrador" },
+            ]}
+            onChange={(next) => chooseKind(next === "orquestrador")}
+          />
+          <p className="m-0 text-xs text-fg-3">
+            {orchestrator
+              ? "Um orquestrador divide o objetivo e delega as partes a sub-agentes."
+              : "Um agente trabalha sozinho nesta pasta."}
+          </p>
+          {orchestrator && pickedMode === null && mode !== (modes[0] ?? "approval-required") ? (
+            <p className="m-0 text-xs text-fg-3">
+              Orquestradores começam em {RUNTIME_MODE_LABELS[mode]}. Troque o modo nos controles
+              abaixo.
+            </p>
+          ) : null}
         </div>
-        {providers.length === 0 ? <p className="text-fg-3">Carregando…</p> : null}
+        {providers.length === 0 ? <p className="m-0 text-fg-3">Carregando…</p> : null}
         {mode === "full-access" ? (
-          <p role="alert" className="text-xs text-fg-3">
+          <p role="alert" className="m-0 text-xs text-fg-3">
             {orchestrator
               ? "Acesso total: o orquestrador e os sub-agentes executam comandos e editam arquivos sem pedir aprovação."
               : "Acesso total: o agente executa comandos e edita arquivos sem pedir aprovação."}

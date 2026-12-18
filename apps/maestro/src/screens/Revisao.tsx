@@ -1,7 +1,10 @@
 import { Dialog } from "@base-ui/react/dialog";
+import { Menu } from "@base-ui/react/menu";
 import type { EnvironmentId, ProjectId, ThreadId, VcsStatusResult } from "@t3tools/contracts";
 import { useMemo, useState } from "react";
 
+import { Segmented } from "~/components/orquestracao/Segmented";
+import { Hint } from "~/components/revisao/Hint";
 import { HunkReview } from "~/components/revisao/HunkReview";
 import { parsePatch } from "~/lib/hunks";
 import { Button } from "~/components/ui/button";
@@ -92,14 +95,15 @@ function ActionBar(props: {
   environmentId: EnvironmentId;
   group: CheckoutGroup;
   status: VcsStatusResult;
+  /** The diff shows one agent, but the git actions still act on the whole checkout. */
+  perAgent: boolean;
 }) {
-  const { environmentId, group, status } = props;
+  const { environmentId, group, status, perAgent } = props;
   const scope = { environmentId, cwd: group.cwd };
   const busy = useGitBusy(scope);
   const blocked = busy || group.anyAgentRunning;
   const actions = buildReviewActions({ status, busy, agentRunning: group.anyAgentRunning });
   const [message, setMessage] = useState("");
-  const [menu, setMenu] = useState(false);
   const [confirm, setConfirm] = useState<GitActionName | null>(null);
   const [feedback, setFeedback] = useState<{ ok: boolean; text: string } | null>(null);
 
@@ -107,7 +111,6 @@ function ActionBar(props: {
     if (blocked) {
       // The confirm dialog can outlive the moment the buttons were enabled.
       setConfirm(null);
-      setMenu(false);
       setFeedback({
         ok: false,
         text: gitDisabledReason("quick", {
@@ -124,7 +127,6 @@ function ActionBar(props: {
       return;
     }
     setConfirm(null);
-    setMenu(false);
     setFeedback(null);
     const text = message.trim();
     const result = await runGitAction(scope, {
@@ -148,10 +150,23 @@ function ActionBar(props: {
   };
   // shortcut: pull has no Maestro command yet, so the quick "Pull" stays disabled; add one when asked.
   const quickDisabled = quick.disabled || quick.kind === "run_pull";
+  const wholeCheckout = perAgent && quick.action !== undefined && COMMITS.includes(quick.action);
+  const menuItems = actions.items.filter((item) =>
+    quick.kind === "open_pr" ? item.dialogAction : item.dialogAction !== quick.action,
+  );
+  const menuReasons = [
+    ...new Set(menuItems.flatMap((i) => (i.disabled && i.reason ? [i.reason] : []))),
+  ];
   const copy = confirm && status.refName ? defaultBranchConfirmCopy(confirm, status.refName) : null;
 
   return (
-    <div className="space-y-2">
+    <div className="sticky inset-be-0 z-10 -mx-4 flex flex-col gap-2 border-t border-line bg-surface px-4 py-3 shell:-mx-8 shell:px-8">
+      {wholeCheckout && (
+        <p className="m-0 text-amber-ink">
+          O commit inclui todas as mudanças do checkout, de {group.agents.length}{" "}
+          {group.agents.length === 1 ? "agente" : "agentes"}.
+        </p>
+      )}
       {status.hasWorkingTreeChanges && (
         <label className="block text-xs font-medium text-fg-3">
           Mensagem do commit (opcional)
@@ -165,35 +180,45 @@ function ActionBar(props: {
       )}
       <div className="flex flex-wrap items-center gap-2">
         <Button variant="primary" className="h-8 px-3" disabled={quickDisabled} onClick={onQuick}>
-          {quick.label}
+          {wholeCheckout ? `${quick.label} do checkout inteiro` : quick.label}
         </Button>
-        <Button
-          variant="outline"
-          className="h-8 px-3"
-          aria-expanded={menu}
-          onClick={() => setMenu(!menu)}
-        >
-          Mais ações
-        </Button>
+        <Menu.Root>
+          <Menu.Trigger
+            render={<Button variant="outline" className="h-8 px-3" />}
+            aria-label="Mais ações"
+          >
+            Mais ações
+          </Menu.Trigger>
+          <Menu.Portal>
+            <Menu.Positioner
+              side="top"
+              align="start"
+              sideOffset={6}
+              collisionPadding={8}
+              className="z-50"
+            >
+              <Menu.Popup className="flex min-w-48 max-w-[calc(100vw-16px)] flex-col gap-0.5 rounded-lg bg-popover p-1 shadow-[var(--shadow-pop)] ring-1 ring-line-strong outline-none">
+                {menuItems.map((item) => (
+                  <Menu.Item
+                    key={item.id}
+                    disabled={item.disabled}
+                    onClick={() => (item.dialogAction ? void run(item.dialogAction) : openPr())}
+                    className="flex cursor-default items-center rounded-md px-2 py-1.5 text-[13px] text-fg outline-none select-none data-disabled:opacity-50 data-highlighted:bg-hover"
+                  >
+                    {item.label}
+                  </Menu.Item>
+                ))}
+                {menuReasons.map((reason) => (
+                  <p key={reason} className="m-0 max-w-64 px-2 py-1 text-xs text-fg-3">
+                    {reason}
+                  </p>
+                ))}
+              </Menu.Popup>
+            </Menu.Positioner>
+          </Menu.Portal>
+        </Menu.Root>
         {quick.reason && <span className="text-fg-2">{quick.reason}</span>}
       </div>
-      {menu && (
-        <ul className="m-0 list-none space-y-1 p-0">
-          {actions.items.map((item) => (
-            <li key={item.id} className="flex items-center gap-2">
-              <Button
-                variant="outline"
-                className="h-7 px-2.5"
-                disabled={item.disabled}
-                onClick={() => (item.dialogAction ? void run(item.dialogAction) : openPr())}
-              >
-                {item.label}
-              </Button>
-              {item.reason && <span className="text-fg-3">{item.reason}</span>}
-            </li>
-          ))}
-        </ul>
-      )}
       {feedback && (
         <p
           role={feedback.ok ? "status" : "alert"}
@@ -205,7 +230,7 @@ function ActionBar(props: {
       <Dialog.Root open={copy !== null} onOpenChange={(next) => !next && setConfirm(null)}>
         <Dialog.Portal>
           <Dialog.Backdrop className="fixed inset-0 z-40" />
-          <Dialog.Popup className="fixed top-1/3 left-1/2 z-50 w-[26rem] max-w-[calc(100vw-2rem)] -translate-x-1/2 space-y-3 rounded-lg bg-popover p-4 shadow-[var(--shadow-pop)] ring-1 ring-line-strong">
+          <Dialog.Popup className="fixed top-1/3 left-1/2 z-50 flex w-[26rem] max-w-[calc(100vw-2rem)] -translate-x-1/2 flex-col gap-3 rounded-lg bg-popover p-4 shadow-[var(--shadow-pop)] ring-1 ring-line-strong">
             <Dialog.Title className="text-sm font-semibold">{copy?.title}</Dialog.Title>
             <Dialog.Description className="m-0 text-fg-2">{copy?.description}</Dialog.Description>
             <div className="flex justify-end gap-2">
@@ -243,11 +268,21 @@ function Checkout(props: {
   const asked = selected ?? group.agents[0];
   const askTarget = asked ? { environmentId, threadId: asked.id } : null;
   const [perAgent, setPerAgent] = useState(false);
-  const title = <h3 className="m-0 font-mono text-xs font-semibold break-all">{group.cwd}</h3>;
+  const folder = group.cwd.split("/").filter(Boolean).at(-1) ?? group.cwd;
+  const title = (
+    <h2 className="m-0 text-sm font-semibold">
+      <Hint
+        text={group.cwd}
+        className="rounded-sm outline-offset-2 focus-visible:outline-2 focus-visible:outline-ring"
+      >
+        {folder}
+      </Hint>
+    </h2>
+  );
 
   if (status === null) {
     return (
-      <section className="space-y-2">
+      <section className="flex flex-col gap-2">
         {title}
         <p className="m-0 text-fg-3">Carregando o status do git…</p>
       </section>
@@ -255,7 +290,7 @@ function Checkout(props: {
   }
   if (!status.isRepo) {
     return (
-      <section className="space-y-2">
+      <section className="flex flex-col gap-2">
         {title}
         <p className="m-0 text-fg-2">Esta pasta não usa git</p>
       </section>
@@ -265,7 +300,7 @@ function Checkout(props: {
   const names = group.agents.map((a) => a.title).join(", ");
   return (
     <section
-      className="space-y-3"
+      className="flex flex-col gap-3"
       aria-label={`Checkout ${group.cwd}`}
       onPointerDownCapture={props.onActivate}
       onFocusCapture={props.onActivate}
@@ -288,35 +323,30 @@ function Checkout(props: {
             PR #{status.pr.number} · {PR_STATE[status.pr.state]}
           </a>
         )}
-        {names && <span className="text-fg-3">{names}</span>}
+        {names && (
+          <Hint
+            text={names}
+            className="rounded-sm text-fg-3 outline-offset-2 focus-visible:outline-2 focus-visible:outline-ring"
+          >
+            {group.agents.length} {group.agents.length === 1 ? "agente" : "agentes"}
+          </Hint>
+        )}
       </div>
       {group.agents.length > 1 && (
-        <p className="m-0 text-fg-3">
-          Mudanças misturadas: {names} trabalham neste mesmo checkout.
+        <p className="m-0 text-amber-ink">
+          Mudanças de {group.agents.length} agentes misturadas neste checkout.
         </p>
       )}
       {selected && (
-        <div role="group" aria-label="Ver mudanças de" className="flex gap-1.5">
-          {[
-            [false, "Checkout inteiro"],
-            [true, selected.title],
-          ].map(([value, label]) => (
-            <button
-              key={String(value)}
-              type="button"
-              aria-pressed={perAgent === value}
-              onClick={() => setPerAgent(value as boolean)}
-              className={cn(
-                "cursor-default rounded-md px-2 py-0.5 text-xs ring-1",
-                perAgent === value
-                  ? "bg-accent-wash text-accent-ink ring-accent/40"
-                  : "text-fg-2 ring-line",
-              )}
-            >
-              {label as string}
-            </button>
-          ))}
-        </div>
+        <Segmented
+          label="Ver mudanças de"
+          value={perAgent ? "agente" : "tudo"}
+          options={[
+            { value: "tudo", label: "Checkout inteiro" },
+            { value: "agente", label: selected.title },
+          ]}
+          onChange={(next) => setPerAgent(next === "agente")}
+        />
       )}
       {selected && perAgent ? (
         <AgentFiles environmentId={environmentId} agentId={selected.id} active={active} />
@@ -331,7 +361,12 @@ function Checkout(props: {
           active={active}
         />
       )}
-      <ActionBar environmentId={environmentId} group={group} status={status} />
+      <ActionBar
+        environmentId={environmentId}
+        group={group}
+        status={status}
+        perAgent={perAgent && selected !== undefined}
+      />
     </section>
   );
 }
@@ -346,10 +381,12 @@ export function Revisao(props: {
   const groups = useCheckouts(props);
   const [activeCwd, setActiveCwd] = useState<string | null>(null);
   if (groups.length === 0) {
-    return <p className="m-0 p-6 text-fg-3">Nenhum agente em andamento nesta tarefa.</p>;
+    return (
+      <p className="m-0 px-4 py-6 text-fg-3 shell:px-8">Nenhum agente em andamento nesta tarefa.</p>
+    );
   }
   return (
-    <div className="space-y-8 overflow-y-auto p-6">
+    <div className="flex min-h-0 flex-1 flex-col gap-8 overflow-y-auto px-4 py-6 shell:px-8">
       {groups.map((group) => (
         <Checkout
           key={group.cwd}
