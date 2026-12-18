@@ -122,7 +122,7 @@ export function Tarefa(props: {
 
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <div className="flex flex-wrap items-center gap-1 px-4 pt-3">
+      <div className="flex flex-wrap items-center gap-1 px-4 pt-2">
         {agents.slice(0, MAX_SEGMENTS).map((agent) => (
           <button
             key={agent.id}
@@ -174,8 +174,10 @@ export function Tarefa(props: {
               navigate({ name: "project", environmentId, projectId, tab: t, threadId });
             }}
             className={cn(
-              "-mb-px cursor-default border-b-2 py-2 text-[13px] font-medium",
-              tab === t ? "border-accent text-fg" : "border-transparent text-fg-3 hover:text-fg",
+              "-mb-px cursor-default border-b-2 py-1.5 text-[13px] font-medium outline-offset-2 active:text-fg",
+              tab === t
+                ? "border-accent text-fg"
+                : "border-transparent text-fg-3 [@media(hover:hover)_and_(pointer:fine)]:hover:text-fg",
             )}
           >
             {TAB_LABEL[t]}

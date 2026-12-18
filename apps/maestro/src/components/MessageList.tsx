@@ -1,5 +1,6 @@
 import { deriveMarkdownAnswers } from "@t3tools/shared/markdownBlocks/markdownAnswers";
 import * as DateTime from "effect/DateTime";
+import { Brain, ChevronRight } from "lucide-react";
 import { memo, useLayoutEffect, useRef } from "react";
 
 import type { ThreadRef, TimelineRow } from "~/state/thread";
@@ -8,7 +9,7 @@ import { Markdown } from "./Markdown";
 import { useRunTimes, type RunTimes } from "./conversa/runInfo";
 import { summarizeTools } from "./conversa/summary";
 import { LiveMarker, StepActions } from "./conversa/TurnMarker";
-import { ToolGroup, type ToolItem } from "./ToolActivity";
+import { RUN_ROW, ToolGroup, type ToolItem } from "./ToolActivity";
 import { splitUserImages } from "~/state/userImages";
 import { UserImages } from "./UserImages";
 import { UserText } from "./UserText";
@@ -21,7 +22,7 @@ const Row = memo(function Row({ row, threadRef }: { row: TimelineRow; threadRef:
     case "user_message": {
       const { text, images } = splitUserImages(item);
       return (
-        <div className="ml-auto max-w-[85%] rounded-xl bg-accent-wash px-3 py-2 text-[14px] break-words whitespace-pre-wrap">
+        <div className="ms-auto mt-4 max-w-[85%] rounded-xl bg-accent-wash px-3 py-2 text-[14px] break-words whitespace-pre-wrap first:mt-0">
           {images.length > 0 && (
             <UserImages environmentId={threadRef.environmentId} images={images} />
           )}
@@ -49,11 +50,21 @@ const Row = memo(function Row({ row, threadRef }: { row: TimelineRow; threadRef:
       );
     case "reasoning":
       return item.text ? (
-        <details className="text-xs text-fg-3">
-          <summary className="cursor-default rounded px-1 py-1 outline-offset-2 focus-visible:outline-2 focus-visible:outline-ring">
-            {item.streaming ? <span className="text-running">Raciocinando…</span> : "Raciocínio"}
+        <details className="group text-[13px] text-fg-3">
+          <summary
+            className={`${RUN_ROW} list-none active:bg-hover [&::-webkit-details-marker]:hidden`}
+          >
+            <ChevronRight className="size-3 shrink-0 group-open:rotate-90" aria-hidden />
+            <Brain className="size-3.5 shrink-0" aria-hidden />
+            {item.streaming ? (
+              <span className="font-medium text-running">Raciocinando…</span>
+            ) : (
+              <span className="font-medium">Raciocínio</span>
+            )}
           </summary>
-          <p className="m-0 mt-1 ms-3 border-s border-line ps-2 whitespace-pre-wrap">{item.text}</p>
+          <p className="m-0 mt-1 ms-1.5 border-s border-line ps-3 text-xs whitespace-pre-wrap">
+            {item.text}
+          </p>
         </details>
       ) : null;
     case "error":
@@ -189,38 +200,42 @@ export function MessageList({
         const el = event.currentTarget;
         following.current = el.scrollHeight - el.scrollTop - el.clientHeight <= BOTTOM_SLACK_PX;
       }}
-      className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 py-4"
+      className="chat-pad min-h-0 flex-1 overflow-y-auto py-4"
     >
-      <AnswersContext value={answers}>
-        {toBlocks(rows).map((block) =>
-          block.kind === "header" ? (
-            <p key={`h-${block.key}`} className="m-0 -mb-1.5 text-xs text-fg-3">
-              <span className="font-medium text-fg-2">{agentName}</span> · {block.time}
-            </p>
-          ) : block.kind === "tools" ? (
-            <ToolGroup
-              key={block.key}
-              items={block.items}
-              threadRef={threadRef}
-              workMs={
-                block.endsRun && block.runId !== null ? workMsOf(runs.get(block.runId)) : undefined
-              }
-            />
-          ) : block.kind === "actions" ? (
-            runs.get(block.runId)?.active === false && (
-              <StepActions
+      <div className="chat-col flex flex-col gap-2">
+        <AnswersContext value={answers}>
+          {toBlocks(rows).map((block) =>
+            block.kind === "header" ? (
+              <p key={`h-${block.key}`} className="m-0 mt-4 text-xs text-fg-3 first:mt-0">
+                <span className="font-medium text-fg-2">{agentName}</span> · {block.time}
+              </p>
+            ) : block.kind === "tools" ? (
+              <ToolGroup
                 key={block.key}
+                items={block.items}
                 threadRef={threadRef}
-                summary={summarizeTools(block.items)}
-                rewind={runs.get(block.runId)?.rewind ?? null}
+                workMs={
+                  block.endsRun && block.runId !== null
+                    ? workMsOf(runs.get(block.runId))
+                    : undefined
+                }
               />
-            )
-          ) : (
-            <Row key={block.row.sourceItemId} row={block.row} threadRef={threadRef} />
-          ),
-        )}
-        {activeSince !== undefined && <LiveMarker since={activeSince} />}
-      </AnswersContext>
+            ) : block.kind === "actions" ? (
+              runs.get(block.runId)?.active === false && (
+                <StepActions
+                  key={block.key}
+                  threadRef={threadRef}
+                  summary={summarizeTools(block.items)}
+                  rewind={runs.get(block.runId)?.rewind ?? null}
+                />
+              )
+            ) : (
+              <Row key={block.row.sourceItemId} row={block.row} threadRef={threadRef} />
+            ),
+          )}
+          {activeSince !== undefined && <LiveMarker since={activeSince} />}
+        </AnswersContext>
+      </div>
     </div>
   );
 }

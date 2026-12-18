@@ -65,25 +65,30 @@ export function Conversa({
 
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <header className="flex items-center gap-3 border-b border-line px-4 py-2.5">
-        <div className="min-w-0 flex-1">
-          <h1 className="m-0 truncate text-sm font-semibold">{summary?.title ?? "Conversa"}</h1>
+      <header className="chat-pad">
+        <div className="chat-col flex min-h-8 items-center gap-3 pt-1">
+          <h1 className="sr-only">{summary?.title ?? "Conversa"}</h1>
           {summary && (
-            <p className="m-0 text-xs text-fg-3">
+            <p className="m-0 min-w-0 flex-1 truncate text-xs text-fg-3">
               {providerDisplayName(summary.providerInstanceId)} · {STATUS_LABEL[summary.status]}
             </p>
           )}
+          {summary?.running && (
+            <Button
+              variant="outline"
+              className="ms-auto"
+              disabled={interrupting}
+              onClick={() => void interrupt()}
+            >
+              <Square className="size-3.5" aria-hidden />
+              Interromper
+            </Button>
+          )}
         </div>
-        {summary?.running && (
-          <Button variant="outline" disabled={interrupting} onClick={() => void interrupt()}>
-            <Square className="size-3.5" aria-hidden />
-            Interromper
-          </Button>
-        )}
       </header>
       {interruptError && summary?.running && (
-        <p role="alert" className="m-0 px-4 py-1.5 text-xs text-red-500">
-          {interruptError}
+        <p role="alert" className="chat-pad m-0 py-1.5 text-xs text-del">
+          <span className="chat-col block">{interruptError}</span>
         </p>
       )}
       <MessageList
@@ -92,15 +97,14 @@ export function Conversa({
         agentName={summary ? providerDisplayName(summary.providerInstanceId) : "Agente"}
       />
       {summary?.error && !hasErrorRow && (
-        <p
-          role="alert"
-          className="m-0 mx-4 mb-2 rounded-lg px-3 py-2 text-[13px] text-del ring-1 ring-del/40"
-        >
-          {summary.error}
+        <p role="alert" className="chat-pad m-0 mb-2">
+          <span className="chat-col block rounded-lg px-3 py-2 text-[13px] text-del ring-1 ring-del/40">
+            {summary.error}
+          </span>
         </p>
       )}
-      <div className="px-8 shell:px-12">
-        <div className="mx-auto flex w-full max-w-[720px] flex-col gap-2 pb-2 empty:hidden">
+      <div className="chat-pad">
+        <div className="chat-col flex flex-col gap-2 pb-2 empty:hidden">
           <DecisionDock
             key={`${threadRef.environmentId}:${threadRef.threadId}`}
             pending={pending}
@@ -112,7 +116,7 @@ export function Conversa({
           <QueuedSends runs={queued} />
         </div>
       </div>
-      <div className="px-4 pb-4">{composer}</div>
+      {composer}
     </div>
   );
 }

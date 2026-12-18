@@ -116,7 +116,7 @@ export function StepActions({
     setDraft((draft) => ({ ...draft, text: draft.text ? `${draft.text}\n${question}` : question }));
   };
   return (
-    <div className="-mt-1 flex items-center gap-1">
+    <div className="-ms-1.5 flex items-center gap-1">
       <button type="button" onClick={ask} className={actionClass}>
         <MessageCircleQuestion className="size-3" aria-hidden />
         Perguntar por quê

@@ -21,6 +21,10 @@ import { errorLine, lineDelta, summarizeTools, type ToolItem } from "./conversa/
 
 export type { ToolItem };
 
+/** One row style for the run summary and the reasoning toggle, so their icons and text align. */
+export const RUN_ROW =
+  "-mx-2 flex h-7 w-[calc(100%+1rem)] cursor-default items-center gap-2 rounded-md px-2 text-left outline-offset-2 focus-visible:outline-2 focus-visible:outline-ring [@media(hover:hover)_and_(pointer:fine)]:hover:bg-hover";
+
 const STATE_LABEL = {
   running: "em andamento",
   done: "concluído",
@@ -111,7 +115,7 @@ function StateGlyph({ state }: { state: ToolState }) {
       {state === "running" && (
         <LoaderCircle className={cn(className, "text-running")} aria-hidden />
       )}
-      {state === "done" && <Check className={cn(className, "text-fg-3")} aria-hidden />}
+      {state === "done" && <Check className={cn(className, "text-working")} aria-hidden />}
       {state === "failed" && <CircleX className={cn(className, "text-del")} aria-hidden />}
       {state === "stopped" && <CircleSlash className={cn(className, "text-fg-3")} aria-hidden />}
       <span className="sr-only">{STATE_LABEL[state]}</span>
@@ -246,12 +250,12 @@ export function ToolGroup({
   const running = states.includes("running");
   const state: ToolState = running ? "running" : states.includes("failed") ? "failed" : "done";
   return (
-    <div className="text-xs text-fg-2">
+    <div className="text-[13px] text-fg-2">
       <button
         type="button"
         aria-expanded={open}
         onClick={() => setOpen(!open)}
-        className="flex w-full min-w-0 items-center gap-1.5 rounded px-1 py-1 text-left outline-offset-2 focus-visible:outline-2 focus-visible:outline-ring active:bg-hover [@media(hover:hover)_and_(pointer:fine)]:hover:bg-hover"
+        className={cn(RUN_ROW, "active:bg-hover")}
       >
         <ChevronRight className={cn("size-3 shrink-0", open && "rotate-90")} aria-hidden />
         <StateGlyph state={state} />
@@ -261,7 +265,7 @@ export function ToolGroup({
         <span className="min-w-0 truncate text-fg-3">{summarizeTools(items)}</span>
       </button>
       {open && (
-        <div className="ms-3 border-s border-line ps-2">
+        <div className="mt-0.5 ms-1.5 border-s border-line ps-2">
           {items.map((item) => (
             <ToolActivity key={item.id} item={item} threadRef={threadRef} />
           ))}

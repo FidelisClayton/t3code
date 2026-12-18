@@ -67,18 +67,16 @@ export function Composer(props: {
 
   return (
     <form
-      className="px-4 pt-2 pb-3 shell:px-8 shell:pb-5"
+      className="chat-pad pt-2 pb-4"
       onSubmit={(event) => {
         event.preventDefault();
         void send();
       }}
     >
       {blockedReason ? (
-        <p className="mx-auto mb-1.5 w-full max-w-[720px] px-1 text-xs text-fg-3">
-          {blockedReason}
-        </p>
+        <p className="chat-col mb-1.5 px-1 text-xs text-fg-3">{blockedReason}</p>
       ) : null}
-      <div className="mx-auto w-full max-w-[720px] rounded-xl bg-popover px-3 py-2 ring-1 ring-line-strong focus-within:ring-2 focus-within:ring-ring">
+      <div className="chat-col rounded-xl bg-popover px-3 pt-3 pb-2 ring-1 ring-line-strong focus-within:ring-2 focus-within:ring-ring">
         {answerRows(answers).length ? (
           <ul className="m-0 mb-1.5 flex list-none flex-wrap gap-1.5 p-0" aria-label="Respostas">
             {answerRows(answers).map(({ index, selected, citation }) => (
@@ -127,15 +125,15 @@ export function Composer(props: {
             {error}
           </p>
         ) : null}
-        <div className="mt-1 flex items-center gap-2">
-          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-0.5">
+        <div className="mt-2 flex items-end gap-2">
+          <div className="-ms-2 flex min-w-0 flex-1 flex-wrap items-center gap-0.5">
             {controls ?? (threadRef ? <ThreadSetupChips threadRef={threadRef} /> : null)}
           </div>
           <Button
             type="submit"
             variant="primary"
             size="icon"
-            className="ml-auto"
+            className="ms-auto"
             aria-label="Enviar mensagem"
             title="Enviar (Enter). Shift+Enter quebra a linha"
             disabled={!canSend}

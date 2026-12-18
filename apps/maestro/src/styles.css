@@ -213,6 +213,19 @@
   }
 }
 
+/* The chat column: transcript, decision dock and composer share one width and inline padding. */
+@utility chat-pad {
+  padding-inline: 1rem;
+  @media (min-width: 52rem) {
+    padding-inline: 2rem;
+  }
+}
+@utility chat-col {
+  margin-inline: auto;
+  inline-size: 100%;
+  max-inline-size: 44rem;
+}
+
 /* Sidebar and inspector collapse: width only, content keeps its size. */
 .panel {
   overflow: clip;
