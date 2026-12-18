@@ -6,12 +6,14 @@ import { useEffect, useRef, useState } from "react";
 import { ApprovalCard } from "~/components/ApprovalCard";
 import { QuestionCard } from "~/components/QuestionCard";
 import { ItemStepper } from "~/components/ItemStepper";
+import { MilestoneList } from "~/components/caixa/MilestoneCard";
 import { ProjectsPane } from "~/components/caixa/ProjectsPane";
 import { StatusGlyph } from "~/components/parts";
 import { useShortcuts } from "~/lib/keys";
 import { cn } from "~/lib/utils";
 import { respondToApproval, respondToUserInput, type CommandResult } from "~/state/commands";
 import { groupInbox, useHeldKeys, useInbox, type InboxEntry, type InboxItem } from "~/state/inbox";
+import { useMilestones } from "~/state/milestones";
 import { buildHash, navigate } from "~/router";
 import type { ThreadRef } from "~/state/thread";
 
@@ -184,6 +186,7 @@ function GroupCard({
 
 export function Caixa({ selected }: { selected: ThreadRef | null }) {
   const all = useInbox();
+  const milestones = useMilestones();
   const heldKeys = useHeldKeys();
   // KTD11: held requests leave the list and the groups; "N guardados" opens them on demand.
   const inbox = all.filter((entry) => !heldKeys.has(entry.key));
@@ -377,6 +380,9 @@ export function Caixa({ selected }: { selected: ThreadRef | null }) {
             Ver Painel
           </a>
           {heldToggle}
+          <div className="w-full max-w-[40rem]">
+            <MilestoneList milestones={milestones} />
+          </div>
         </div>
       </div>
     );
@@ -470,6 +476,7 @@ export function Caixa({ selected }: { selected: ThreadRef | null }) {
             {heldOpen && renderGroup("held", "Guardados", heldItems)}
           </div>
           {heldToggle}
+          <MilestoneList milestones={milestones} />
         </div>
         <div className="min-h-0 min-w-0 flex-1 overflow-y-auto p-4 scrollbar-gutter-both @min-[40rem]:p-6">
           <p role="status" aria-live="polite" className="m-0 mb-3 text-xs text-fg-3">

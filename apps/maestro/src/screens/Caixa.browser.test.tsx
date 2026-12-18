@@ -9,6 +9,7 @@ import type { InboxEntry } from "~/state/inbox";
 const mocks = vi.hoisted(() => ({
   entries: [] as ReadonlyArray<unknown>,
   held: new Set<string>(),
+  milestones: [] as ReadonlyArray<unknown>,
   respondToApproval: vi.fn(),
   respondToUserInput: vi.fn(),
   navigate: vi.fn(),
@@ -17,6 +18,13 @@ vi.mock("~/state/inbox", async (original) => ({
   ...(await original<typeof import("~/state/inbox")>()),
   useInbox: () => mocks.entries,
   useHeldKeys: () => mocks.held,
+}));
+vi.mock("~/state/milestones", async (original) => ({
+  ...(await original<typeof import("~/state/milestones")>()),
+  useMilestones: () => mocks.milestones,
+  dismissMilestone: (id: string) => {
+    mocks.milestones = mocks.milestones.filter((m) => (m as { id: string }).id !== id);
+  },
 }));
 vi.mock("~/state/commands", () => ({
   respondToApproval: mocks.respondToApproval,
@@ -89,6 +97,7 @@ beforeEach(() => {
   mocks.respondToApproval.mockResolvedValue({ ok: true, value: undefined });
   mocks.entries = [];
   mocks.held = new Set();
+  mocks.milestones = [];
 });
 
 it("shows the supervisor's context below the request, and nothing without one", async () => {
@@ -241,6 +250,37 @@ it("selects the routed agent's request", async () => {
 it("shows the empty state", async () => {
   await using screen = await render(<Caixa selected={null} />);
   await expect.element(screen.getByText("Nada esperando por você")).toBeVisible();
+});
+
+it("shows a milestone with its actions and hides it on Dispensar", async () => {
+  vi.useFakeTimers({ now: Date.parse("2026-12-09T10:00:00.000Z"), toFake: ["Date"] });
+  mocks.milestones = [
+    {
+      id: "parte-pronta:t1:r1",
+      kind: "parte-pronta",
+      environmentId: env,
+      projectId: ProjectId.make("p1"),
+      orchestratorId: ThreadId.make("orq"),
+      orchestratorTitle: "Orquestrador",
+      threadId: ThreadId.make("t1"),
+      partTitle: "Parte 1",
+      text: "Migrou o schema.",
+      at: Date.parse("2026-12-09T10:00:00.000Z") - 3 * 60_000,
+    },
+  ];
+  await using screen = await render(<Caixa selected={null} />);
+  await expect.element(screen.getByText("Migrou o schema.")).toBeVisible();
+  await expect.element(screen.getByText("há 3 min")).toBeVisible();
+  await expect
+    .element(screen.getByRole("link", { name: "Abrir relatório" }))
+    .toHaveAttribute("href", "#/p/env/p1/relatorio/orq");
+  await expect
+    .element(screen.getByRole("link", { name: "Abrir conversa" }))
+    .toHaveAttribute("href", "#/p/env/p1/conversa/t1");
+  await screen.getByRole("button", { name: "Dispensar" }).click();
+  await screen.rerender(<Caixa selected={null} />);
+  await expect.element(screen.getByText("Migrou o schema.")).not.toBeInTheDocument();
+  vi.useRealTimers();
 });
 
 it("links an open entry to the conversa", async () => {
