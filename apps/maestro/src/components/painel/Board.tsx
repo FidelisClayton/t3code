@@ -112,8 +112,8 @@ function Card({
       )}
     >
       <p className="m-0 flex items-baseline gap-2 text-xs text-fg-3">
-        <span className="truncate font-medium text-fg-2">{card.project}</span>
-        <span className="ms-auto shrink-0">
+        <span className="min-w-0 truncate font-medium text-fg-2">{card.project}</span>
+        <span className="ms-auto min-w-0 truncate">
           {[details?.provider, agent.model].filter(Boolean).join(" · ")}
         </span>
       </p>
