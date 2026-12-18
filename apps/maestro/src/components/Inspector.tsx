@@ -13,7 +13,7 @@ const link = "rounded text-left text-accent-ink underline decoration-accent/40 u
 
 const Section = ({ title, children }: { title: string; children: ReactNode }) => (
   <section aria-label={title}>
-    <h3 className="mb-1.5 text-sm font-semibold">{title}</h3>
+    <h3 className="mb-1.5 font-semibold">{title}</h3>
     {children}
   </section>
 );
@@ -45,7 +45,7 @@ function AgentRow({
   return (
     <li className="flex items-start gap-2.5 py-2">
       <span className="mt-[3px]">
-        <StatusGlyph status={agent.status} />
+        <StatusGlyph status={agent.status} decorative />
       </span>
       <button
         type="button"
@@ -121,7 +121,7 @@ function TarefaDetails({ view }: { view: NonNullable<ReturnType<typeof useProjec
   const { project, agents } = view;
   const waiting = agents.filter((a) => a.status === "waiting");
   return (
-    <div className="space-y-6">
+    <div className="flex flex-col gap-6">
       <h2 className="text-[15px] font-semibold">{project.title}</h2>
       {waiting.length > 0 && (
         <Section title="Espera você">
@@ -137,9 +137,9 @@ function TarefaDetails({ view }: { view: NonNullable<ReturnType<typeof useProjec
           </List>
         </Section>
       )}
-      <Section title="Agentes">
+      <Section title="Tarefas">
         {agents.length === 0 ? (
-          <p className="text-fg-3">Nenhum agente em andamento.</p>
+          <p className="text-fg-3">Nenhuma tarefa em andamento.</p>
         ) : (
           <List>
             {agents.map((a) => (
@@ -176,9 +176,9 @@ function TarefaDetails({ view }: { view: NonNullable<ReturnType<typeof useProjec
 function Everything() {
   const { projects } = useProjects();
   const busy = projects.filter((p) => p.agents.length > 0);
-  if (busy.length === 0) return <p className="text-fg-3">Nenhum agente em andamento.</p>;
+  if (busy.length === 0) return <p className="text-fg-3">Nenhuma tarefa em andamento.</p>;
   return (
-    <div className="space-y-6">
+    <div className="flex flex-col gap-6">
       {busy.map(({ project, agents }) => (
         <Section key={`${project.environmentId}:${project.id}`} title={project.title}>
           <List>
@@ -203,9 +203,16 @@ function Open({ route }: { route: Extract<Route, { name: "project" }> }) {
 }
 
 /** "Ao vivo": agents across tarefas, or the open tarefa's details. */
-export function Inspector({ route }: { route: Route }) {
+export function Inspector({ route, docked }: { route: Route; docked?: boolean }) {
   return (
-    <aside aria-label="Ao vivo" className="h-full w-[300px] overflow-y-auto px-5 py-5">
+    <aside
+      aria-label="Ao vivo"
+      // Docked, the panel keeps its 300px while its wrapper animates to 0; the border lives here so a closed panel leaves no line.
+      className={cn(
+        "overflow-y-auto px-5 py-6",
+        docked ? "h-full w-[300px] border-s border-line" : "min-h-0 w-full flex-1",
+      )}
+    >
       {route.name === "project" ? (
         <Open route={route} />
       ) : (

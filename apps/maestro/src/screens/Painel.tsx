@@ -2,9 +2,9 @@ import { useAtomValue } from "@effect/atom-react";
 import { enabledEnvironmentIds } from "@t3tools/client-runtime/state/connections";
 import * as DateTime from "effect/DateTime";
 import { Bookmark } from "lucide-react";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 
-import { Keys, EventMark, Segments, StatusGlyph } from "~/components/parts";
+import { EventMark, Segments, StatusGlyph } from "~/components/parts";
 import { STATUS_LABEL } from "~/components/StatusIcon";
 import { Button } from "~/components/ui/button";
 import { cn } from "~/lib/utils";
@@ -83,16 +83,16 @@ function Resume({ projects }: { projects: ReadonlyArray<ProjectView> }) {
     <section
       aria-label={heading}
       className={cn(
-        "flex items-center gap-3 rounded-xl px-4 py-3 ring-1",
+        "flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl px-4 py-3 ring-1",
         away ? "bg-amber-wash ring-amber/35" : "ring-line-strong",
       )}
     >
       {away ? (
         <Bookmark className="size-4 shrink-0 fill-amber text-amber" aria-hidden />
       ) : (
-        <StatusGlyph status="working" />
+        <StatusGlyph status="working" decorative />
       )}
-      <p className="min-w-0 flex-1 truncate">
+      <p className="min-w-0 flex-1 basis-48">
         <span className={cn("font-semibold", away && "text-amber-ink")}>{heading}</span>
         {names.map((name) => (
           <span key={name}>
@@ -102,8 +102,8 @@ function Resume({ projects }: { projects: ReadonlyArray<ProjectView> }) {
         ))}
       </p>
       {route !== null && (
-        <Button variant="outline" className="gap-2" onClick={() => navigate(route)}>
-          Retomar <Keys />
+        <Button variant="outline" onClick={() => navigate(route)}>
+          Retomar
         </Button>
       )}
     </section>
@@ -114,6 +114,7 @@ function Row({ view }: { view: ProjectView }) {
   const waiting = view.status === "waiting";
   const go = () => navigate(conversa(view));
   const first = view.agents[0];
+  const status = STATUS_LABEL[view.status];
   // The supervisor's tarefa line, else the first agent's line (with its age when the supervisor wrote it).
   const line =
     view.line ?? (first?.nowSource === "supervisor" ? { text: first.now, at: first.nowAt! } : null);
@@ -122,9 +123,9 @@ function Row({ view }: { view: ProjectView }) {
       onClick={go}
       className="cursor-default border-b border-line [@media(hover:hover)_and_(pointer:fine)]:hover:bg-hover"
     >
-      <td className="py-3 pr-4 whitespace-nowrap">
+      <td className="truncate py-3 pe-4">
         <button
-          className="rounded font-medium"
+          className="max-w-full truncate rounded font-medium"
           onClick={(e) => {
             e.stopPropagation();
             go();
@@ -133,24 +134,29 @@ function Row({ view }: { view: ProjectView }) {
           {view.project.title}
         </button>
       </td>
-      <td className="py-3 pr-4">
+      <td className="py-3 pe-4">
         {view.agents.length === 0 ? (
-          <span className="text-fg-3">Nenhum</span>
+          <span className="text-fg-3">Nenhuma</span>
         ) : (
-          <Segments statuses={view.segments.shown} more={view.segments.more} />
+          <span className="inline-flex items-center gap-2">
+            <Segments statuses={view.segments.shown} more={view.segments.more} />
+            <span aria-hidden className="text-xs text-fg-3 tabular-nums">
+              {view.agents.length}
+            </span>
+          </span>
         )}
       </td>
-      <td className="max-w-44 truncate py-3 pr-4 text-fg-2">
+      <td className="truncate py-3 pe-4 text-fg-2">
         {line ? (
           <>
             <span>{line.text}</span>
             <span className="text-fg-3"> · {ageText(line.at)}</span>
           </>
-        ) : (
-          (view.agents[0]?.now ?? "–")
+        ) : first?.now === status ? null : (
+          (first?.now ?? "–")
         )}
       </td>
-      <td className="py-3 pr-4 text-right whitespace-nowrap text-fg-2">
+      <td className="py-3 pe-4 whitespace-nowrap text-fg-2">
         {view.agents[0] ? minutesSince(view.agents[0].latestActivityAt) : "–"}
       </td>
       <td className="py-3">
@@ -166,13 +172,20 @@ function Row({ view }: { view: ProjectView }) {
             else go();
           }}
         >
-          <span aria-hidden>
-            <StatusGlyph status={view.status} />
-          </span>
-          {STATUS_LABEL[view.status]}
+          <StatusGlyph status={view.status} decorative />
+          {status}
         </button>
       </td>
     </tr>
+  );
+}
+
+/** Painel scrolls on its own, so the toolbar and sidebar stay put; the content starts below the toolbar. */
+function Page({ children }: { children: ReactNode }) {
+  return (
+    <div className="min-h-0 flex-1 overflow-y-auto">
+      <div className="flex w-full max-w-[1000px] flex-col gap-8 px-6 py-6">{children}</div>
+    </div>
   );
 }
 
@@ -213,9 +226,9 @@ export function Painel() {
   );
   if (ready && projects.length === 0) {
     return (
-      <div className="mx-auto w-full max-w-[1000px] space-y-3 px-6">
+      <Page>
         {checklist}
-        <h2 className="text-sm font-semibold">Nenhuma tarefa ainda</h2>
+        <h2 className="text-[15px] font-semibold">Nenhum projeto ainda</h2>
         <p className="text-fg-2">
           Adicione um projeto pelo terminal, a partir da raiz do repositório:
         </p>
@@ -223,19 +236,19 @@ export function Painel() {
           node apps/server/src/bin.ts project add {"<caminho>"} --base-dir $B
         </pre>
         <p className="text-fg-3">
-          O `$B` e o resto do passo a passo estão em apps/maestro/README.md.
+          O <code>$B</code> e o resto do passo a passo estão em apps/maestro/README.md.
         </p>
-      </div>
+      </Page>
     );
   }
   return (
-    <div className="mx-auto w-full max-w-[1000px] space-y-8 px-6">
+    <Page>
       {checklist}
       <Resume projects={projects} />
       <section aria-labelledby="tarefas">
         <div className="mb-2 flex items-center gap-3">
-          <h2 id="tarefas" className="text-sm font-semibold">
-            Tarefas em andamento
+          <h2 id="tarefas" className="text-[15px] font-semibold">
+            Tarefas
           </h2>
           <div role="group" aria-label="Visão das tarefas" className="ms-auto flex gap-1">
             {(["tabela", "quadro"] as const).map((option) => (
@@ -256,39 +269,44 @@ export function Painel() {
         {view === "quadro" ? (
           <Board projects={inProgress} details={details} />
         ) : (
-          <table className="w-full border-collapse text-left">
-            <thead>
-              <tr className="border-b border-line text-xs text-fg-3">
-                {["Tarefa", "Agentes", "Agora", "Tempo", "Status"].map((h) => (
-                  <th
-                    key={h}
-                    scope="col"
-                    className={cn("py-2 pr-4 font-medium", h === "Tempo" && "text-right")}
-                  >
-                    {h}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {inProgress.map((view) => (
-                <Row key={`${view.project.environmentId}/${view.project.id}`} view={view} />
-              ))}
-              {inProgress.length === 0 && (
-                <tr>
-                  <td colSpan={5} className="py-3 text-sm text-fg-3">
-                    Nenhuma tarefa em andamento.
-                  </td>
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[36rem] table-fixed border-collapse text-left">
+              <colgroup>
+                <col className="w-[24%]" />
+                <col className="w-[17%]" />
+                <col className="w-[30%]" />
+                <col className="w-[9%]" />
+                <col className="w-[20%]" />
+              </colgroup>
+              <thead>
+                <tr className="border-b border-line text-xs text-fg-3">
+                  {["Projeto", "Tarefas", "Agora", "Tempo", "Status"].map((h) => (
+                    <th key={h} scope="col" className="py-2 pe-4 font-medium">
+                      {h}
+                    </th>
+                  ))}
                 </tr>
-              )}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {inProgress.map((view) => (
+                  <Row key={`${view.project.environmentId}/${view.project.id}`} view={view} />
+                ))}
+                {inProgress.length === 0 && (
+                  <tr>
+                    <td colSpan={5} className="py-3 text-sm text-fg-3">
+                      Nenhuma tarefa ainda.
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
         )}
       </section>
       <Timeline supervisor={supervisor} threads={timelineThreads} />
       {(since.length > 0 || recap !== null) && (
         <section aria-labelledby="desde">
-          <h2 id="desde" className="mb-2 text-sm font-semibold">
+          <h2 id="desde" className="mb-2 text-[15px] font-semibold">
             Desde que você saiu
           </h2>
           {recap !== null && <p className="mb-3 text-fg-2">{recap}</p>}
@@ -322,6 +340,6 @@ export function Painel() {
           </ul>
         </section>
       )}
-    </div>
+    </Page>
   );
 }

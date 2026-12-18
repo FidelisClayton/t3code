@@ -64,20 +64,22 @@ export function Timeline({
   return (
     <section aria-labelledby="linha-do-tempo">
       <div className="mb-2 flex flex-wrap items-baseline gap-x-4 gap-y-1">
-        <h2 id="linha-do-tempo" className="text-sm font-semibold">
+        <h2 id="linha-do-tempo" className="text-[15px] font-semibold">
           Linha do tempo
         </h2>
-        <ul className="m-0 flex list-none gap-3 p-0 text-xs text-fg-3">
-          {KEY.map(([color, label]) => (
-            <li key={label} className="flex items-center gap-1.5">
-              <span className={cn("size-2 rounded-[2px]", color)} aria-hidden />
-              {label}
-            </li>
-          ))}
-        </ul>
+        {unavailable === null && rows.length > 0 && (
+          <ul className="m-0 flex list-none flex-wrap gap-x-3 gap-y-1 p-0 text-xs text-fg-3">
+            {KEY.map(([color, label]) => (
+              <li key={label} className="flex items-center gap-1.5">
+                <span className={cn("size-2 rounded-[2px]", color)} aria-hidden />
+                {label}
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
       {unavailable !== null ? (
-        <p role="status" className="rounded-lg px-4 py-3 text-fg-2 ring-1 ring-line-strong">
+        <p role="status" className="rounded-xl px-4 py-3 text-fg-2 ring-1 ring-line-strong">
           <span className="font-medium text-fg">Supervisor fora do ar</span> · {unavailable}. A
           linha do tempo volta quando ele responder.
         </p>

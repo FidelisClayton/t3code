@@ -71,14 +71,14 @@ describe("Sidebar", () => {
   it("shows the inbox count on the Caixa row", async () => {
     await using screen = await render(ui({ inboxCount: 3 }));
     await expect
-      .element(screen.getByRole("button", { name: /Caixa de decisões.*3 esperando/ }))
+      .element(screen.getByRole("link", { name: /Caixa de decisões.*3 esperando/ }))
       .toBeVisible();
     await expect.element(screen.getByTestId("inbox-badge")).toBeVisible();
   });
 
   it("opens the tarefa's conversa route on click", async () => {
     await using screen = await render(ui());
-    await userEvent.click(screen.getByRole("button", { name: /^Trabalhando.*Relatórios/ }));
+    await userEvent.click(screen.getByRole("button", { name: /^Relatórios/ }));
     expect(window.location.hash).toBe("#/p/env/p1/conversa");
   });
 
@@ -112,17 +112,13 @@ describe("Sidebar", () => {
       agents: base.agents.map((a, i) => (i === 1 ? { ...a, status: "waiting" as const } : a)),
     };
     await using screen = await render(ui({ projects: [mixed, projects[1]!] }));
-    await expect
-      .element(screen.getByRole("button", { name: /^Trabalhando.*Cobrança/ }))
-      .toBeVisible();
+    await expect.element(screen.getByRole("button", { name: /^Cobrança/ })).toBeVisible();
     await userEvent.click(screen.getByRole("button", { name: "Filtros" }));
     await userEvent.click(screen.getByRole("tab", { name: /^Status/ }));
     await userEvent.click(screen.getByRole("checkbox", { name: "Aguardando você" }));
     await expect.element(screen.getByText("Revisar")).toBeVisible();
     await expect.element(screen.getByText("Corrigir filtro")).not.toBeInTheDocument();
-    await expect
-      .element(screen.getByRole("button", { name: /^Trabalhando.*Cobrança/ }))
-      .not.toBeInTheDocument();
+    await expect.element(screen.getByRole("button", { name: /^Cobrança/ })).not.toBeInTheDocument();
   });
 
   it("lists projects alphabetically in the filter and narrows them by search", async () => {

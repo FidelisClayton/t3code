@@ -7,11 +7,14 @@ import {
   Inbox,
   LayoutDashboard,
   Settings,
+  X,
   type LucideIcon,
 } from "lucide-react";
 import { useState } from "react";
 
-import { displayKey, shortcutLabel, useRegisteredShortcuts, useShortcuts } from "~/lib/keys";
+import { Keys } from "~/components/parts";
+import { Button } from "~/components/ui/button";
+import { shortcutLabel, useRegisteredShortcuts, useShortcuts } from "~/lib/keys";
 import { cn } from "~/lib/utils";
 import { navigate, type Route } from "~/router";
 
@@ -27,7 +30,7 @@ const TOOLS: ReadonlyArray<{ label: string; Icon: LucideIcon; route: Route }> = 
 const OPEN_SHORTCUT = [{ key: "?", label: "Abrir esta ajuda" }] as const;
 
 const tab =
-  "h-8 cursor-default rounded-md px-3 text-sm text-fg-2 outline-offset-0 focus-visible:outline-2 focus-visible:outline-ring active:bg-selected data-[active]:bg-hover data-[active]:text-fg [@media(hover:hover)_and_(pointer:fine)]:hover:bg-hover";
+  "h-8 cursor-default rounded-md px-3 text-[13px] text-fg-2 outline-offset-0 focus-visible:outline-2 focus-visible:outline-ring active:bg-selected data-[active]:bg-hover data-[active]:text-fg [@media(hover:hover)_and_(pointer:fine)]:hover:bg-hover";
 
 /** The `?` dialog: every registered shortcut, and links to the main screens. */
 export function Shortcuts() {
@@ -47,7 +50,12 @@ export function Shortcuts() {
           aria-modal="true"
           className="fixed inset-bs-1/4 inset-s-1/2 z-50 max-h-[70dvh] w-[28rem] max-w-[calc(100vw-2rem)] -translate-x-1/2 overflow-y-auto rounded-lg bg-popover p-4 shadow-[var(--shadow-pop)] ring-1 ring-line-strong"
         >
-          <Dialog.Title className="mb-3 text-sm font-semibold">Ajuda</Dialog.Title>
+          <div className="mbe-3 flex items-center justify-between gap-2">
+            <Dialog.Title className="text-[15px] font-semibold">Ajuda</Dialog.Title>
+            <Dialog.Close render={<Button size="icon" aria-label="Fechar" />}>
+              <X />
+            </Dialog.Close>
+          </div>
           <Tabs.Root defaultValue="atalhos">
             <Tabs.List className="mbe-3 flex gap-1">
               <Tabs.Tab value="atalhos" className={tab}>
@@ -65,7 +73,7 @@ export function Shortcuts() {
                     className="flex items-center gap-2 py-1.5"
                   >
                     <span className="min-w-0 flex-1 truncate">{shortcutLabel(shortcut)}</span>
-                    <kbd>{displayKey(shortcut.key)}</kbd>
+                    <Keys combo={shortcut.key} decorative={false} />
                   </li>
                 ))}
               </ul>

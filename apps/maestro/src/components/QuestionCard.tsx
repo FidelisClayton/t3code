@@ -1,6 +1,7 @@
 import { useState } from "react";
 
 import { ReplyDraftButton } from "~/components/ReplyDraftButton";
+import { Keys } from "~/components/parts";
 import { Button } from "~/components/ui/button";
 import { useShortcuts } from "~/lib/keys";
 import { cn } from "~/lib/utils";
@@ -109,7 +110,7 @@ export function QuestionCard({
       aria-label="Pergunta do agente"
       className={cn(
         "flex flex-col gap-3",
-        variant !== "dock" && "rounded-xl px-4 py-3.5 ring-1 ring-amber/40",
+        variant !== "dock" && "rounded-xl px-4 py-3 ring-1 ring-amber/40",
       )}
     >
       <p className="m-0 flex items-center justify-between text-xs font-medium text-amber-ink">
@@ -188,7 +189,7 @@ export function QuestionCard({
             onClick={() => void submit()}
           >
             Enviar
-            {variant === "dock" && <kbd>Enter</kbd>}
+            {variant === "dock" && <Keys combo="Enter" />}
           </Button>
         ) : (
           <Button variant="primary" disabled={!answered} onClick={() => setIndex(index + 1)}>

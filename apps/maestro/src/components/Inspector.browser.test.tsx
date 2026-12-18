@@ -62,7 +62,7 @@ describe("Inspector", () => {
     await expect.element(screen.getByText("Cobrança")).toBeVisible();
     await expect.element(screen.getByText("Corrigir filtro")).toBeVisible();
     await expect.element(screen.getByText("Exportar")).toBeVisible();
-    await expect.element(screen.getByRole("img", { name: "Trabalhando" }).first()).toBeVisible();
+    await expect.element(screen.getByText("Trabalhando").first()).toBeVisible();
     await userEvent.click(screen.getByRole("button", { name: /Exportar/ }));
     expect(window.location.hash).toBe("#/p/env/p2/conversa/p2-a0");
   });

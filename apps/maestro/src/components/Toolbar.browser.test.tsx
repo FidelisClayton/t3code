@@ -9,6 +9,9 @@ import { Toolbar } from "./Toolbar";
 
 const ui = <Toolbar title="Painel" inspectorOpen onToggleInspector={vi.fn()} onResume={vi.fn()} />;
 
+// Below 52rem the theme toggle and Foco move into the menu sheet.
+beforeEach(() => page.viewport(1280, 720));
+
 afterEach(() => {
   localStorage.removeItem("maestro.theme");
   document.documentElement.classList.add("dark");
@@ -59,16 +62,16 @@ describe("Toolbar supervisor indicator", () => {
     );
   const shown = () => render(<AppAtomRegistryProvider>{ui}</AppAtomRegistryProvider>);
 
-  it("shows 'Supervisor fora do ar' while the stream is down, with the reason on hover", async () => {
+  it("shows 'Supervisor fora do ar' while the stream is down, with the reason on tap", async () => {
     await using screen = await shown();
-    await userEvent.hover(screen.getByText("Supervisor fora do ar"));
+    await userEvent.click(screen.getByText("Supervisor fora do ar"));
     await expect.element(page.getByText("Sem conexão com o supervisor")).toBeVisible();
   });
 
   it("names the reason when the supervisor is up but cannot reach T3", async () => {
     withHealth({ connection: "sem acesso" });
     await using screen = await shown();
-    await userEvent.hover(screen.getByText("Supervisor fora do ar"));
+    await userEvent.click(screen.getByText("Supervisor fora do ar"));
     await expect.element(page.getByText("O supervisor não tem acesso ao T3")).toBeVisible();
   });
 

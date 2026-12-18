@@ -61,9 +61,7 @@ beforeEach(() => {
 describe("Painel", () => {
   it("shows both agents of a tarefa and opens the conversa from a working row", async () => {
     await using screen = await render(<Painel />);
-    await expect
-      .element(screen.getByRole("img", { name: "2 agentes em andamento" }))
-      .toBeInTheDocument();
+    await expect.element(screen.getByRole("img", { name: "2 trabalhando" })).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Relatórios" }));
     expect(window.location.hash).toBe("#/p/env/p1/conversa/p1-a0");
   });

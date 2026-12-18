@@ -1,5 +1,6 @@
 import type { ProviderApprovalDecision } from "@t3tools/contracts";
 import * as DateTime from "effect/DateTime";
+import { Check } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
 import { ApprovalCard } from "~/components/ApprovalCard";
@@ -50,7 +51,7 @@ function summary(entry: InboxEntry): { text: string; kind: string } {
 function itemSummary(item: InboxItem) {
   const base = summary(item.members[0]!);
   return item.members.length > 1
-    ? { text: base.text, kind: `${base.kind} · ${item.members.length} agentes` }
+    ? { text: base.text, kind: `${base.kind} · ${item.members.length} tarefas` }
     : base;
 }
 
@@ -94,7 +95,7 @@ function Card({ entry, track }: { entry: InboxEntry; track: Track }) {
   }
   if (request.kind === "open" || request.input.responseMode === "message") {
     return (
-      <div className="flex flex-col gap-2 rounded-xl px-4 py-3.5 ring-1 ring-amber/40">
+      <div className="flex flex-col gap-2 rounded-xl px-4 py-3 ring-1 ring-amber/40">
         <p className="m-0 text-[13px]">
           {request.kind === "open"
             ? "Esperando: abra a conversa"
@@ -157,7 +158,7 @@ function GroupCard({
       }}
       onRespond={(decision) => respond(item, decision)}
       agents={
-        <ul aria-label="Agentes do grupo" className="m-0 flex list-none flex-col gap-1 p-0 text-xs">
+        <ul aria-label="Tarefas do grupo" className="m-0 flex list-none flex-col gap-1 p-0 text-xs">
           {item.members.map((member) => {
             const outcome = outcomes[member.key];
             return (
@@ -351,7 +352,7 @@ export function Caixa({ selected }: { selected: ThreadRef | null }) {
       type="button"
       aria-expanded={heldOpen}
       onClick={() => setHeldToggled(!heldOpen)}
-      className="cursor-default px-4 py-3 text-left text-xs font-medium text-fg-3 hover:text-fg"
+      className="cursor-default px-4 py-3 text-start text-xs font-medium text-fg-3 active:text-fg [@media(hover:hover)_and_(pointer:fine)]:hover:text-fg"
     >
       {held.length} {held.length === 1 ? "guardado" : "guardados"}
     </button>
@@ -361,12 +362,20 @@ export function Caixa({ selected }: { selected: ThreadRef | null }) {
     return (
       <div className="grid h-full place-items-center px-8">
         <div className="flex flex-col items-center gap-2 text-center">
-          <StatusGlyph status="done" />
+          <span className="mbe-1 grid size-10 place-items-center rounded-full bg-hover text-fg-2">
+            <Check className="size-5" aria-hidden />
+          </span>
           <h2 className="m-0 text-[15px] font-semibold">Nada esperando por você</h2>
           <p role="status" aria-live="polite" className="m-0 max-w-[40ch] text-fg-2">
             {resolvedElsewhere ? "Respondido em outro lugar. " : ""}
             Os agentes avisam aqui quando precisarem de você.
           </p>
+          <a
+            href={buildHash({ name: "home" })}
+            className="rounded text-accent-ink underline decoration-accent/40 underline-offset-4"
+          >
+            Ver Painel
+          </a>
           {heldToggle}
         </div>
       </div>
@@ -398,9 +407,9 @@ export function Caixa({ selected }: { selected: ThreadRef | null }) {
 
   const renderGroup = (id: string, title: string, items: InboxItem[]) => (
     <div key={id} role="group" aria-labelledby={`caixa-g-${id}`}>
-      <h2 id={`caixa-g-${id}`} className="m-0 px-4 pt-4 pb-1 text-xs font-medium text-fg-3">
+      <h3 id={`caixa-g-${id}`} className="m-0 px-4 pt-4 pb-1 text-xs font-medium text-fg-3">
         {title}
-      </h2>
+      </h3>
       {items.map((item) => {
         const { text, kind } = itemSummary(item);
         const entry = item.members[0]!;
@@ -415,14 +424,14 @@ export function Caixa({ selected }: { selected: ThreadRef | null }) {
               setResolvedElsewhere(false);
             }}
             className={cn(
-              "flex cursor-default items-start gap-2.5 border-y border-line px-4 py-2.5",
+              "flex cursor-default items-start gap-2.5 border-b border-line px-4 py-2.5",
               item === current
                 ? "bg-accent-wash"
                 : "[@media(hover:hover)_and_(pointer:fine)]:hover:bg-hover",
             )}
           >
             <span className="mt-1">
-              <StatusGlyph status="waiting" />
+              <StatusGlyph status="waiting" decorative />
             </span>
             <span className="min-w-0 flex-1">
               <span className="block truncate font-medium">{text}</span>
@@ -440,88 +449,90 @@ export function Caixa({ selected }: { selected: ThreadRef | null }) {
   );
 
   return (
-    <div className="flex h-full flex-col min-[52rem]:flex-row">
-      <ProjectsPane
-        projects={projects}
-        total={entries.length}
-        active={scope}
-        onPick={pickProject}
-      />
-      <div className="max-h-[45%] w-full shrink-0 overflow-y-auto border-be border-line min-[52rem]:max-h-none min-[52rem]:w-[260px] min-[52rem]:border-be-0 min-[52rem]:border-e min-[900px]:w-[300px]">
-        <div
-          role="listbox"
-          aria-label="Pedidos"
-          tabIndex={0}
-          aria-activedescendant={current ? optionId(current) : undefined}
-          className="outline-offset-[-2px]"
-        >
-          {groups(live).map((g) => renderGroup(g.id, g.title, g.items))}
-          {dead.length > 0 && renderGroup("dead", NOT_RESUMABLE, dead)}
-          {heldOpen && renderGroup("held", "Guardados", heldItems)}
-        </div>
-        {heldToggle}
-      </div>
-      <div className="min-h-0 min-w-0 flex-1 overflow-y-auto p-4 scrollbar-gutter-both min-[52rem]:p-6">
-        <p role="status" aria-live="polite" className="m-0 mb-3 text-xs text-fg-3">
-          {resolvedElsewhere ? "Respondido em outro lugar" : ""}
-        </p>
-        {current && (
-          <div className="mx-auto flex max-w-[640px] flex-col gap-3">
-            <div className="flex items-start justify-between gap-3">
-              <h2 className="m-0 text-[15px] font-semibold">
-                {current.members.length > 1
-                  ? `${current.members.length} agentes pedem a mesma ação`
-                  : current.members[0]!.threadTitle}
-              </h2>
-              <ItemStepper
-                index={Math.max(0, shown.indexOf(current))}
-                count={shown.length}
-                label="pedidos"
-                onStep={move}
-              />
-            </div>
-            <p className="m-0 text-xs text-fg-3">
-              {current.members[0]!.projectTitle}
-              {current.members.length === 1 && ` · ${current.members[0]!.model}`}
-              {heldKeys.has(current.key) && " · guardado"}
-            </p>
-            {current.members.length > 1 ? (
-              <GroupCard
-                key={current.key}
-                item={current}
-                outcomes={outcomes}
-                respond={answerGroup}
-              />
-            ) : (
-              <Card
-                key={current.key}
-                entry={current.members[0]!}
-                track={async (answer) => {
-                  const { key } = current;
-                  answeredHere.current.add(key);
-                  const result = await answer;
-                  if (!result.ok) answeredHere.current.delete(key);
-                  return result;
-                }}
-              />
-            )}
-            {current.members.some((member) => member.context) && (
-              <section aria-label="Resumo do supervisor" className="flex flex-col gap-1">
-                <h3 className="m-0 text-xs font-medium text-fg-3">Resumo do supervisor</h3>
-                {current.members
-                  .filter((member) => member.context)
-                  .map((member) => (
-                    <p key={member.key} className="m-0 text-fg-2">
-                      {current.members.length > 1 && (
-                        <span className="font-medium">{member.threadTitle}: </span>
-                      )}
-                      {member.context}
-                    </p>
-                  ))}
-              </section>
-            )}
+    <div className="@container h-full">
+      <div className="flex h-full flex-col @min-[40rem]:flex-row">
+        <ProjectsPane
+          projects={projects}
+          total={entries.length}
+          active={scope}
+          onPick={pickProject}
+        />
+        <div className="max-h-[45%] w-full shrink-0 overflow-y-auto border-be border-line @min-[40rem]:max-h-none @min-[40rem]:w-[260px] @min-[40rem]:border-be-0 @min-[40rem]:border-e @min-[56rem]:w-[300px]">
+          <div
+            role="listbox"
+            aria-label="Pedidos"
+            tabIndex={0}
+            aria-activedescendant={current ? optionId(current) : undefined}
+            className="outline-offset-[-2px]"
+          >
+            {groups(live).map((g) => renderGroup(g.id, g.title, g.items))}
+            {dead.length > 0 && renderGroup("dead", NOT_RESUMABLE, dead)}
+            {heldOpen && renderGroup("held", "Guardados", heldItems)}
           </div>
-        )}
+          {heldToggle}
+        </div>
+        <div className="min-h-0 min-w-0 flex-1 overflow-y-auto p-4 scrollbar-gutter-both @min-[40rem]:p-6">
+          <p role="status" aria-live="polite" className="m-0 mb-3 text-xs text-fg-3">
+            {resolvedElsewhere ? "Respondido em outro lugar" : ""}
+          </p>
+          {current && (
+            <div className="mx-auto flex max-w-[640px] flex-col gap-3">
+              <div className="flex items-start justify-between gap-3">
+                <h2 className="m-0 text-[15px] font-semibold">
+                  {current.members.length > 1
+                    ? `${current.members.length} tarefas pedem a mesma ação`
+                    : current.members[0]!.threadTitle}
+                </h2>
+                <ItemStepper
+                  index={Math.max(0, shown.indexOf(current))}
+                  count={shown.length}
+                  label="pedidos"
+                  onStep={move}
+                />
+              </div>
+              <p className="m-0 text-xs text-fg-3">
+                {current.members[0]!.projectTitle}
+                {current.members.length === 1 && ` · ${current.members[0]!.model}`}
+                {heldKeys.has(current.key) && " · guardado"}
+              </p>
+              {current.members.length > 1 ? (
+                <GroupCard
+                  key={current.key}
+                  item={current}
+                  outcomes={outcomes}
+                  respond={answerGroup}
+                />
+              ) : (
+                <Card
+                  key={current.key}
+                  entry={current.members[0]!}
+                  track={async (answer) => {
+                    const { key } = current;
+                    answeredHere.current.add(key);
+                    const result = await answer;
+                    if (!result.ok) answeredHere.current.delete(key);
+                    return result;
+                  }}
+                />
+              )}
+              {current.members.some((member) => member.context) && (
+                <section aria-label="Resumo do supervisor" className="flex flex-col gap-1">
+                  <h3 className="m-0 text-xs font-medium text-fg-3">Resumo do supervisor</h3>
+                  {current.members
+                    .filter((member) => member.context)
+                    .map((member) => (
+                      <p key={member.key} className="m-0 text-fg-2">
+                        {current.members.length > 1 && (
+                          <span className="font-medium">{member.threadTitle}: </span>
+                        )}
+                        {member.context}
+                      </p>
+                    ))}
+                </section>
+              )}
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );

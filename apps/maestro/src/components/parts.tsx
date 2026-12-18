@@ -1,6 +1,7 @@
 import { Check, Minus } from "lucide-react";
 
 import { StatusIcon } from "~/components/StatusIcon";
+import { displayKey } from "~/lib/keys";
 import { cn } from "~/lib/utils";
 import type { SinceEntry } from "~/state/resume";
 import type { ThreadStatus } from "~/state/status";
@@ -12,11 +13,28 @@ const SEGMENT_COLOR: Record<ThreadStatus, string> = {
   waiting: "bg-amber",
   working: "bg-running",
   error: "bg-del",
-  done: "bg-accent",
+  done: "bg-working",
   idle: "bg-line-strong",
 };
 
-/** One rectangle per agent in progress; `more` is the "+N" past the cap. */
+const SEGMENT_NAME: Record<ThreadStatus, readonly [one: string, many: string]> = {
+  waiting: ["aguardando você", "aguardando você"],
+  working: ["trabalhando", "trabalhando"],
+  error: ["com erro", "com erro"],
+  done: ["concluída", "concluídas"],
+  idle: ["ociosa", "ociosas"],
+};
+
+const segmentsLabel = (statuses: ReadonlyArray<ThreadStatus>, more: number) => {
+  const parts = (Object.keys(SEGMENT_NAME) as ThreadStatus[])
+    .map((status) => [status, statuses.filter((s) => s === status).length] as const)
+    .filter(([, n]) => n > 0)
+    .map(([status, n]) => `${n} ${SEGMENT_NAME[status][n === 1 ? 0 : 1]}`);
+  if (more > 0) parts.push(`mais ${more}`);
+  return parts.join(", ");
+};
+
+/** One rectangle per tarefa; `more` is the "+N" past the cap. The label counts them by status. */
 export function Segments({
   statuses,
   more = 0,
@@ -26,11 +44,10 @@ export function Segments({
   more?: number;
   small?: boolean;
 }) {
-  const total = statuses.length + more;
   return (
     <span
       role="img"
-      aria-label={`${total} ${total === 1 ? "agente em andamento" : "agentes em andamento"}`}
+      aria-label={segmentsLabel(statuses, more)}
       className="inline-flex items-center gap-[2px]"
     >
       {statuses.map((status, i) => (
@@ -38,21 +55,25 @@ export function Segments({
           key={`${status}-${statuses.slice(0, i).filter((s) => s === status).length}`}
           className={cn(
             "block rounded-[2px]",
-            small ? "h-[3px] w-2" : "h-1.5 w-5",
+            small ? "h-1.5 w-2.5" : "h-1.5 w-5",
             SEGMENT_COLOR[status],
           )}
         />
       ))}
-      {more > 0 && <span className="ml-1 text-xs text-fg-3">+{more}</span>}
+      {more > 0 && <span className="ms-1 text-xs text-fg-3">+{more}</span>}
     </span>
   );
 }
 
-export function Keys() {
+/** One keycap per part of a combo like `Ctrl+Backspace`; `Enter` shows as ↵. */
+export function Keys({ combo, decorative = true }: { combo: string; decorative?: boolean }) {
   return (
-    <span className="inline-flex gap-1" aria-hidden>
-      <kbd>Ctrl</kbd>
-      <kbd>⌫</kbd>
+    <span className="inline-flex gap-1" aria-hidden={decorative || undefined}>
+      {displayKey(combo)
+        .split("+")
+        .map((part) => (
+          <kbd key={part}>{part}</kbd>
+        ))}
     </span>
   );
 }

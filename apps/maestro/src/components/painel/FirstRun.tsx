@@ -18,7 +18,7 @@ export function FirstRun({
       className="rounded-xl px-4 py-3 ring-1 ring-line-strong"
     >
       <div className="mb-2 flex items-center gap-3">
-        <h2 id="primeiros-passos" className="text-sm font-semibold">
+        <h2 id="primeiros-passos" className="text-[15px] font-semibold">
           Primeiros passos
         </h2>
         <span className="text-xs text-fg-3 tabular-nums">

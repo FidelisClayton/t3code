@@ -12,21 +12,25 @@ import {
   Inbox,
   LayoutDashboard,
   ListFilter,
+  Moon,
   Plus,
   Search,
   Settings,
+  Sun,
 } from "lucide-react";
 import { useId, useState, type KeyboardEvent } from "react";
 
+import { FocusControl } from "~/components/FocusControl";
 import { Segments, StatusGlyph } from "~/components/parts";
 import { ProjectIcon } from "~/components/ProjectIcon";
 import { STATUS_LABEL } from "~/components/StatusIcon";
 import { SideSheet } from "~/components/SideSheet";
 import { Button } from "~/components/ui/button";
 import { compareProjectTitles } from "~/lib/projectIdentity";
+import { useTheme } from "~/lib/theme";
 import { useNarrow } from "~/lib/useNarrow";
 import { cn } from "~/lib/utils";
-import { navigate, type Route } from "~/router";
+import { buildHash, navigate, type Route } from "~/router";
 import type { AgentView, ProjectView } from "~/state/projects";
 import {
   ACTIVITY_WINDOWS,
@@ -42,9 +46,6 @@ import {
 } from "~/state/sidebarFilters";
 import type { ThreadStatus } from "~/state/status";
 
-const ADD_PROJECT_COMMAND =
-  "node apps/server/src/bin.ts project add <caminho> --base-dir ~/.t3/worktrees/t3code/maestro/.t3";
-
 const MORE_ENTRIES = [
   { name: "uso", label: "Uso", Icon: Gauge },
   { name: "agendamentos", label: "Agendamentos", Icon: CalendarClock },
@@ -53,7 +54,7 @@ const MORE_ENTRIES = [
 ] as const;
 
 const row =
-  "flex h-8 w-full cursor-default items-center gap-2.5 rounded-md px-2.5 text-start text-fg-2 outline-offset-0 focus-visible:outline-2 focus-visible:outline-ring active:bg-selected [@media(hover:hover)_and_(pointer:fine)]:hover:bg-hover";
+  "flex h-8 pointer-coarse:h-11 w-full cursor-default items-center gap-2.5 rounded-md px-2.5 text-start text-fg-2 outline-offset-0 focus-visible:outline-2 focus-visible:outline-ring active:bg-selected [@media(hover:hover)_and_(pointer:fine)]:hover:bg-hover";
 
 const RING_COLOR: Record<ThreadStatus, string> = {
   waiting: "var(--amber)",
@@ -121,13 +122,13 @@ const includes = (text: string, query: string) => text.toLowerCase().includes(qu
 const toggle = <T,>(list: ReadonlyArray<T>, item: T) =>
   list.includes(item) ? list.filter((x) => x !== item) : [...list, item];
 
-const heading = "mbe-1 min-w-0 truncate px-1 text-sm font-medium text-fg-3";
+const heading = "mbe-1 min-w-0 truncate px-1 text-[13px] font-medium text-fg-3";
 const option =
-  "flex h-8 cursor-default items-center gap-2 rounded-md px-1.5 text-sm text-fg-2 active:bg-selected [@media(hover:hover)_and_(pointer:fine)]:hover:bg-hover";
+  "flex h-8 cursor-default items-center gap-2 rounded-md px-1.5 text-[13px] text-fg-2 active:bg-selected [@media(hover:hover)_and_(pointer:fine)]:hover:bg-hover";
 const quick =
-  "h-6 shrink-0 whitespace-nowrap rounded px-1 text-sm text-accent-ink outline-offset-0 focus-visible:outline-2 focus-visible:outline-ring active:opacity-70 disabled:opacity-50 [@media(hover:hover)_and_(pointer:fine)]:hover:underline";
+  "h-6 shrink-0 whitespace-nowrap rounded px-1 text-[13px] text-accent-ink outline-offset-0 focus-visible:outline-2 focus-visible:outline-ring active:opacity-70 disabled:opacity-50 [@media(hover:hover)_and_(pointer:fine)]:hover:underline";
 const hint = "mbs-2 px-1 text-xs text-fg-3";
-const HINT = "Com este filtro, a barra lateral lista as sessões em vez dos projetos.";
+const HINT = "Com este filtro, a barra lateral lista as tarefas em vez dos projetos.";
 const triggerClass =
   "relative flex size-8 shrink-0 cursor-default items-center justify-center rounded-md text-fg-3 outline-offset-0 focus-visible:outline-2 focus-visible:outline-ring active:scale-[0.97] motion-safe:transition-transform motion-safe:duration-150 [@media(hover:hover)_and_(pointer:fine)]:hover:bg-hover";
 
@@ -205,7 +206,7 @@ function FilterContent(props: {
       role="tablist"
       aria-orientation={rail ? "vertical" : "horizontal"}
       aria-label="Categorias de filtro"
-      className={rail ? "space-y-0.5" : "grid grid-cols-3 gap-1 rounded-lg bg-hover p-1"}
+      className={rail ? "flex flex-col gap-0.5" : "grid grid-cols-3 gap-1 rounded-lg bg-hover p-1"}
       onKeyDown={onTabKeyDown}
     >
       {CATEGORIES.map(({ id, label, Icon }) => {
@@ -225,7 +226,7 @@ function FilterContent(props: {
               rail
                 ? row
                 : "flex h-9 min-w-0 cursor-default items-center justify-center gap-1.5 rounded-md px-2 text-fg-2 outline-offset-0 focus-visible:outline-2 focus-visible:outline-ring active:bg-selected",
-              "text-sm",
+              "text-[13px]",
               selected && (rail ? "bg-hover text-fg" : "bg-surface text-fg ring-1 ring-line"),
             )}
           >
@@ -289,11 +290,11 @@ function FilterContent(props: {
               }}
               placeholder="Buscar projeto"
               aria-label="Buscar projeto"
-              className="h-8 w-full rounded-md bg-sidebar ps-7 pe-2 text-sm text-fg outline-offset-0 ring-1 ring-line-strong placeholder:text-fg-3 focus-visible:outline-2 focus-visible:outline-ring [&::-webkit-search-cancel-button]:appearance-none"
+              className="h-8 w-full rounded-md bg-sidebar ps-7 pe-2 text-[13px] text-fg outline-offset-0 ring-1 ring-line-strong placeholder:text-fg-3 focus-visible:outline-2 focus-visible:outline-ring [&::-webkit-search-cancel-button]:appearance-none"
             />
           </div>
           <div className="flex shrink-0 items-center justify-between gap-2 px-1 pbe-1">
-            <span id={headingId} className="min-w-0 truncate text-sm font-medium text-fg-3">
+            <span id={headingId} className="min-w-0 truncate text-[13px] font-medium text-fg-3">
               Mostrar projetos
             </span>
             <span className="flex gap-1">
@@ -325,7 +326,7 @@ function FilterContent(props: {
           </div>
           <div role="group" aria-labelledby={headingId} className="min-h-0 overflow-y-auto">
             {visible.length === 0 && (
-              <p className="px-1.5 py-2 text-sm text-fg-3">Nenhum projeto encontrado</p>
+              <p className="px-1.5 py-2 text-[13px] text-fg-3">Nenhum projeto encontrado</p>
             )}
             {visible.map((view) => {
               const key = projectKey(view);
@@ -350,7 +351,7 @@ function FilterContent(props: {
       {category === "status" && (
         <>
           <div id={headingId} className={heading}>
-            Mostrar sessões com status
+            Mostrar tarefas com status
           </div>
           <div role="group" aria-labelledby={headingId}>
             {(Object.keys(STATUS_LABEL) as ThreadStatus[]).map((status) => (
@@ -526,20 +527,21 @@ export function Sidebar(props: {
   const q = query.trim().toLowerCase();
   const narrowed = filtersAgents(filters);
   const filtered = activeFilterCount(filters) > 0;
-  // A tarefa stays when its title matches (with all its agents) or any agent title does.
+  // A project stays when its title matches (with all its tarefas) or any tarefa title does.
   const shown = applySidebarFilters(projects, filters, now).flatMap(({ view, agents }) => {
     if (q === "" || includes(view.project.title, q)) return [{ view, agents }];
     const matching = agents.filter((agent) => includes(agent.title, q));
     return matching.length > 0 ? [{ view, agents: matching }] : [];
   });
   const open = route.name === "project" ? route : null;
+  const [theme, toggleTheme] = useTheme();
 
   const aside = (
     <aside
       aria-label="Barra lateral"
       className={cn(
-        "flex h-full flex-col bg-sidebar",
-        narrow ? "min-h-0 w-full" : "w-[260px] shrink-0 border-r border-line",
+        "flex flex-col bg-sidebar",
+        narrow ? "min-h-0 w-full flex-1" : "h-full w-[260px] shrink-0 border-e border-line",
       )}
     >
       <div className="flex items-center gap-1 px-3 pt-3 pb-2">
@@ -550,25 +552,25 @@ export function Sidebar(props: {
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Buscar"
             aria-label="Buscar tarefas"
-            className="w-full bg-transparent text-fg outline-none focus-visible:outline-none"
+            className="w-full bg-transparent text-fg outline-none placeholder:text-fg-2 focus-visible:outline-none"
           />
         </label>
         <FilterPopover projects={projects} filters={filters} onChange={changeFilters} />
       </div>
 
       <nav aria-label="Principal" className="flex flex-col gap-0.5 px-3">
-        <button
+        <a
+          href={buildHash({ name: "home" })}
           className={cn(row, route.name === "home" && "bg-accent-wash text-accent-ink")}
           aria-current={route.name === "home" ? "page" : undefined}
-          onClick={() => navigate({ name: "home" })}
         >
           <LayoutDashboard className="size-4 shrink-0" aria-hidden />
           Painel
-        </button>
-        <button
+        </a>
+        <a
+          href={buildHash({ name: "caixa", ref: null })}
           className={cn(row, route.name === "caixa" && "bg-accent-wash text-accent-ink")}
           aria-current={route.name === "caixa" ? "page" : undefined}
-          onClick={() => navigate({ name: "caixa", ref: null })}
         >
           <Inbox className="size-4 shrink-0" aria-hidden />
           <span className="flex-1">Caixa de decisões</span>
@@ -581,37 +583,37 @@ export function Sidebar(props: {
               {inboxCount}
             </span>
           )}
-        </button>
+        </a>
         {MORE_ENTRIES.map(({ name, label, Icon }) => {
           const active = route.name === name;
           return (
-            <button
+            <a
               key={name}
+              href={buildHash(name === "config" ? { name, page: "permissoes" } : { name })}
               className={cn(row, active && "bg-accent-wash text-accent-ink")}
               aria-current={active ? "page" : undefined}
-              onClick={() => navigate(name === "config" ? { name, page: "permissoes" } : { name })}
             >
               <Icon className="size-4 shrink-0" aria-hidden />
               {label}
-            </button>
+            </a>
           );
         })}
       </nav>
 
       <div className="mt-4 flex min-h-0 flex-1 flex-col">
-        <h2 className="px-5 pb-1 text-xs font-medium text-fg-3">Tarefas</h2>
+        <h2 className="px-[22px] pb-1 text-xs font-medium text-fg-2">Projetos</h2>
         <div className="flex-1 overflow-y-auto px-3 pb-3">
           {!ready ? (
             <p className="px-2.5 text-fg-3">Carregando…</p>
           ) : projects.length === 0 ? (
-            <div className="space-y-2 px-2.5 text-fg-2">
-              <p>Nenhum projeto ainda. Adicione um com:</p>
-              <pre className="overflow-x-auto rounded-md bg-hover p-2 text-xs whitespace-pre-wrap">
-                <code>{ADD_PROJECT_COMMAND}</code>
-              </pre>
+            <div className="flex flex-col gap-2 px-2.5 text-fg-2">
+              <p>Nenhum projeto ainda.</p>
+              <p className="text-xs text-fg-3">
+                Adicione um pelo terminal. O passo a passo está em apps/maestro/README.md.
+              </p>
             </div>
           ) : shown.length === 0 && filtered && q === "" ? (
-            <div className="space-y-1 px-2.5 text-fg-3">
+            <div className="flex flex-col gap-1 px-2.5 text-fg-3">
               <p>Nenhuma tarefa com esses filtros</p>
               <button
                 type="button"
@@ -624,7 +626,7 @@ export function Sidebar(props: {
           ) : shown.length === 0 ? (
             <p className="px-2.5 text-fg-3">Nenhuma tarefa encontrada</p>
           ) : (
-            <ul className="space-y-0.5">
+            <ul className="flex flex-col gap-0.5">
               {shown.map(({ view, agents }) => {
                 const { project } = view;
                 const isOpen =
@@ -632,37 +634,27 @@ export function Sidebar(props: {
                 const target = { environmentId: project.environmentId, projectId: project.id };
                 return (
                   <li key={`${project.environmentId}/${project.id}`}>
-                    <div className="group flex items-start gap-1">
+                    <div className="group flex items-center gap-1">
                       <button
-                        className={cn(
-                          row,
-                          "h-auto flex-1 items-start py-1.5",
-                          isOpen && !open.threadId && "bg-accent-wash",
-                        )}
+                        className={cn(row, "flex-1", isOpen && !open.threadId && "bg-accent-wash")}
                         aria-current={isOpen ? "true" : undefined}
                         onClick={() =>
                           navigate({ name: "project", ...target, tab: "conversa", threadId: null })
                         }
                       >
-                        <span className="mt-[5px]">
-                          <StatusGlyph status={view.status} />
-                        </span>
-                        <span className="min-w-0 flex-1">
-                          <span className="block truncate text-fg">{project.title}</span>
-                          {view.agents.length > 0 && (
-                            <span className="mt-1 flex items-center">
-                              <Segments
-                                statuses={view.segments.shown}
-                                more={view.segments.more}
-                                small
-                              />
-                            </span>
-                          )}
-                        </span>
+                        <ProjectIcon project={project} />
+                        <span className="min-w-0 flex-1 truncate text-fg">{project.title}</span>
+                        {view.agents.length > 0 && (
+                          <Segments
+                            statuses={view.segments.shown}
+                            more={view.segments.more}
+                            small
+                          />
+                        )}
                       </button>
                       <Button
                         size="icon"
-                        className="mt-1"
+                        className="[@media(hover:hover)_and_(pointer:fine)]:opacity-0 [@media(hover:hover)_and_(pointer:fine)]:group-hover:opacity-100 group-focus-within:opacity-100"
                         aria-label={`Nova conversa em ${project.title}`}
                         title="Nova conversa"
                         onClick={() => onNewThread(target)}
@@ -671,7 +663,7 @@ export function Sidebar(props: {
                       </Button>
                     </div>
                     {(narrowed || isOpen) && agents.length > 0 && (
-                      <ul className="mt-0.5 space-y-0.5 pl-5">
+                      <ul className="mt-0.5 flex flex-col gap-0.5 ps-5">
                         {agents.map((agent) => (
                           <li key={agent.id}>
                             <button
@@ -703,6 +695,20 @@ export function Sidebar(props: {
           )}
         </div>
       </div>
+
+      {narrow && (
+        <div className="flex flex-wrap items-center gap-1 border-t border-line px-3 py-2 pbe-[max(0.5rem,env(safe-area-inset-bottom))]">
+          <FocusControl />
+          <Button className="ms-auto gap-2" onClick={toggleTheme}>
+            {theme === "dark" ? (
+              <Sun className="size-4" aria-hidden />
+            ) : (
+              <Moon className="size-4" aria-hidden />
+            )}
+            {theme === "dark" ? "Tema claro" : "Tema escuro"}
+          </Button>
+        </div>
+      )}
     </aside>
   );
   if (!narrow) return aside;

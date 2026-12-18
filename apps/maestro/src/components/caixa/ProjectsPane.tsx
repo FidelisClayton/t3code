@@ -39,7 +39,7 @@ export function ProjectsPane({
   return (
     <nav
       aria-label="Projetos"
-      className="hidden w-[200px] shrink-0 overflow-y-auto border-e border-line p-2 min-[900px]:block"
+      className="hidden w-[200px] shrink-0 overflow-y-auto border-e border-line p-2 @min-[56rem]:block"
     >
       <ul className="m-0 flex list-none flex-col gap-0.5 p-0">
         {row(null, "Todos", total)}

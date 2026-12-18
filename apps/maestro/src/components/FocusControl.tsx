@@ -34,6 +34,8 @@ export function FocusControl() {
     setFailed(!(await request));
   }
 
+  // Without the supervisor there is no endpoint to start a block, so the button is not offered;
+  // the "Supervisor fora do ar" badge says why.
   if (focus === null) {
     return (
       <>
@@ -42,19 +44,14 @@ export function FocusControl() {
             Não foi possível alterar o foco
           </span>
         )}
-        {picking ? (
+        {!supervisor.connected ? null : picking ? (
           MINUTES.map((minutes) => (
             <Button key={minutes} variant="outline" onClick={() => void run(startFocus(minutes))}>
               {minutes} min
             </Button>
           ))
         ) : (
-          <Button
-            variant="outline"
-            // Without the supervisor there is no endpoint to start a block.
-            disabled={!supervisor.connected}
-            onClick={() => setPicking(true)}
-          >
+          <Button variant="outline" onClick={() => setPicking(true)}>
             Foco
           </Button>
         )}

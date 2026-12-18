@@ -1,5 +1,5 @@
 const BUTTON =
-  "grid size-6 cursor-default place-items-center rounded-md text-fg-2 outline-offset-1 focus-visible:outline-2 focus-visible:outline-accent active:bg-hover disabled:opacity-40 [@media(hover:hover)_and_(pointer:fine)]:hover:bg-hover";
+  "grid size-6 pointer-coarse:size-11 cursor-default place-items-center rounded-md text-fg-2 outline-offset-1 focus-visible:outline-2 focus-visible:outline-accent active:bg-hover disabled:opacity-40 [@media(hover:hover)_and_(pointer:fine)]:hover:bg-hover";
 
 /** "7 / 11 ↑↓": steps through a list of items without leaving the detail. */
 export function ItemStepper({

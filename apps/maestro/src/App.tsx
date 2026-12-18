@@ -43,7 +43,7 @@ function titleOf(route: Route, projects: ReturnType<typeof useProjects>["project
         projects.find(
           (p) =>
             p.project.environmentId === route.environmentId && p.project.id === route.projectId,
-        )?.project.title ?? "Tarefa"
+        )?.project.title ?? "Projeto"
       );
     default:
       return "Painel";
@@ -166,16 +166,16 @@ export function App() {
             )}
           </main>
           {narrow ? (
-            <SideSheet open={liveOpen} onOpenChange={setLiveOpen} label="Painel ao vivo" side="end">
+            <SideSheet open={liveOpen} onOpenChange={setLiveOpen} label="Ao vivo" side="end">
               <Inspector route={route} />
             </SideSheet>
           ) : (
             <div
-              className="panel shrink-0 border-l border-line bg-window"
+              className="panel shrink-0 bg-window"
               style={{ width: inspectorOpen ? 300 : 0 }}
               inert={!inspectorOpen}
             >
-              <Inspector route={route} />
+              <Inspector route={route} docked />
             </div>
           )}
         </div>

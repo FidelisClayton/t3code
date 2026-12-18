@@ -2,6 +2,7 @@ import type { ProviderApprovalOption } from "@t3tools/contracts";
 import { ShieldQuestion, TriangleAlert } from "lucide-react";
 import { useState, type ReactNode } from "react";
 
+import { Keys } from "~/components/parts";
 import { Button } from "~/components/ui/button";
 import { useShortcuts } from "~/lib/keys";
 import { cn } from "~/lib/utils";
@@ -98,7 +99,7 @@ export function ApprovalCard({
     <section
       role="region"
       aria-label="Pedido de aprovação"
-      className={cn("flex flex-col gap-3", !dock && "rounded-xl px-4 py-3.5 ring-1 ring-amber/40")}
+      className={cn("flex flex-col gap-3", !dock && "rounded-xl px-4 py-3 ring-1 ring-amber/40")}
     >
       {!dock && (
         <p className="m-0 flex items-center gap-2 text-xs font-medium text-amber-ink">
@@ -113,7 +114,7 @@ export function ApprovalCard({
       {agents}
       {approval.reason && <p className="m-0 text-[13px] text-fg-2">{approval.reason}</p>}
       {approval.pushHooks && (
-        <dl className="m-0 space-y-0.5 text-xs">
+        <dl className="m-0 flex flex-col gap-0.5 text-xs">
           {pushHooksApprovalRows(approval.pushHooks).map((row) => (
             <div key={`${row.label}:${row.code}`} className="flex gap-2">
               <dt className="w-28 shrink-0 text-fg-3">{row.label}</dt>
@@ -164,7 +165,7 @@ export function ApprovalCard({
           onClick={() => picked && void respond(picked)}
         >
           {picked ? "Confirmar" : "Escolha uma opção"}
-          {picked && <kbd>Enter</kbd>}
+          {picked && <Keys combo="Enter" />}
         </Button>
       )}
       {error && (

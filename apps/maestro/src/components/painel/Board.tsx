@@ -44,7 +44,7 @@ function Actions({
   return (
     <>
       {approval && (
-        <div className="space-y-2 rounded-lg bg-amber-wash px-3 py-2 ring-1 ring-amber/35">
+        <div className="flex flex-col gap-2 rounded-lg bg-amber-wash px-3 py-2 ring-1 ring-amber/35">
           {approval.detail && (
             <code className="block max-h-24 overflow-auto font-mono text-xs break-words whitespace-pre-wrap">
               {approval.detail}
@@ -69,7 +69,7 @@ function Actions({
         </div>
       )}
       {agent.status === "error" && (
-        <div className="space-y-2">
+        <div className="flex flex-col items-start gap-2">
           {details?.error && <p className="m-0 text-xs break-words text-del">{details.error}</p>}
           <Button
             variant="outline"
@@ -107,7 +107,7 @@ function Card({
   return (
     <li
       className={cn(
-        "space-y-1.5 rounded-xl px-3 py-2.5 ring-1",
+        "flex flex-col gap-1.5 rounded-xl px-4 py-3 ring-1",
         expanded ? "bg-amber-wash ring-amber/40" : "ring-line-strong",
       )}
     >
@@ -146,33 +146,46 @@ export function Board({
     projects.flatMap((view) => view.agents.map((agent) => [agent.id, view] as const)),
   );
   return (
-    <div className="grid grid-cols-[repeat(auto-fit,minmax(min(15rem,100%),1fr))] gap-3">
-      {boardColumns(projects).map((column, columnIndex) => (
-        <section key={column.status} aria-label={column.title} className="min-w-0 space-y-2">
-          <h3
-            className={cn(
-              "m-0 flex items-center gap-2 text-xs font-semibold",
-              column.status === "working" && "text-running",
-            )}
+    <div className="@container">
+      <div className="grid grid-cols-1 gap-3 @min-[34rem]:grid-cols-2 @min-[56rem]:grid-cols-4">
+        {boardColumns(projects).map((column, columnIndex) => (
+          <section
+            key={column.status}
+            aria-label={column.title}
+            className="flex min-w-0 flex-col gap-2"
           >
-            <StatusGlyph status={column.status} />
-            {column.title}
-            <span className="font-normal text-fg-3 tabular-nums">{column.cards.length}</span>
-          </h3>
-          <ul className="m-0 list-none space-y-2 p-0">
-            {column.cards.map((card, index) => (
-              <Card
-                key={`${card.agent.environmentId}/${card.agent.id}`}
-                view={views.get(card.agent.id)!}
-                card={card}
-                details={details.byThread.get(detailsKey(card.agent.environmentId, card.agent.id))}
-                expanded={columnIndex === 0 && index === 0}
-                now={now}
-              />
-            ))}
-          </ul>
-        </section>
-      ))}
+            <h3
+              className={cn(
+                "m-0 flex items-center gap-2 font-semibold",
+                column.status === "working" && "text-running",
+              )}
+            >
+              <StatusGlyph status={column.status} decorative />
+              {column.title}
+              <span className="font-normal text-fg-3 tabular-nums">{column.cards.length}</span>
+            </h3>
+            {column.cards.length === 0 && (
+              <p className="m-0 rounded-xl border border-dashed border-line px-4 py-3 text-fg-3">
+                Nada aqui
+              </p>
+            )}
+            <ul className="m-0 flex list-none flex-col gap-2 p-0">
+              {column.cards.map((card, index) => (
+                <Card
+                  key={`${card.agent.environmentId}/${card.agent.id}`}
+                  view={views.get(card.agent.id)!}
+                  card={card}
+                  details={details.byThread.get(
+                    detailsKey(card.agent.environmentId, card.agent.id),
+                  )}
+                  expanded={columnIndex === 0 && index === 0}
+                  now={now}
+                />
+              ))}
+            </ul>
+          </section>
+        ))}
+      </div>
     </div>
   );
 }

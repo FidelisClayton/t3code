@@ -1,7 +1,7 @@
 import { Dialog } from "@base-ui/react/dialog";
 import { useState, type KeyboardEvent } from "react";
 
-import { EventMark } from "~/components/parts";
+import { EventMark, Keys } from "~/components/parts";
 import { TaskRing } from "~/components/Sidebar";
 import { Button } from "~/components/ui/button";
 import { cn } from "~/lib/utils";
@@ -33,7 +33,7 @@ function Card({ onClose }: { onClose: () => void }) {
   const [filter, setFilter] = useState<string | null>(null);
 
   const route = target ? parseHash(target.route) : null;
-  const tarefa =
+  const projectView =
     route?.name === "project"
       ? projects.find(
           (p) =>
@@ -41,13 +41,15 @@ function Card({ onClose }: { onClose: () => void }) {
         )
       : undefined;
   const agent =
-    route?.name === "project" ? tarefa?.agents.find((a) => a.id === route.threadId) : undefined;
-  const tarefaTitle = (entry: SinceEntry) =>
+    route?.name === "project"
+      ? projectView?.agents.find((a) => a.id === route.threadId)
+      : undefined;
+  const projectTitle = (entry: SinceEntry) =>
     projects.find(
       (p) => p.project.id === entry.projectId && p.project.environmentId === entry.environmentId,
-    )?.project.title ?? "Tarefa";
+    )?.project.title ?? "Projeto";
 
-  const chips = [...new Map(since.map((e) => [e.projectId, tarefaTitle(e)]))];
+  const chips = [...new Map(since.map((e) => [e.projectId, projectTitle(e)]))];
   const shown = filter === null ? since : since.filter((e) => e.projectId === filter);
 
   const resume = () => {
@@ -62,12 +64,12 @@ function Card({ onClose }: { onClose: () => void }) {
   return (
     <div onKeyDown={onKeyDown} className="flex flex-col gap-4">
       <header>
-        <Dialog.Title className="text-sm font-semibold">
+        <Dialog.Title className="text-[15px] font-semibold">
           {target ? "Você parou aqui" : "Você está aqui"}
         </Dialog.Title>
         {target && (
           <Dialog.Description className="mt-0.5 text-fg-2">
-            {[agent?.title, tarefa?.project.title].filter(Boolean).join(" · ") || "Tarefa"}
+            {[projectView?.project.title, agent?.title].filter(Boolean).join(" · ") || "Projeto"}
             {leftAt && <span className="text-fg-3"> · {hhmm(leftAt)}</span>}
           </Dialog.Description>
         )}
@@ -75,7 +77,7 @@ function Card({ onClose }: { onClose: () => void }) {
 
       {target && (
         <section aria-labelledby="rc-desde" className="flex flex-col gap-2">
-          <h3 id="rc-desde" className="text-sm font-semibold">
+          <h3 id="rc-desde" className="font-semibold">
             Desde que você saiu · {minutes} min
           </h3>
           {recap !== null && <p className="text-fg-2">{recap}</p>}
@@ -96,8 +98,8 @@ function Card({ onClose }: { onClose: () => void }) {
                   );
                 })}
               </ul>
-              <div role="group" aria-label="Filtrar por tarefa" className="flex flex-wrap gap-1.5">
-                {[[null, "Todas"] as const, ...chips].map(([id, label]) => (
+              <div role="group" aria-label="Filtrar por projeto" className="flex flex-wrap gap-1.5">
+                {[[null, "Todos"] as const, ...chips].map(([id, label]) => (
                   <button
                     key={id ?? "all"}
                     type="button"
@@ -135,7 +137,7 @@ function Card({ onClose }: { onClose: () => void }) {
                       <span className="min-w-0 flex-1">
                         <span className="block truncate">
                           {entry.title}
-                          <span className="text-fg-3"> · {tarefaTitle(entry)}</span>
+                          <span className="text-fg-3"> · {projectTitle(entry)}</span>
                         </span>
                         {live && live.now !== "" && (
                           <span className="block truncate text-xs text-fg-3">{live.now}</span>
@@ -154,7 +156,7 @@ function Card({ onClose }: { onClose: () => void }) {
       <footer className="flex flex-wrap items-center gap-2 border-t border-line pt-3">
         {target && (
           <Button variant="primary" className="h-8 gap-2 px-3" onClick={resume}>
-            Retomar <kbd>↵</kbd>
+            Retomar <Keys combo="Enter" />
           </Button>
         )}
         {inboxCount > 0 && (
@@ -169,8 +171,8 @@ function Card({ onClose }: { onClose: () => void }) {
             Ver Caixa de decisões ({inboxCount})
           </Button>
         )}
-        <Button className="ml-auto h-8 gap-2 px-3" onClick={onClose}>
-          Fechar <kbd>Esc</kbd>
+        <Button className="ms-auto h-8 gap-2 px-3" onClick={onClose}>
+          Fechar <Keys combo="Escape" />
         </Button>
       </footer>
     </div>
@@ -184,7 +186,7 @@ export function ResumeCard({ open, onClose }: { open: boolean; onClose: () => vo
         <Dialog.Backdrop className="fixed inset-0 z-40" />
         <Dialog.Popup
           aria-modal="true"
-          className="fixed top-16 right-4 z-50 max-h-[calc(100dvh-5rem)] w-[28rem] overflow-y-auto max-w-[calc(100vw-2rem)] rounded-lg bg-popover p-4 shadow-[var(--shadow-pop)] ring-1 ring-line-strong"
+          className="fixed inset-bs-16 inset-e-4 z-50 max-h-[calc(100dvh-5rem)] w-[28rem] overflow-y-auto max-w-[calc(100vw-2rem)] rounded-lg bg-popover p-4 shadow-[var(--shadow-pop)] ring-1 ring-line-strong"
         >
           <Card onClose={onClose} />
         </Dialog.Popup>

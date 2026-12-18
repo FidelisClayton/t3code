@@ -263,7 +263,7 @@ describe("group card", () => {
       ...approval,
     });
   const members = (screen: Awaited<ReturnType<typeof render>>) =>
-    screen.getByRole("list", { name: "Agentes do grupo" });
+    screen.getByRole("list", { name: "Tarefas do grupo" });
 
   it("shows two identical approvals as one card that offers only Aprovar and Recusar", async () => {
     mocks.entries = [same("r1", "t1"), same("r2", "t2"), approvalEntry("r3", "t3", "ls")];
