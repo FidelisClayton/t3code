@@ -22,7 +22,6 @@ describe("Markdown metrics", () => {
     expect(parse({ items: [] })).toBeNull();
     expect(parse({ items: [...items, ...items] })).toBeNull();
     expect(parse({ items, extra: 1 })).toBeNull();
-    expect(parse({ items: [{ label: "A", value: "x".repeat(33) }] })).toBeNull();
     expect(parse({ items: [{ label: " ", value: "1" }] })).toBeNull();
     expect(parse({ items: [{ label: "A", value: "1", extra: 1 }] })).toBeNull();
   });

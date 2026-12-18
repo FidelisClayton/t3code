@@ -1,12 +1,12 @@
 import * as Schema from "effect/Schema";
 
-const text = (max: number) => Schema.String.check(Schema.isPattern(/\S/), Schema.isMaxLength(max));
+const text = Schema.String.check(Schema.isPattern(/\S/));
 const MarkdownMetrics = Schema.Struct({
   items: Schema.NonEmptyArray(
     Schema.Struct({
-      label: text(128),
-      value: text(32),
-      qualifier: Schema.optionalKey(text(256)),
+      label: text,
+      value: text,
+      qualifier: Schema.optionalKey(text),
       tone: Schema.optionalKey(Schema.Literals(["good", "warn", "bad"])),
     }),
   ).check(Schema.isMaxLength(4)),

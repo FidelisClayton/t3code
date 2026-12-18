@@ -1,18 +1,18 @@
 import * as Schema from "effect/Schema";
 import { parseMarkdownChoiceHref } from "./markdownChoiceHref.ts";
 
-const text = (max: number) => Schema.String.check(Schema.isPattern(/\S/), Schema.isMaxLength(max));
+const text = Schema.String.check(Schema.isPattern(/\S/));
 const MarkdownNext = Schema.Struct({
   items: Schema.NonEmptyArray(
     Schema.Struct({
       type: Schema.Literals(["test", "decide", "review", "approve", "unblock"]),
-      ask: text(2048),
-      details: Schema.optionalKey(text(32768)),
+      ask: text,
+      details: Schema.optionalKey(text),
       danger: Schema.optionalKey(Schema.Boolean),
       actions: Schema.optionalKey(
         Schema.Array(
           Schema.Struct({
-            label: text(128),
+            label: text,
             choice: Schema.String.check(
               Schema.makeFilter((value) => parseMarkdownChoiceHref(`choice:${value}`) !== null),
             ),

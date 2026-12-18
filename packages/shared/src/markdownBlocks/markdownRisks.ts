@@ -1,13 +1,13 @@
 import * as Schema from "effect/Schema";
 
-const text = (max: number) => Schema.String.check(Schema.isPattern(/\S/), Schema.isMaxLength(max));
+const text = Schema.String.check(Schema.isPattern(/\S/));
 const MarkdownRisks = Schema.Struct({
-  title: Schema.optionalKey(text(256)),
+  title: Schema.optionalKey(text),
   items: Schema.NonEmptyArray(
     Schema.Struct({
-      title: text(256),
-      impact: text(1024),
-      mitigation: Schema.optionalKey(text(1024)),
+      title: text,
+      impact: text,
+      mitigation: Schema.optionalKey(text),
       evidence: Schema.Literals(["verified", "reported", "unverified"]),
       severity: Schema.optionalKey(Schema.Literals(["low", "medium", "high"])),
     }),

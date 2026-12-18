@@ -53,12 +53,10 @@ describe("Markdown compare", () => {
       },
       { ...bambu, options: [option, { ...option }] },
       { ...bambu, options: [option, { ...bambu.options[1], values: { unknown: "x" } }] },
-      { ...bambu, options: [option, { ...bambu.options[1], values: { remote: "x".repeat(513) } }] },
       { ...bambu, options: [option, { ...bambu.options[1], choice: "no-slash" }] },
       { ...bambu, options: [option, { ...bambu.options[1], choice: "other/local" }] },
       { ...bambu, options: [option, { ...bambu.options[1], choice: option.choice }] },
       { ...bambu, options: [option, { ...bambu.options[1], extra: 1 }] },
-      { ...bambu, options: [option, { ...bambu.options[1], title: "x".repeat(129) }] },
     ];
     for (const value of invalid)
       expect(typeof value === "string" ? parseMarkdownCompare(value) : parse(value)).toBeNull();

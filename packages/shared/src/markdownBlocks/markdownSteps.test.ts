@@ -38,14 +38,11 @@ describe("Markdown steps", () => {
       { items: [] },
       { items: Array.from({ length: 31 }, () => item) },
       { items: [{ label: " " }] },
-      { items: [{ label: "x".repeat(513) }] },
       { items: [{ ...item, owner: "robot" }] },
       { items: [{ ...item, state: "running" }] },
-      { items: [{ ...item, detail: "x".repeat(8193) }] },
       { items: [{ ...item, extra: 1 }] },
       { items: [{ ...item, parallel: [] }] },
       { items: [{ ...item, parallel: Array.from({ length: 13 }, () => ({ label: "A" })) }] },
-      { items: [{ ...item, parallel: [{ label: "x".repeat(257) }] }] },
       { items: [{ ...item, parallel: [{ label: "A", detail: "no" }] }] },
     ];
     for (const value of invalid)

@@ -28,14 +28,14 @@ export type FactIcon = (typeof FACT_ICONS)[number];
 const FACT_TONES = ["problem", "warn", "info", "ok"] as const;
 export type FactTone = (typeof FACT_TONES)[number];
 
-const text = (max: number) => Schema.String.check(Schema.isPattern(/\S/), Schema.isMaxLength(max));
+const text = Schema.String.check(Schema.isPattern(/\S/));
 const MarkdownFacts = Schema.Struct({
-  title: Schema.optionalKey(text(128)),
+  title: Schema.optionalKey(text),
   items: Schema.NonEmptyArray(
     Schema.Struct({
-      title: text(128),
-      brief: text(280),
-      details: Schema.optionalKey(text(8192)),
+      title: text,
+      brief: text,
+      details: Schema.optionalKey(text),
       tone: Schema.optionalKey(Schema.Literals(FACT_TONES)),
       icon: Schema.optionalKey(Schema.Literals(FACT_ICONS)),
     }),

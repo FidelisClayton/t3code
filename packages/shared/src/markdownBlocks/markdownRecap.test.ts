@@ -39,7 +39,6 @@ describe("Markdown recap", () => {
       {},
       { ...recap, extra: true },
       { ...recap, lead: " " },
-      { ...recap, lead: "x".repeat(2049) },
       { ...recap, items: [] },
       { ...recap, items: Array.from({ length: 33 }, () => ({ ...item })) },
       { ...recap, next: [] },
@@ -47,9 +46,6 @@ describe("Markdown recap", () => {
       { ...recap, next: [{ label: "Next", extra: true }] },
       ...[
         { status: "done" },
-        { label: "x".repeat(257) },
-        { summary: "x".repeat(1025) },
-        { details: "x".repeat(32769) },
         { details: "" },
         { reference: "bad id" },
         { extra: true },

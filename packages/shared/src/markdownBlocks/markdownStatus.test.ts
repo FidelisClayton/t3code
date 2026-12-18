@@ -32,7 +32,6 @@ describe("Markdown status", () => {
     ["empty notes", { notes: [] }],
     ["seven notes", { notes: Array.from({ length: 7 }, () => ({ kind: "tradeoff", text: "x" })) }],
     ["unknown note kind", { notes: [{ kind: "risk", text: "x" }] }],
-    ["long default", { default: "x".repeat(513) }],
   ])("rejects %s", (_name, patch) => {
     expect(parse({ ...providerStatus, ...patch })).toBeNull();
   });

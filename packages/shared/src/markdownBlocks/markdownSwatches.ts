@@ -1,12 +1,12 @@
 import * as Schema from "effect/Schema";
 
-const text = (max: number) => Schema.String.check(Schema.isPattern(/\S/), Schema.isMaxLength(max));
+const text = Schema.String.check(Schema.isPattern(/\S/));
 const MarkdownSwatches = Schema.Struct({
-  title: Schema.optionalKey(text(256)),
+  title: Schema.optionalKey(text),
   items: Schema.NonEmptyArray(
     Schema.Struct({
-      label: text(128),
-      role: text(256),
+      label: text,
+      role: text,
       hex: Schema.optionalKey(Schema.String.check(Schema.isPattern(/^#[0-9a-fA-F]{6}$/))),
       illustrative: Schema.optionalKey(Schema.Boolean),
     }),

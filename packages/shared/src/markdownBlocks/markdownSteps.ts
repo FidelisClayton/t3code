@@ -1,21 +1,21 @@
 import * as Schema from "effect/Schema";
 
-const text = (max: number) => Schema.String.check(Schema.isPattern(/\S/), Schema.isMaxLength(max));
+const text = Schema.String.check(Schema.isPattern(/\S/));
 const owner = Schema.optionalKey(Schema.Literals(["user", "agent"]));
 const state = Schema.optionalKey(
   Schema.Literals(["planned", "pending", "done", "blocked", "unverified"]),
 );
 const MarkdownSteps = Schema.Struct({
-  title: Schema.optionalKey(text(256)),
+  title: Schema.optionalKey(text),
   ordered: Schema.optionalKey(Schema.Boolean),
   items: Schema.NonEmptyArray(
     Schema.Struct({
-      label: text(512),
+      label: text,
       owner,
       state,
-      detail: Schema.optionalKey(text(8192)),
+      detail: Schema.optionalKey(text),
       parallel: Schema.optionalKey(
-        Schema.NonEmptyArray(Schema.Struct({ label: text(256), owner, state })).check(
+        Schema.NonEmptyArray(Schema.Struct({ label: text, owner, state })).check(
           Schema.isMaxLength(12),
         ),
       ),
