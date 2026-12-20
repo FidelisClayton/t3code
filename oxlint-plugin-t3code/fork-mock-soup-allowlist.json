@@ -1,0 +1,13 @@
+[
+  "apps/desktop/src/electron/ElectronProtocol.fork.test.ts",
+  "apps/server/src/mcp/toolkits/plan/handlers.test.ts",
+  "apps/server/src/orchestration-v2/ForkThreadQueries.test.ts",
+  "apps/web/src/components/chat/custom-blocks/markdownReferences.test.ts",
+  "apps/web/src/components/chat/custom-blocks/MarkdownStatusBlock.browser.test.tsx",
+  "apps/web/src/components/ChatMarkdown.fork.browser.test.tsx",
+  "apps/web/src/components/run-panel/focusRunRequest.browser.test.tsx",
+  "apps/web/src/components/run-panel/PlanMap.browser.test.tsx",
+  "apps/web/src/components/run-panel/RunPanelAssociations.browser.test.tsx",
+  "apps/web/src/components/run-panel/RunPanel.browser.test.tsx",
+  "apps/web/src/components/Sidebar.fork.browser.test.tsx"
+]

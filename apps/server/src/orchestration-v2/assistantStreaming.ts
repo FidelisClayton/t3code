@@ -284,7 +284,14 @@ export function makeAssistantStreamingFilter(
         text: delivered,
         at: previous?.at ?? Number.NEGATIVE_INFINITY,
         held: heldText !== delivered ? withText(event, heldText) : null,
-        dueAt: now + idleFlushMs,
+        // Continuous reasoning may never pause or reach a paragraph break. Keep the first
+        // pending deadline while replacing the snapshot it will deliver.
+        dueAt:
+          event.type === "turn_item.updated" &&
+          event.turnItem.type === "reasoning" &&
+          previous?.held
+            ? previous.dueAt
+            : now + idleFlushMs,
         scan,
       },
     });

@@ -1,6 +1,6 @@
 {
   "name": "@t3tools/contracts",
-  "version": "0.1.17-nightly.20261219.6451+fidelis.1",
+  "version": "0.1.18-nightly.20261220.6504+fidelis.1",
   "private": true,
   "files": [
     "dist"
