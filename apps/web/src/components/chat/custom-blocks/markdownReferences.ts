@@ -1,6 +1,6 @@
 import type { MarkdownReferenceDefinition } from "@t3tools/contracts";
 import { extractMarkdownReferenceDefinitions } from "@t3tools/shared/markdownReferences";
-import { splitMarkdownBlocks } from "../markdownStreamBlocks";
+import { splitMarkdownBlocks } from "@t3tools/shared/markdownStreamBlocks";
 
 export interface MarkdownReferenceMessage {
   readonly id: string;
