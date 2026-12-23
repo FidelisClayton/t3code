@@ -124,7 +124,7 @@ describe("Boring thread families", () => {
     expect(orphanForest.sections.active.map((thread) => thread.id)).toEqual([
       ThreadId.make("child"),
     ]);
-    expect(searchThreadList(eligible, "child").titleMatches.map((thread) => thread.id)).toContain(
+    expect(searchThreadList(eligible, "child").results.map((thread) => thread.id)).toContain(
       ThreadId.make("child"),
     );
   });

@@ -9,6 +9,8 @@ import {
   resolveThreadSwitchTimeline,
   timelineHasEphemeralPreviewUrls,
 } from "../ChatView.logic";
+import { FileLinkOpenerContext } from "../files/fileLinkOpener";
+import { openFileLinkFromChat } from "../files/FilePreviewDialog";
 import { MessagesTimeline } from "./MessagesTimeline";
 import { MarkdownTimelineScope } from "./custom-blocks/MarkdownTimelineScope";
 import type { ChatComposerHandle } from "./ChatComposer";
@@ -64,14 +66,16 @@ export function ThreadTimeline({
     rememberReadyThreadTimeline({ threadKey: activeThreadKey, entries });
   }, [activeThreadKey, detailLoading, entries]);
   return (
-    <MarkdownTimelineScope
-      key={activeThreadKey}
-      entries={displayedEntries}
-      threadRef={threadDetailRef}
-      composerRef={composerRef}
-      onSendAppMessage={timelineProps.onSendAppMessage}
-    >
-      <MessagesTimeline {...timelineProps} syncing={syncing} timelineEntries={displayedEntries} />
-    </MarkdownTimelineScope>
+    <FileLinkOpenerContext value={openFileLinkFromChat}>
+      <MarkdownTimelineScope
+        key={activeThreadKey}
+        entries={displayedEntries}
+        threadRef={threadDetailRef}
+        composerRef={composerRef}
+        onSendAppMessage={timelineProps.onSendAppMessage}
+      >
+        <MessagesTimeline {...timelineProps} syncing={syncing} timelineEntries={displayedEntries} />
+      </MarkdownTimelineScope>
+    </FileLinkOpenerContext>
   );
 }
