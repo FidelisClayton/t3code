@@ -1,4 +1,5 @@
-import type { EnvironmentId, ForkActivityFeedResult, ProjectId } from "@t3tools/contracts";
+import type { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
+import type { ForkActivityFeedResult } from "@t3tools/contracts/forkOrchestrationV2";
 import { useEffect, useState } from "react";
 
 import { KIND_TYPES, toActivityEntry, type ActivityEntry, type ActivityKind } from "./activityLog";

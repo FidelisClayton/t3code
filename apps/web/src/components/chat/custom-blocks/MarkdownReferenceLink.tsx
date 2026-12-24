@@ -1,8 +1,6 @@
 /* oxlint-disable shadcn/no-unknown-classes -- Feature-local styles are imported from MarkdownReferenceLink.css. */
-import type {
-  OrchestrationV2GetMarkdownReferenceResult,
-  ScopedThreadRef,
-} from "@t3tools/contracts";
+import type { OrchestrationV2GetMarkdownReferenceResult } from "@t3tools/contracts/forkOrchestrationV2";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import { T, useGT, Var } from "gt-react";
 import { XIcon } from "lucide-react";
 import { useRef, useState, type ReactNode } from "react";

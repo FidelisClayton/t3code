@@ -1,4 +1,4 @@
-import type { ScopedThreadRef } from "@t3tools/contracts";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import type { ComponentProps } from "react";
 import { MarkdownAnswersContext } from "./MarkdownAnswers";
 import { deriveMarkdownAnswers } from "./MarkdownAnswers.logic";

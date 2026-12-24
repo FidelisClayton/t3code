@@ -2,7 +2,7 @@ import {
   ForkHunkApplyError,
   type ForkApplyHunkInput,
   type ForkApplyHunkResult,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/forkOrchestrationV2";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";

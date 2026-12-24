@@ -1,9 +1,9 @@
 import {
   ForkSettingsHistoryError,
-  type AuthClientMetadata,
   type ForkSettingsChangesInput,
   type ForkSettingsChangesResult,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/forkOrchestrationV2";
+import { type AuthClientMetadata } from "@t3tools/contracts/auth";
 import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";

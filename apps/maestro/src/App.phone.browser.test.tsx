@@ -1,5 +1,5 @@
 /* oxlint-disable t3code/no-mock-soup-in-tests -- App needs a live environment; the test scripts its state modules */
-import type { EnvironmentId, ProjectId, ThreadId } from "@t3tools/contracts";
+import type { EnvironmentId, ProjectId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import { afterEach, beforeEach, expect, it, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 

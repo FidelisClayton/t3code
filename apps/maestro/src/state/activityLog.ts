@@ -1,5 +1,5 @@
 // oxlint-disable effecttsgo/global-date -- Pure local-time formatting, outside an Effect runtime.
-import type { ForkActivityFeedResult } from "@t3tools/contracts";
+import type { ForkActivityFeedResult } from "@t3tools/contracts/forkOrchestrationV2";
 import * as DateTime from "effect/DateTime";
 
 import { toolKind, type ToolItem } from "~/components/conversa/summary";

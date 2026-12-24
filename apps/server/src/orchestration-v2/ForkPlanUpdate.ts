@@ -1,11 +1,10 @@
+import { NodeId, PlanId } from "@t3tools/contracts/baseSchemas";
 import {
-  NodeId,
-  PlanId,
   OrchestrationV2AuthoredPlanSteps,
   type OrchestrationV2DomainEvent,
   type OrchestrationV2InternalCommand,
   type OrchestrationV2PlanArtifact,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/orchestrationV2";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";

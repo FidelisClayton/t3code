@@ -1,4 +1,4 @@
-import type { MarkdownReferenceDefinition } from "@t3tools/contracts";
+import type { MarkdownReferenceDefinition } from "@t3tools/contracts/forkOrchestrationV2";
 import { extractMarkdownReferenceDefinitions } from "@t3tools/shared/markdownReferences";
 import { splitMarkdownBlocks } from "@t3tools/shared/markdownStreamBlocks";
 

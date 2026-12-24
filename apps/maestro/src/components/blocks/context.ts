@@ -1,5 +1,5 @@
 import type { MarkdownAnswer } from "@t3tools/shared/markdownBlocks/markdownAnswers";
-import type { MessageId } from "@t3tools/contracts";
+import type { MessageId } from "@t3tools/contracts/baseSchemas";
 import { createContext, use } from "react";
 
 import type { MarkdownSource } from "../Markdown";

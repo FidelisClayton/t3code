@@ -1,4 +1,4 @@
-import type { MarkdownReferenceDefinition } from "@t3tools/contracts";
+import type { MarkdownReferenceDefinition } from "@t3tools/contracts/forkOrchestrationV2";
 import {
   createContext,
   use,

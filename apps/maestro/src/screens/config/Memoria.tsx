@@ -1,8 +1,8 @@
 import type {
   ForkListInstructionsResult,
   ForkReadInstructionResult,
-  ThreadId,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/forkOrchestrationV2";
+import type { ThreadId } from "@t3tools/contracts/baseSchemas";
 import { useEffect, useState } from "react";
 
 import { Markdown } from "~/components/Markdown";

@@ -4,8 +4,8 @@ import type {
   OrchestrationV2PlanArtifact,
   OrchestrationV2PlanStep,
   OrchestrationV2ThreadProjection,
-} from "@t3tools/contracts";
-import { Atom } from "effect/reactivity";
+} from "@t3tools/contracts/orchestrationV2";
+import * as Atom from "effect/reactivity/Atom";
 
 import { environmentThreadDetails } from "./atoms";
 import type { ThreadRef } from "./commands";

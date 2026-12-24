@@ -1,4 +1,4 @@
-import { ThreadId, type EnvironmentId, type ProjectId } from "@t3tools/contracts";
+import { ThreadId, type EnvironmentId, type ProjectId } from "@t3tools/contracts/baseSchemas";
 import { Maximize2, Minus, Plus, X } from "lucide-react";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 

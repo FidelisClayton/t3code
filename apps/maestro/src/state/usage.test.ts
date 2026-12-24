@@ -1,5 +1,5 @@
 // oxlint-disable effecttsgo/global-date -- local calendar math on plain Dates; these helpers run in render and never inside an Effect.
-import { ProviderInstanceId } from "@t3tools/contracts";
+import { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import { describe, expect, it } from "vite-plus/test";
 
 import {

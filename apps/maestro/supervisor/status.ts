@@ -4,9 +4,9 @@ import { presentThreadShell } from "@t3tools/client-runtime/state/models";
 import { effectiveSnoozed } from "@t3tools/client-runtime/state/thread-settled";
 import {
   isListedThreadLineage,
-  type EnvironmentId,
   type OrchestrationV2ThreadShell,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/orchestrationV2";
+import { type EnvironmentId } from "@t3tools/contracts/baseSchemas";
 
 import { resolveThreadStatus, rollupStatus, type ThreadStatus } from "../src/state/status.ts";
 

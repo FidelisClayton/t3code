@@ -1,10 +1,10 @@
 import {
   isProviderNativeSubagentThread,
   type OrchestrationV2ThreadShell,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/orchestrationV2";
 import * as Clock from "effect/Clock";
 import * as Effect from "effect/Effect";
-import type { SqlError } from "effect/sql/SqlError";
+import type * as SqlError from "effect/sql/SqlError";
 
 import type { makeBudget } from "./budget.ts";
 import { agentFingerprint, tarefaFingerprint } from "./contract.ts";
@@ -36,7 +36,7 @@ export interface Job {
   readonly priority: number;
   readonly dueAt: number;
   /** Returns the time to try again, or nothing when the job is finished. */
-  readonly run: Effect.Effect<number | void, SqlError>;
+  readonly run: Effect.Effect<number | void, SqlError.SqlError>;
 }
 
 /** One job per key. A shortcut: the loop checks the queue every second, which is fine for one user. */

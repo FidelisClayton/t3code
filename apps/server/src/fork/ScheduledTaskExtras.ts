@@ -1,12 +1,12 @@
 import {
   ForkScheduledTaskExtrasError,
-  ScheduledTask,
-  ThreadId,
   type ForkScheduledTaskRunsInput,
   type ForkScheduledTaskRunsResult,
   type ForkScheduledTaskSkipNextInput,
   type ForkScheduledTaskSkipNextResult,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/forkOrchestrationV2";
+import { ScheduledTask } from "@t3tools/contracts/scheduledTask";
+import { ThreadId } from "@t3tools/contracts/baseSchemas";
 import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";

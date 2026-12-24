@@ -7,17 +7,15 @@ import {
   runAtomCommand,
   squashAtomCommandFailure,
 } from "@t3tools/client-runtime/state/runtime";
-import {
-  McpServerName,
-  type AuthClientSession,
-  type EnvironmentId,
-  type McpServerConfig,
-  type RuntimeMode,
-  type ServerSettingsPatch,
-} from "@t3tools/contracts";
+import { McpServerName, type McpServerConfig } from "@t3tools/contracts/agentTools";
+import { type AuthClientSession } from "@t3tools/contracts/auth";
+import { type EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import { type RuntimeMode } from "@t3tools/contracts/providerPolicy";
+import { type ServerSettingsPatch } from "@t3tools/contracts/settings";
 import * as DateTime from "effect/DateTime";
 import * as Schema from "effect/Schema";
-import { AsyncResult, Atom } from "effect/reactivity";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
+import * as Atom from "effect/reactivity/Atom";
 
 import { connectionAtomRuntime } from "../connection/runtime";
 import { environmentCatalog, serverEnvironment } from "./atoms";

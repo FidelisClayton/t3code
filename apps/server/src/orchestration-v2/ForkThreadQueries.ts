@@ -1,9 +1,8 @@
 import type {
   OrchestrationV2GetCreatedThreadsInput,
   OrchestrationV2GetMarkdownReferenceInput,
-  RunId,
-  ThreadId,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/forkOrchestrationV2";
+import type { RunId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import { extractMarkdownReferenceDefinitions } from "@t3tools/shared/markdownReferences";
 import * as Effect from "effect/Effect";
 

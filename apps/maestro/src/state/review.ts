@@ -14,9 +14,11 @@ import {
   type GitActionMenuItem,
   type GitQuickAction,
 } from "@t3tools/client-runtime/state/vcs";
-import type { EnvironmentId, ProjectId, ThreadId, VcsStatusResult } from "@t3tools/contracts";
+import type { EnvironmentId, ProjectId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import type { VcsStatusResult } from "@t3tools/contracts/git";
 import * as DateTime from "effect/DateTime";
-import { AsyncResult, Atom } from "effect/reactivity";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
+import * as Atom from "effect/reactivity/Atom";
 
 import {
   environmentThreadDetails,

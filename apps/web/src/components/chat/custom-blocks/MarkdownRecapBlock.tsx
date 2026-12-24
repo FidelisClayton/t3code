@@ -1,6 +1,6 @@
 /* oxlint-disable shadcn/no-unknown-classes -- Feature-local styles are imported from MarkdownRecapBlock.css. */
 /* oxlint-disable react/no-array-index-key -- Each immutable recap remounts when its source changes. */
-import type { ScopedThreadRef } from "@t3tools/contracts";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import { Link } from "@tanstack/react-router";
 import { ArrowUpRightIcon, GitBranchIcon } from "lucide-react";
 import { T, useGT } from "gt-react";

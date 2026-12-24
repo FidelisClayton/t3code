@@ -1,4 +1,5 @@
-import type { ProviderApprovalOption, RuntimeRequestId } from "@t3tools/contracts";
+import type { ProviderApprovalOption } from "@t3tools/contracts/providerPolicy";
+import type { RuntimeRequestId } from "@t3tools/contracts/baseSchemas";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useState } from "react";
 

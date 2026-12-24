@@ -1,6 +1,7 @@
 import { Dialog } from "@base-ui/react/dialog";
 import { Menu } from "@base-ui/react/menu";
-import type { EnvironmentId, ProjectId, ThreadId, VcsStatusResult } from "@t3tools/contracts";
+import type { EnvironmentId, ProjectId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import type { VcsStatusResult } from "@t3tools/contracts/git";
 import { useMemo, useState } from "react";
 
 import { Segmented } from "~/components/orquestracao/Segmented";

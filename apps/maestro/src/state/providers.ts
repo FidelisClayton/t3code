@@ -3,8 +3,10 @@ import {
   isReasoningControl,
   selectableProviderOptionChoices,
 } from "@t3tools/client-runtime/model-traits";
-import type { EnvironmentId, RuntimeMode, ServerConfig } from "@t3tools/contracts";
-import { Atom } from "effect/reactivity";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { RuntimeMode } from "@t3tools/contracts/providerPolicy";
+import type { ServerConfig } from "@t3tools/contracts/server";
+import * as Atom from "effect/reactivity/Atom";
 
 import { serverEnvironment } from "./atoms";
 

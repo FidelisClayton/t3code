@@ -1,5 +1,5 @@
 import { Tooltip } from "@base-ui/react/tooltip";
-import type { MarkdownReferenceDefinition } from "@t3tools/contracts";
+import type { MarkdownReferenceDefinition } from "@t3tools/contracts/forkOrchestrationV2";
 import { extractMarkdownReferenceDefinitions } from "@t3tools/shared/markdownReferences";
 import { createContext, use, type ReactNode } from "react";
 

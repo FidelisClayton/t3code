@@ -1,5 +1,6 @@
 import { useAtomValue } from "@effect/atom-react";
-import { isProviderNativeSubagentThread, type ThreadPullRequestLink } from "@t3tools/contracts";
+import { isProviderNativeSubagentThread } from "@t3tools/contracts/orchestrationV2";
+import { type ThreadPullRequestLink } from "@t3tools/contracts/threadPullRequest";
 import type { ReactNode } from "react";
 
 import { StatusGlyph } from "~/components/parts";

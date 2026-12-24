@@ -2,7 +2,7 @@ import { assert, it } from "@effect/vitest";
 import * as NodeSqliteClient from "@t3tools/shared/nodeSqliteClient";
 import * as Clock from "effect/Clock";
 import * as Effect from "effect/Effect";
-import type { SqlError } from "effect/sql/SqlError";
+import type * as SqlError from "effect/sql/SqlError";
 import * as TestClock from "effect/testing/TestClock";
 
 import { makeBudget } from "./budget.ts";
@@ -16,7 +16,7 @@ const MIN = 60_000;
 const withSetup = <A, E>(
   bootedAt: number,
   body: (s: {
-    beat: Effect.Effect<void, SqlError>;
+    beat: Effect.Effect<void, SqlError.SqlError>;
     store: Effect.Success<typeof makeStore>;
     prompts: string[];
     runDue: Effect.Effect<void>;

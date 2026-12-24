@@ -1,10 +1,9 @@
 import {
   ForkActivityFeedError,
-  ProjectId,
-  ThreadId,
   type ForkActivityFeedInput,
   type ForkActivityFeedResult,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/forkOrchestrationV2";
+import { ProjectId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";

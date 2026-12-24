@@ -4,17 +4,18 @@ import {
   MessageId,
   NodeId,
   PlanId,
-  ProviderDriverKind,
-  ProviderInstanceId,
   ProviderSessionId,
   RunId,
   RuntimeRequestId,
   ThreadId,
   TurnItemId,
+} from "@t3tools/contracts/baseSchemas";
+import { ProviderDriverKind, ProviderInstanceId } from "@t3tools/contracts/providerInstance";
+import {
   type OrchestrationV2Run,
   type OrchestrationV2Subagent,
   type OrchestrationV2PlanArtifact,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/orchestrationV2";
 import * as DateTime from "effect/DateTime";
 import { makeThreadFixture, makeThreadProjectionFixture } from "../../test-fixtures";
 import { deriveRunPanelModel } from "./runPanelModel";

@@ -1,6 +1,6 @@
 // oxlint-disable effecttsgo/any-unknown-in-error-context -- The fake registry runs whatever effect it is given.
 // oxlint-disable t3code/no-mock-soup-in-tests -- This test stubs the live T3 server connection, which a unit test cannot run.
-import { EnvironmentId, ProjectId, ThreadId } from "@t3tools/contracts";
+import { EnvironmentId, ProjectId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 import { describe, expect, it, vi } from "vite-plus/test";
@@ -22,7 +22,7 @@ const rpc = vi.hoisted(() => ({ failing: false }));
 vi.mock("../connection/runtime", async () => {
   const { EnvironmentRegistry, EnvironmentSupervisor, AVAILABLE_CONNECTION_STATE } =
     await import("@t3tools/client-runtime/connection");
-  const { ORCHESTRATION_V2_WS_METHODS } = await import("@t3tools/contracts");
+  const { ORCHESTRATION_V2_WS_METHODS } = await import("@t3tools/contracts/orchestrationV2");
   const Effect = await import("effect/Effect");
   const Layer = await import("effect/Layer");
   const Option = await import("effect/Option");

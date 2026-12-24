@@ -1,5 +1,5 @@
 import { createAssetEnvironmentAtoms } from "@t3tools/client-runtime/state/assets";
-import type { OrchestrationMessageContext } from "@t3tools/contracts";
+import type { OrchestrationMessageContext } from "@t3tools/contracts/composerContext";
 import { replaceComposerContextReferences } from "@t3tools/shared/composerContextReferences";
 
 import { connectionAtomRuntime } from "../connection/runtime";

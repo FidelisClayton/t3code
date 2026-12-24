@@ -1,7 +1,7 @@
 /* oxlint-disable shadcn/no-unknown-classes -- Feature-local styles are imported from MarkdownStatusBlock.css. */
 /* oxlint-disable react/no-array-index-key -- Each immutable status remounts when its source changes. */
 import { useAtomValue } from "@effect/atom-react";
-import type { ScopedThreadRef } from "@t3tools/contracts";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import { derivePendingThreadRequests } from "@t3tools/client-runtime/state/thread-requests";
 import { T, useGT, Var } from "gt-react";
 import { InfoIcon, TriangleAlertIcon, Undo2Icon } from "lucide-react";

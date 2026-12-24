@@ -8,7 +8,8 @@ import {
   threadErrorText,
   type EnvironmentThreadStatus,
 } from "@t3tools/client-runtime/state/threads";
-import type { ScopedThreadRef, RunId } from "@t3tools/contracts";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
+import type { RunId } from "@t3tools/contracts/baseSchemas";
 import { Link } from "@tanstack/react-router";
 import { T, useGT, useMessages } from "gt-react";
 import {

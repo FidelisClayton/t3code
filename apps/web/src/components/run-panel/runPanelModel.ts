@@ -5,14 +5,13 @@ import { resolveActiveThreadRun } from "@t3tools/client-runtime/state/thread-wor
 import { isTerminalSubagentStatus } from "@t3tools/client-runtime/state/subagentRuntime";
 import { deriveThreadTurnSubagents } from "@t3tools/client-runtime/state/thread-subagents";
 import { formatSubagentDisplayTitle } from "@t3tools/client-runtime/state/subagent-display";
+import type { EnvironmentId, RunId } from "@t3tools/contracts/baseSchemas";
 import type {
-  EnvironmentId,
   OrchestrationV2PlanArtifact,
   OrchestrationV2RunStatus,
   OrchestrationV2Subagent,
-  ScopedThreadRef,
-  RunId,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/orchestrationV2";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import type { EnvironmentThreadShell, ThreadStructure } from "@t3tools/client-runtime/state/models";
 import {
   derivePendingThreadRequests,

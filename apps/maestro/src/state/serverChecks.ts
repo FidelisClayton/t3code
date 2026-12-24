@@ -2,10 +2,11 @@ import {
   createEnvironmentRpcQueryAtomFamily,
   executeAtomQuery,
 } from "@t3tools/client-runtime/state/runtime";
-import type { EnvironmentId } from "@t3tools/contracts";
-import { WS_METHODS } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import { WS_METHODS } from "@t3tools/contracts/rpc";
 import * as Option from "effect/Option";
-import type { Atom, AsyncResult } from "effect/reactivity";
+import type * as Atom from "effect/reactivity/Atom";
+import type * as AsyncResult from "effect/reactivity/AsyncResult";
 
 import { connectionAtomRuntime } from "../connection/runtime";
 import {

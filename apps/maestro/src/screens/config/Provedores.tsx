@@ -1,4 +1,4 @@
-import type { ServerProvider } from "@t3tools/contracts";
+import type { ServerProvider } from "@t3tools/contracts/server";
 import { ChevronRight } from "lucide-react";
 
 import { RUNTIME_MODE_LABELS, providerDisplayName } from "~/state/providers";

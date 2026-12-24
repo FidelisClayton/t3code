@@ -1,5 +1,5 @@
-import { FORK_ORCHESTRATION_V2_WS_METHODS } from "@t3tools/contracts";
-import type { Atom } from "effect/reactivity";
+import { FORK_ORCHESTRATION_V2_WS_METHODS } from "@t3tools/contracts/forkOrchestrationV2";
+import type * as Atom from "effect/reactivity/Atom";
 
 import type { EnvironmentRegistry } from "../connection/registry.ts";
 import { createEnvironmentRpcCommand } from "./runtime.ts";

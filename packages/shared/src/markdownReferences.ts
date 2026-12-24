@@ -1,7 +1,7 @@
 import {
   MarkdownReferenceDefinition,
   OrchestrationV2GetMarkdownReferenceInput,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/forkOrchestrationV2";
 import * as Schema from "effect/Schema";
 import type { Nodes } from "mdast";
 import remarkParse from "remark-parse";

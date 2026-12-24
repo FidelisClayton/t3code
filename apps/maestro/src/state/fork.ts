@@ -4,7 +4,7 @@ import {
   runAtomCommand,
   squashAtomCommandFailure,
 } from "@t3tools/client-runtime/state/runtime";
-import type { EnvironmentId } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import type {
   ForkActivityFeedInput,
   ForkApplyHunkInput,
@@ -15,7 +15,7 @@ import type {
   ForkScheduledTaskSkipNextInput,
   ForkSettingsChangesInput,
   ForkThreadCostInput,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/forkOrchestrationV2";
 
 import { environmentPresentations, orchestrationEnvironment } from "./atoms";
 import type { CommandResult } from "./commands";

@@ -1,4 +1,4 @@
-import type { MessageId } from "@t3tools/contracts";
+import type { MessageId } from "@t3tools/contracts/baseSchemas";
 import { createContext, use } from "react";
 import type { MarkdownAnswer } from "./MarkdownAnswers.logic";
 

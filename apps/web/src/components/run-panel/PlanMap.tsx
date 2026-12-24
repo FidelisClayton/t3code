@@ -1,8 +1,8 @@
 import {
   type OrchestrationV2PlanArtifact,
   type OrchestrationV2PlanStep,
-  type ScopedThreadRef,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/orchestrationV2";
+import { type ScopedThreadRef } from "@t3tools/contracts/environment";
 import * as DateTime from "effect/DateTime";
 import { Link } from "@tanstack/react-router";
 import { useGT } from "gt-react";

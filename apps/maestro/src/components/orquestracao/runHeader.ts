@@ -1,4 +1,7 @@
-import { orchestrationV2RunWorkStartedAt, type OrchestrationV2Run } from "@t3tools/contracts";
+import {
+  orchestrationV2RunWorkStartedAt,
+  type OrchestrationV2Run,
+} from "@t3tools/contracts/orchestrationV2";
 import * as DateTime from "effect/DateTime";
 
 const ACTIVE = new Set(["starting", "running", "waiting"]);

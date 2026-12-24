@@ -1,5 +1,5 @@
 // oxlint-disable effecttsgo/global-date -- A browser cache timestamp, outside an Effect runtime.
-import type { ForkThreadCostResult } from "@t3tools/contracts";
+import type { ForkThreadCostResult } from "@t3tools/contracts/forkOrchestrationV2";
 import { useEffect, useState } from "react";
 
 import { formatUsd } from "~/lib/format";

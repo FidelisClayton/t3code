@@ -1,6 +1,6 @@
 // Fork hooks for ChatMarkdown. This module must only `import type` ChatMarkdown: ChatMarkdown
 // imports it, so a value import would create a runtime cycle.
-import type { MessageId } from "@t3tools/contracts";
+import type { MessageId } from "@t3tools/contracts/baseSchemas";
 import { isPendingMarkdownComponent } from "@t3tools/shared/markdownCustomFence";
 import { parseMarkdownReferenceHref } from "@t3tools/shared/markdownReferences";
 import { useGT } from "gt-react";
@@ -34,7 +34,7 @@ export interface ForkMarkdownState extends Pick<
   | "imageBaseDir"
   | "onUseArtifactTemplate"
   | "onRunShellCommand"
-  | "sourceControlMedia"
+  | "sourceControlContent"
   | "workspaceMutationId"
   | "renderContextReference"
   | "headingLevelOffset"
@@ -180,7 +180,7 @@ export function renderForkFence({
         threadRef,
         environmentId: state.environmentId ?? undefined,
         imageBaseDir: state.imageBaseDir,
-        sourceControlMedia: state.sourceControlMedia,
+        sourceControlContent: state.sourceControlContent,
         workspaceMutationId: state.workspaceMutationId,
         renderContextReference: state.renderContextReference,
         headingLevelOffset: state.headingLevelOffset,

@@ -1,5 +1,5 @@
 import { Tooltip } from "@base-ui/react/tooltip";
-import type { ForkThreadCostResult } from "@t3tools/contracts";
+import type { ForkThreadCostResult } from "@t3tools/contracts/forkOrchestrationV2";
 import type { ReactNode } from "react";
 
 import { formatTokens, formatUsd } from "~/lib/format";

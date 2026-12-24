@@ -1,6 +1,6 @@
 import { useAtomValue } from "@effect/atom-react";
 import { enabledEnvironmentIds } from "@t3tools/client-runtime/state/connections";
-import type { ForkSettingsChangesResult } from "@t3tools/contracts";
+import type { ForkSettingsChangesResult } from "@t3tools/contracts/forkOrchestrationV2";
 import { useEffect, useState } from "react";
 
 import { cn } from "~/lib/utils";

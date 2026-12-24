@@ -1,4 +1,4 @@
-import { PullRequestChecksState, PullRequestReviewDecision } from "@t3tools/contracts";
+import { PullRequestChecksState, PullRequestReviewDecision } from "@t3tools/contracts/pullRequest";
 import * as Schema from "effect/Schema";
 
 const text = Schema.String.check(Schema.isPattern(/\S/));

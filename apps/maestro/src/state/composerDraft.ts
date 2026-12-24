@@ -5,7 +5,7 @@ import {
   updateMarkdownChoiceDraft,
   type MarkdownChoiceDraftUpdate,
 } from "@t3tools/shared/markdownBlocks/markdownChoiceDraft";
-import { Atom } from "effect/reactivity";
+import * as Atom from "effect/reactivity/Atom";
 
 import type { ThreadRef } from "./commands";
 

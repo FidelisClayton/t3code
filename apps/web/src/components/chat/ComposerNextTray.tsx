@@ -1,8 +1,9 @@
-import { EnvironmentId, ThreadId, type ScopedThreadRef } from "@t3tools/contracts";
+import { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import { type ScopedThreadRef } from "@t3tools/contracts/environment";
 import { CheckIcon, ChevronRightIcon, XIcon } from "lucide-react";
 import { useGT } from "gt-react";
 import { useAtomValue } from "@effect/atom-react";
-import { Atom } from "effect/reactivity";
+import * as Atom from "effect/reactivity/Atom";
 import { useId, useState, useSyncExternalStore } from "react";
 import type { LegendListRef } from "@legendapp/list/react";
 import { useQuietThreadVisibleTurnItems } from "../../state/entities";

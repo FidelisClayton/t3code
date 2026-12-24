@@ -1,9 +1,9 @@
 import {
   OrchestrationV2PlanStep,
-  ThreadId,
   type OrchestrationV2ThreadPlanProgress,
   type OrchestrationV2ThreadProjection,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/orchestrationV2";
+import { ThreadId } from "@t3tools/contracts/baseSchemas";
 import * as DateTime from "effect/DateTime";
 import * as Schema from "effect/Schema";
 import type * as SqlClient from "effect/sql/SqlClient";

@@ -1,8 +1,6 @@
+import { AuthOrchestrationOperateScope, AuthOrchestrationReadScope } from "@t3tools/contracts/auth";
 import {
-  AuthOrchestrationOperateScope,
-  AuthOrchestrationReadScope,
   FORK_ORCHESTRATION_V2_WS_METHODS,
-  OrchestrationV2GetThreadProjectionError,
   type ForkActivityFeedInput,
   type ForkApplyHunkInput,
   type ForkGenerateReplyDraftInput,
@@ -14,7 +12,8 @@ import {
   type ForkThreadCostInput,
   type OrchestrationV2GetCreatedThreadsInput,
   type OrchestrationV2GetMarkdownReferenceInput,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/forkOrchestrationV2";
+import { OrchestrationV2GetThreadProjectionError } from "@t3tools/contracts/orchestrationV2";
 import * as Effect from "effect/Effect";
 
 import * as ActivityFeed from "./fork/ActivityFeed.ts";

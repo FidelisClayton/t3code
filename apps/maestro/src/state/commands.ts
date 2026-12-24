@@ -10,13 +10,15 @@ import {
   type EnvironmentId,
   MessageId,
   type ProjectId,
-  ProviderInstanceId,
+  type RuntimeRequestId,
+  ThreadId,
+} from "@t3tools/contracts/baseSchemas";
+import { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
+import {
   type ProviderApprovalDecision,
   type ProviderUserInputAnswers,
   type RuntimeMode,
-  type RuntimeRequestId,
-  ThreadId,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/providerPolicy";
 
 import {
   requiresDefaultBranchConfirmation,

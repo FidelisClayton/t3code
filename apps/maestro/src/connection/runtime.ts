@@ -11,7 +11,7 @@ import {
 } from "@t3tools/client-runtime/state/threads";
 import { RelayWebClientId } from "@t3tools/contracts/relay";
 import * as Layer from "effect/Layer";
-import { Atom } from "effect/reactivity";
+import * as Atom from "effect/reactivity/Atom";
 import * as Socket from "effect/socket/Socket";
 
 import * as Dpop from "./dpop";

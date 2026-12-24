@@ -1,5 +1,5 @@
 import "../../index.css";
-import { EnvironmentId, RuntimeRequestId, ThreadId } from "@t3tools/contracts";
+import { EnvironmentId, RuntimeRequestId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import { useState } from "react";
 import { usePanelPresence } from "../../panelAnimations";
 import { page, userEvent } from "vite-plus/test/browser";

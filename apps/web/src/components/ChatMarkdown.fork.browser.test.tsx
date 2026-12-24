@@ -1,7 +1,9 @@
-import { EnvironmentId, MessageId, ThreadId } from "@t3tools/contracts";
-import { AsyncResult, Atom, AtomRegistry } from "effect/reactivity";
+import { EnvironmentId, MessageId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
+import * as Atom from "effect/reactivity/Atom";
+import * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import { RegistryContext } from "@effect/atom-react";
-import type { OrchestrationV2GetMarkdownReferenceResult } from "@t3tools/contracts";
+import type { OrchestrationV2GetMarkdownReferenceResult } from "@t3tools/contracts/forkOrchestrationV2";
 import { MarkdownReferenceProvider } from "./chat/custom-blocks/MarkdownReferenceScope";
 import {
   MarkdownChatHandlersContext,
@@ -94,7 +96,7 @@ vi.mock(import("../state/server"), async (original) => {
   };
 });
 vi.mock(import("../state/session"), async (original) => {
-  const { AuthStandardClientScopes } = await import("@t3tools/contracts");
+  const { AuthStandardClientScopes } = await import("@t3tools/contracts/auth");
   const granted = new Set<string>(AuthStandardClientScopes);
   const hasScope = (environmentId: unknown, scope: string) =>
     environmentId !== null && granted.has(scope);

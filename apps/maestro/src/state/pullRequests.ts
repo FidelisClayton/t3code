@@ -1,7 +1,7 @@
 import { useAtomValue } from "@effect/atom-react";
 import { parseThreadKey, threadKey } from "@t3tools/client-runtime/state/entities";
-import type { ThreadPullRequestLink } from "@t3tools/contracts";
-import { Atom } from "effect/reactivity";
+import type { ThreadPullRequestLink } from "@t3tools/contracts/threadPullRequest";
+import * as Atom from "effect/reactivity/Atom";
 
 import { environmentThreadShells } from "./atoms";
 import type { ThreadRef } from "./commands";

@@ -1,6 +1,6 @@
 import { Dialog } from "@base-ui/react/dialog";
 import { Popover } from "@base-ui/react/popover";
-import type { EnvironmentId } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { ChevronRight, CircleHelp } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 

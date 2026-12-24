@@ -2,9 +2,11 @@ import {
   ForkReplyDraftError,
   type ForkGenerateReplyDraftInput,
   type ForkGenerateReplyDraftResult,
+} from "@t3tools/contracts/forkOrchestrationV2";
+import {
   type OrchestrationV2ConversationMessage,
   type OrchestrationV2ProjectedTurnItem,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/orchestrationV2";
 import { resolveProjectSettings } from "@t3tools/shared/projectSettings";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";

@@ -3,8 +3,8 @@ import { parseThreadKey, threadKey } from "@t3tools/client-runtime/state/entitie
 import type { PendingThreadRequests } from "@t3tools/client-runtime/state/thread-requests";
 import { appThreadOpens } from "@t3tools/client-runtime/state/thread-search";
 import { createThreadVisitTracker } from "@t3tools/client-runtime/state/thread-visits";
-import type { OrchestrationV2ThreadProjection } from "@t3tools/contracts";
-import { Atom } from "effect/reactivity";
+import type { OrchestrationV2ThreadProjection } from "@t3tools/contracts/orchestrationV2";
+import * as Atom from "effect/reactivity/Atom";
 
 import {
   environmentCatalog,

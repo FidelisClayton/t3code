@@ -1,8 +1,8 @@
 // oxlint-disable effecttsgo/global-date -- UI code runs in React handlers and hooks, outside an Effect runtime.
 import { useAtomValue } from "@effect/atom-react";
-import type { EnvironmentId, ProjectId, ThreadId } from "@t3tools/contracts";
-import { isProviderNativeSubagentThread } from "@t3tools/contracts";
-import { Atom } from "effect/reactivity";
+import type { EnvironmentId, ProjectId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import { isProviderNativeSubagentThread } from "@t3tools/contracts/orchestrationV2";
+import * as Atom from "effect/reactivity/Atom";
 
 import type { Summary } from "../../supervisor/contract.ts";
 import { environmentThreadShells } from "./atoms";

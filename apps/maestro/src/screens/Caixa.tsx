@@ -1,4 +1,4 @@
-import type { ProviderApprovalDecision } from "@t3tools/contracts";
+import type { ProviderApprovalDecision } from "@t3tools/contracts/providerPolicy";
 import * as DateTime from "effect/DateTime";
 import { Check } from "lucide-react";
 import { useEffect, useRef, useState } from "react";

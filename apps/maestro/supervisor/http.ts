@@ -2,7 +2,7 @@
 import * as NodeCrypto from "node:crypto";
 import type * as NodeHttp from "node:http";
 import * as Effect from "effect/Effect";
-import type { SqlError } from "effect/sql/SqlError";
+import type * as SqlError from "effect/sql/SqlError";
 import * as Schema from "effect/Schema";
 
 import { FocusRequest, type StreamDelta } from "./contract.ts";
@@ -17,7 +17,7 @@ export interface HttpDeps {
   readonly checkSession: (cookie: string) => Promise<boolean>;
   readonly now: () => number;
   /** Runs on each presence heartbeat; defaults to storing it. The recap watches it. */
-  readonly onHeartbeat?: (now: number) => Effect.Effect<unknown, SqlError>;
+  readonly onHeartbeat?: (now: number) => Effect.Effect<unknown, SqlError.SqlError>;
 }
 
 /** Asks the T3 server whether a cookie is signed in. It answers 200 with `authenticated: false` for a bad one. */

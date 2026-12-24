@@ -1,4 +1,4 @@
-import type { ProviderApprovalOption } from "@t3tools/contracts";
+import type { ProviderApprovalOption } from "@t3tools/contracts/providerPolicy";
 import { ShieldQuestion, TriangleAlert } from "lucide-react";
 import { useState, type ReactNode } from "react";
 

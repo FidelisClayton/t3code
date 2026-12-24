@@ -1,5 +1,5 @@
 import { useAtomValue } from "@effect/atom-react";
-import type { RuntimeRequestId } from "@t3tools/contracts";
+import type { RuntimeRequestId } from "@t3tools/contracts/baseSchemas";
 
 import { environmentThreadShells } from "~/state/atoms";
 import { useInbox } from "~/state/inbox";

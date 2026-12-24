@@ -2,7 +2,8 @@ import { use, type ReactNode } from "react";
 import { MarkdownRecapBlock } from "./MarkdownRecapBlock";
 import { parseMarkdownRecap } from "@t3tools/shared/markdownBlocks/markdownRecap";
 import { parseMarkdownReferenceDefinition } from "@t3tools/shared/markdownReferences";
-import type { MessageId, ScopedThreadRef } from "@t3tools/contracts";
+import type { MessageId } from "@t3tools/contracts/baseSchemas";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import { MarkdownFormBlock } from "./MarkdownFormBlock";
 import { MarkdownHtmlBlock } from "./MarkdownHtmlBlock";
 import {

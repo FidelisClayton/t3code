@@ -1,4 +1,4 @@
-import { ORCHESTRATION_PROTOCOL_HEADER } from "@t3tools/contracts";
+import { ORCHESTRATION_PROTOCOL_HEADER } from "@t3tools/contracts/environment";
 import { forkScheme, resolveForkId } from "@t3tools/shared/forkBuild";
 
 import packageJson from "../package.json" with { type: "json" };

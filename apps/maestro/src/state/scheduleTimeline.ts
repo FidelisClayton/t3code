@@ -1,5 +1,5 @@
 // oxlint-disable effecttsgo/global-date -- Pure local-time formatting, outside an Effect runtime.
-import type { ScheduledTask } from "@t3tools/contracts";
+import type { ScheduledTask } from "@t3tools/contracts/scheduledTask";
 
 const DAY_NAMES = ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"] as const;
 const MINUTE = 60_000;

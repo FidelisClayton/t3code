@@ -1,4 +1,4 @@
-import type { RuntimeMode } from "@t3tools/contracts";
+import type { RuntimeMode } from "@t3tools/contracts/providerPolicy";
 import { Hand, PencilLine, ShieldAlert, Zap, type LucideIcon } from "lucide-react";
 
 import { cn } from "~/lib/utils";

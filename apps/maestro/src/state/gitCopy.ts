@@ -1,4 +1,4 @@
-import type { VcsStatusResult } from "@t3tools/contracts";
+import type { VcsStatusResult } from "@t3tools/contracts/git";
 
 // pt-BR text for Revisão. client-runtime's gitActions decides what is enabled; the words are here (R17).
 // shortcut: PR only, no "MR" wording for GitLab, add it when a GitLab project shows up.

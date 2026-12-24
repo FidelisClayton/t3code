@@ -1,5 +1,5 @@
-import { EnvironmentId, NodeId, PlanId, RunId, ThreadId } from "@t3tools/contracts";
-import type { OrchestrationV2PlanArtifact } from "@t3tools/contracts";
+import { EnvironmentId, NodeId, PlanId, RunId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import type { OrchestrationV2PlanArtifact } from "@t3tools/contracts/orchestrationV2";
 import * as DateTime from "effect/DateTime";
 import { expect, it, vi } from "vite-plus/test";
 

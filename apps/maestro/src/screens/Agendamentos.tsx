@@ -1,4 +1,4 @@
-import { reportedScheduledRunStatus } from "@t3tools/contracts";
+import { reportedScheduledRunStatus } from "@t3tools/contracts/scheduledTask";
 import * as DateTime from "effect/DateTime";
 import { ChevronRight, FastForward, Pause, Play } from "lucide-react";
 import { useState } from "react";

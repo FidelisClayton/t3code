@@ -1,4 +1,4 @@
-import { ThreadId, type EnvironmentId, type ProjectId } from "@t3tools/contracts";
+import { ThreadId, type EnvironmentId, type ProjectId } from "@t3tools/contracts/baseSchemas";
 
 import { FinalReport } from "~/components/orquestracao/FinalReport";
 import { WORD } from "~/components/orquestracao/timeline";

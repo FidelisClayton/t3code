@@ -1,4 +1,4 @@
-import type { EnvironmentId, MessageId, ThreadId } from "@t3tools/contracts";
+import type { EnvironmentId, MessageId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import { choiceRows } from "./markdownChoiceDraft.ts";
 
 export type MarkdownAnswer = { picked: ReadonlySet<string> };

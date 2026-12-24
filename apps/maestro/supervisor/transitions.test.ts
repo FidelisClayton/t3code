@@ -1,9 +1,9 @@
 import { assert, it } from "@effect/vitest";
-import type { OrchestrationV2ShellStreamItem } from "@t3tools/contracts";
+import type { OrchestrationV2ShellStreamItem } from "@t3tools/contracts/orchestrationV2";
 import * as NodeSqliteClient from "@t3tools/shared/nodeSqliteClient";
 import * as Effect from "effect/Effect";
 import type * as SqlClient from "effect/sql/SqlClient";
-import type { SqlError } from "effect/sql/SqlError";
+import type * as SqlError from "effect/sql/SqlError";
 
 import { makeStore } from "./store.ts";
 import { makeShellMirror } from "./t3Client.ts";
@@ -27,8 +27,8 @@ const snapshot = (...threads: ReadonlyArray<ReturnType<typeof shell>>) =>
 
 const withSetup = <A, E>(
   body: (setup: {
-    feed: (i: OrchestrationV2ShellStreamItem) => Effect.Effect<unknown, SqlError>;
-    kinds: Effect.Effect<ReadonlyArray<string>, SqlError>;
+    feed: (i: OrchestrationV2ShellStreamItem) => Effect.Effect<unknown, SqlError.SqlError>;
+    kinds: Effect.Effect<ReadonlyArray<string>, SqlError.SqlError>;
     store: Effect.Success<typeof makeStore>;
   }) => Effect.Effect<A, E, SqlClient.SqlClient>,
 ) =>

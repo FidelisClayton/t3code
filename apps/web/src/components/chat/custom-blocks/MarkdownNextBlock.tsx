@@ -1,4 +1,4 @@
-import type { MessageId } from "@t3tools/contracts";
+import type { MessageId } from "@t3tools/contracts/baseSchemas";
 import { CheckIcon, ChevronDownIcon } from "lucide-react";
 import { useGT } from "gt-react";
 import { useId, type ReactNode } from "react";

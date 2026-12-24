@@ -2,7 +2,7 @@ import { deriveMarkdownAnswers } from "@t3tools/shared/markdownBlocks/markdownAn
 import * as DateTime from "effect/DateTime";
 import { Brain, ChevronRight } from "lucide-react";
 import { useAtomValue } from "@effect/atom-react";
-import { isProviderNativeSubagentThread } from "@t3tools/contracts";
+import { isProviderNativeSubagentThread } from "@t3tools/contracts/orchestrationV2";
 import { memo, useLayoutEffect, useMemo, useRef } from "react";
 
 import { useCleanChat } from "~/lib/chatView";
