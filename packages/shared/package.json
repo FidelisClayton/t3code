@@ -198,6 +198,7 @@
     "./markdownBlocks/markdownAnswers": "./src/markdownBlocks/markdownAnswers.ts",
     "./markdownReferences": "./src/markdownReferences.ts",
     "./markdownPipeline": "./src/markdownPipeline.ts",
+    "./markdownRanges": "./src/markdownRanges.ts",
     "./threadFindText": "./src/threadFindText.ts",
     "./threadSearch": "./src/threadSearch.ts",
     "./markdownClipboard": "./src/markdownClipboard.ts",
