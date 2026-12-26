@@ -1,6 +1,6 @@
 {
   "name": "@t3tools/contracts",
-  "version": "0.1.18-nightly.20261225.6761+fidelis.1",
+  "version": "0.1.19-nightly.20261226.6820+fidelis.1",
   "private": true,
   "files": [
     "dist"
@@ -92,7 +92,8 @@
     "./workflow": "./src/workflow.ts",
     "./workspaceFolders": "./src/workspaceFolders.ts",
     "./worktreeMcp": "./src/worktreeMcp.ts",
-    "./worktreeSetup": "./src/worktreeSetup.ts"
+    "./worktreeSetup": "./src/worktreeSetup.ts",
+    "./wrapped": "./src/wrapped.ts"
   },
   "dependencies": {
     "effect": "catalog:"
