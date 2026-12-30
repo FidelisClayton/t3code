@@ -53,6 +53,10 @@ export function isForkMarkdownHref(href: string): boolean {
   return parseMarkdownReferenceHref(href) !== null || parseMarkdownChoiceHref(href) !== null;
 }
 
+/** Only reference links copy their source text; reading it for every link re-renders on each stream update. */
+export const forkAnchorReadsText = (href: string | undefined): boolean =>
+  href !== undefined && parseMarkdownReferenceHref(href) !== null;
+
 /** Reference links and inline choices; null for every other link. */
 export function renderForkAnchor({
   node,
