@@ -2,8 +2,10 @@ import * as DateTime from "effect/DateTime";
 import { backgroundWorkHoldsCompletion } from "@t3tools/shared/orchestrationV2PendingBackgroundWork";
 import { threadKey } from "@t3tools/client-runtime/state/entities";
 import { resolveActiveThreadRun } from "@t3tools/client-runtime/state/thread-workflows";
-import { isTerminalSubagentStatus } from "@t3tools/client-runtime/state/subagentRuntime";
-import { deriveThreadTurnSubagents } from "@t3tools/client-runtime/state/thread-subagents";
+import {
+  isActiveSubagentStatus,
+  isTerminalSubagentStatus,
+} from "@t3tools/client-runtime/state/subagentRuntime";
 import { formatSubagentDisplayTitle } from "@t3tools/client-runtime/state/subagent-display";
 import type { EnvironmentId, RunId } from "@t3tools/contracts/baseSchemas";
 import type {
@@ -64,6 +66,30 @@ export interface RunPanelInput {
     readonly runId: RunId | null;
   }>;
 }
+/** The agents of the active turn, or of the latest turn that started any, plus live and workflow agents. */
+function latestTurnSubagents(
+  runs: RunPanelInput["projection"]["runs"],
+  subagents: ReadonlyArray<OrchestrationV2Subagent>,
+): ReadonlyArray<OrchestrationV2Subagent> {
+  const [first] = subagents;
+  if (first === undefined) return [];
+  const latestUpdated = subagents.reduce((latest, agent) =>
+    DateTime.toEpochMillis(agent.updatedAt) > DateTime.toEpochMillis(latest.updatedAt)
+      ? agent
+      : latest,
+  );
+  const latestStarted = runs.findLast((run) => run.startedAt !== null);
+  const runId =
+    resolveActiveThreadRun({ runs })?.id ??
+    (latestStarted && subagents.some((agent) => agent.runId === latestStarted.id)
+      ? latestStarted.id
+      : latestUpdated.runId);
+  return subagents.filter(
+    (agent) =>
+      agent.runId === runId || isActiveSubagentStatus(agent.status) || agent.workflow !== undefined,
+  );
+}
+
 export function deriveRunPanelModel(input: RunPanelInput): RunPanelModel {
   const { environmentId, projection, shells } = input;
   const runs = projection.runs
@@ -218,7 +244,7 @@ export function deriveRunPanelModel(input: RunPanelInput): RunPanelModel {
       ...(agent?.result ? { result: agent.result } : {}),
     });
   }
-  const roster = deriveThreadTurnSubagents({ runs, subagents: eligible })?.subagents ?? [];
+  const roster = latestTurnSubagents(runs, eligible);
   const latestTerminal = eligible
     .filter((agent) => isTerminalSubagentStatus(agent.status))
     .toSorted(
