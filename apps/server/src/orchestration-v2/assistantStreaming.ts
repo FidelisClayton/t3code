@@ -1,6 +1,7 @@
-import { isPendingMarkdownComponent } from "@t3tools/shared/markdownCustomFence";
+import type { ThreadId } from "@t3tools/contracts/baseSchemas";
 import type { ResponseStreamingMode } from "@t3tools/contracts/settings";
 import type * as ProviderAdapter from "@t3tools/provider-core/server/ProviderAdapter";
+import { isPendingMarkdownComponent } from "@t3tools/shared/markdownCustomFence";
 
 // List fences can open at any indentation; closers may be at most three spaces deeper.
 // A backtick fence's info string cannot contain a backtick, so "```npm test``` runs" is inline code.
@@ -216,6 +217,12 @@ function streamedMessage(event: ProviderAdapter.ProviderAdapterEvent): StreamedM
   return null;
 }
 
+export function streamedThreadId(event: ProviderAdapter.ProviderAdapterEvent): ThreadId | null {
+  if (event.type === "message.updated") return event.message.threadId;
+  if (event.type === "turn_item.updated") return event.turnItem.threadId;
+  return null;
+}
+
 function withText(
   event: ProviderAdapter.ProviderAdapterEvent,
   text: string,
@@ -331,6 +338,31 @@ export function makeAssistantStreamingFilter(
       },
     };
   };
+  const takeHeld = (
+    now: number,
+    isReleased: (event: ProviderAdapter.ProviderAdapterEvent, dueAt: number) => boolean,
+  ): ReadonlyArray<ProviderAdapter.ProviderAdapterEvent> => {
+    const released: Array<ProviderAdapter.ProviderAdapterEvent> = [];
+    if (nextDueAt === null) return released;
+    nextDueAt = null;
+    for (const [key, current] of tracks) {
+      const event = current.held;
+      if (event === null) continue;
+      if (!isReleased(event, current.dueAt)) {
+        if (nextDueAt === null || current.dueAt < nextDueAt) nextDueAt = current.dueAt;
+        continue;
+      }
+      released.push(event);
+      tracks.set(key, {
+        text: streamedMessage(event)?.text ?? current.text,
+        at: now,
+        held: null,
+        dueAt: now,
+        scan: current.scan,
+      });
+    }
+    return released;
+  };
   return {
     filter(
       event: ProviderAdapter.ProviderAdapterEvent,
@@ -348,26 +380,9 @@ export function makeAssistantStreamingFilter(
       plan(event, now).delivered === null,
     nextIdleFlushAt: (): number | null => nextDueAt,
     /** Returns the held snapshots due by `now` and counts them as delivered. */
-    takeIdleFlushes(now: number): ReadonlyArray<ProviderAdapter.ProviderAdapterEvent> {
-      const due: Array<ProviderAdapter.ProviderAdapterEvent> = [];
-      nextDueAt = null;
-      for (const [key, current] of tracks) {
-        const event = current.held;
-        if (event === null) continue;
-        if (current.dueAt > now) {
-          if (nextDueAt === null || current.dueAt < nextDueAt) nextDueAt = current.dueAt;
-          continue;
-        }
-        due.push(event);
-        tracks.set(key, {
-          text: streamedMessage(event)?.text ?? current.text,
-          at: now,
-          held: null,
-          dueAt: now,
-          scan: current.scan,
-        });
-      }
-      return due;
-    },
+    takeIdleFlushes: (now: number) => takeHeld(now, (_, dueAt) => dueAt <= now),
+    /** Returns everything held for `threadId`, due or not, and counts it as delivered. */
+    takeThread: (threadId: ThreadId, now: number) =>
+      takeHeld(now, (event) => streamedThreadId(event) === threadId),
   };
 }
